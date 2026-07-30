@@ -1,5 +1,5 @@
 """
-Security DTO schemas package — User, Role, Permission, UserRole, RolePermission, Auth.
+Security DTO schemas package — User, Role, Permission, UserRole, RolePermission, UserProfile, Auth.
 """
 
 from app.schemas.security.auth import (
@@ -32,6 +32,12 @@ from app.schemas.security.user import (
     UserRead,
     UserUpdate,
 )
+from app.schemas.security.user_profile import (
+    UserProfileBase,
+    UserProfileCreate,
+    UserProfileRead,
+    UserProfileUpdate,
+)
 from app.schemas.security.user_role import (
     UserRoleBase,
     UserRoleCreate,
@@ -57,6 +63,10 @@ __all__ = [
     "UserBase",
     "UserCreate",
     "UserMeResponse",
+    "UserProfileBase",
+    "UserProfileCreate",
+    "UserProfileRead",
+    "UserProfileUpdate",
     "UserRead",
     "UserRoleBase",
     "UserRoleCreate",

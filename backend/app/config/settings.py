@@ -79,10 +79,7 @@ class Settings(BaseSettings):
     @model_validator(mode="after")
     def validate_production_security(self) -> Settings:
         """Ensure critical production security settings are configured properly."""
-        if (
-            self.app_env.lower() == "production"
-            and "change-this" in self.jwt_secret_key.lower()
-        ):
+        if self.app_env.lower() == "production" and "change-this" in self.jwt_secret_key.lower():
             raise ValueError(
                 "SECURITY WARNING: JWT_SECRET_KEY must be changed from default in production!"
             )

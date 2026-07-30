@@ -10,14 +10,16 @@ import uuid
 from datetime import datetime
 from typing import TYPE_CHECKING, Optional
 
-from sqlalchemy import Boolean, DateTime, Integer, String
+from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, String
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database.base import BaseModel
 
 if TYPE_CHECKING:
+    from app.models.integration.organization import Organization
     from app.models.security.role import Role
+    from app.models.security.user_profile import UserProfile
     from app.models.security.user_role import UserRole
 
 
@@ -60,6 +62,7 @@ class User(BaseModel):
     )
     hospital_id: Mapped[Optional[uuid.UUID]] = mapped_column(
         UUID(as_uuid=True),
+        ForeignKey("integration.hospitals.id", ondelete="SET NULL"),
         nullable=True,
         index=True,
     )
@@ -105,6 +108,19 @@ class User(BaseModel):
         secondaryjoin="Role.id == UserRole.role_id",
         back_populates="users",
         viewonly=True,
+    )
+
+    profile: Mapped[Optional[UserProfile]] = relationship(
+        "UserProfile",
+        back_populates="user",
+        uselist=False,
+        cascade="all, delete-orphan",
+    )
+
+    organization: Mapped[Optional[Organization]] = relationship(
+        "Organization",
+        back_populates="users",
+        foreign_keys=[hospital_id],
     )
 
     @property

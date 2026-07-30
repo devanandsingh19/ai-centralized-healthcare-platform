@@ -74,7 +74,9 @@ class NotFoundError(AppException):
 
 
 class UnauthorizedError(AppException):
-    def __init__(self, message: str = "Authentication required", details: Optional[list[Any]] = None):
+    def __init__(
+        self, message: str = "Authentication required", details: Optional[list[Any]] = None
+    ):
         super().__init__(
             message=message,
             code="UNAUTHORIZED",
@@ -106,7 +108,9 @@ class ValidationError(AppException):
 
 
 class ConflictError(AppException):
-    def __init__(self, message: str = "Resource state conflict", details: Optional[list[Any]] = None):
+    def __init__(
+        self, message: str = "Resource state conflict", details: Optional[list[Any]] = None
+    ):
         super().__init__(
             message=message, code="CONFLICT", status_code=status.HTTP_409_CONFLICT, details=details
         )

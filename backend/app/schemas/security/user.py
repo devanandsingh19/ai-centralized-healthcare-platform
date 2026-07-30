@@ -32,7 +32,9 @@ class UserCreate(UserBase):
     """Schema for registering or creating a new User."""
 
     password: str = Field(..., min_length=8, max_length=128, description="Raw plain text password")
-    role_ids: Optional[list[uuid.UUID]] = Field(default=[], description="Initial role IDs to assign")
+    role_ids: Optional[list[uuid.UUID]] = Field(
+        default=[], description="Initial role IDs to assign"
+    )
 
 
 class UserUpdate(BaseModel):
@@ -65,4 +67,4 @@ class UserRead(UserBase):
     created_by: Optional[uuid.UUID] = None
     updated_by: Optional[uuid.UUID] = None
     is_deleted: bool = False
-    roles: list[RoleRead] = []
+    roles: Optional[list[RoleRead]] = Field(default_factory=list)

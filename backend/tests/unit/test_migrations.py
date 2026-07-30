@@ -25,14 +25,15 @@ def test_alembic_target_metadata():
     assert target_metadata is Base.metadata
 
 
-def test_alembic_initial_revision_exists():
-    """Verify initial 0001_initial_schema revision script exists in Alembic history."""
+def test_alembic_revisions_exist():
+    """Verify revision scripts exist in Alembic history."""
     ini_path = os.path.abspath(os.path.join(os.path.dirname(__file__), "../../alembic.ini"))
     config = Config(ini_path)
     script_dir = ScriptDirectory.from_config(config)
 
-    revisions = list(script_dir.walk_revisions())
-    assert len(revisions) >= 1
+    revisions = [rev.revision for rev in script_dir.walk_revisions()]
+    assert "0001_initial_schema" in revisions
+    assert "0002_organization_identity" in revisions
 
     head_rev = script_dir.get_current_head()
-    assert head_rev == "0001_initial_schema"
+    assert head_rev == "0002_organization_identity"

@@ -2,6 +2,20 @@
 Pydantic DTO schemas package.
 """
 
+from app.schemas.integration import (
+    DepartmentBase,
+    DepartmentCreate,
+    DepartmentRead,
+    DepartmentUpdate,
+    OrganizationBase,
+    OrganizationCreate,
+    OrganizationRead,
+    OrganizationSettingsBase,
+    OrganizationSettingsCreate,
+    OrganizationSettingsRead,
+    OrganizationSettingsUpdate,
+    OrganizationUpdate,
+)
 from app.schemas.security import (
     LoginRequest,
     LogoutRequest,
@@ -21,6 +35,10 @@ from app.schemas.security import (
     UserBase,
     UserCreate,
     UserMeResponse,
+    UserProfileBase,
+    UserProfileCreate,
+    UserProfileRead,
+    UserProfileUpdate,
     UserRead,
     UserRoleBase,
     UserRoleCreate,
@@ -29,8 +47,20 @@ from app.schemas.security import (
 )
 
 __all__ = [
+    "DepartmentBase",
+    "DepartmentCreate",
+    "DepartmentRead",
+    "DepartmentUpdate",
     "LoginRequest",
     "LogoutRequest",
+    "OrganizationBase",
+    "OrganizationCreate",
+    "OrganizationRead",
+    "OrganizationSettingsBase",
+    "OrganizationSettingsCreate",
+    "OrganizationSettingsRead",
+    "OrganizationSettingsUpdate",
+    "OrganizationUpdate",
     "PermissionBase",
     "PermissionCreate",
     "PermissionRead",
@@ -47,6 +77,10 @@ __all__ = [
     "UserBase",
     "UserCreate",
     "UserMeResponse",
+    "UserProfileBase",
+    "UserProfileCreate",
+    "UserProfileRead",
+    "UserProfileUpdate",
     "UserRead",
     "UserRoleBase",
     "UserRoleCreate",

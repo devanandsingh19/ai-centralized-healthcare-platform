@@ -1,0 +1,54 @@
+name: Backend CI/CD Pipeline
+
+on:
+  push:
+    branches:
+      - main
+      - master
+      - develop
+  pull_request:
+    branches:
+      - main
+      - master
+      - develop
+
+jobs:
+  test-and-lint:
+    name: Build, Lint & Test Backend
+    runs-on: ubuntu-latest
+
+    defaults:
+      run:
+        working-directory: ./backend
+
+    steps:
+      - name: Checkout Code Repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+          cache-dependency-path: "./backend/requirements.txt"
+
+      - name: Install Dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Run Ruff Linter
+        run: |
+          python -m ruff check .
+
+      - name: Check Black Code Formatting
+        run: |
+          python -m black --check .
+
+      - name: Execute Pytest Test Suite
+        run: |
+          python -m pytest
+
+      - name: Verify Application Import & Build
+        run: |
+          python -c "from main import app; print('FastAPI application initialized successfully:', app.title)"
