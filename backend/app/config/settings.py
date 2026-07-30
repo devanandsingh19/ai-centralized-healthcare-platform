@@ -44,13 +44,20 @@ class Settings(BaseSettings):
     cors_allow_methods: list[str] = ["*"]
     cors_allow_headers: list[str] = ["*"]
 
-    # ── Database Settings (PostgreSQL) ────────────────────────
+    # ── Database Settings (PostgreSQL & Connection Pooling) ───
     postgres_user: str = "postgres"
     postgres_password: str = "postgres"
     postgres_db: str = "healthcare_db"
     postgres_host: str = "postgres"
     postgres_port: int = 5432
     database_url: Optional[str] = None
+
+    db_pool_size: int = 20
+    db_max_overflow: int = 10
+    db_pool_timeout: int = 30
+    db_pool_recycle: int = 1800
+    db_pool_pre_ping: bool = True
+    db_echo: bool = False
 
     # ── Redis Settings ────────────────────────────────────────
     redis_host: str = "redis"

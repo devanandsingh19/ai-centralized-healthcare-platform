@@ -12,6 +12,7 @@ from fastapi import APIRouter
 from pydantic import BaseModel
 
 from app.config import get_settings
+from app.database import check_database_connection
 
 router = APIRouter(tags=["Health"])
 
@@ -54,24 +55,23 @@ async def health_check() -> HealthResponse:
     "/health/details",
     response_model=HealthDetailResponse,
     summary="Readiness probe",
-    description="Returns 200 with dependency statuses. For admin use only.",
+    description="Returns 200 with dependency statuses.",
 )
 async def health_check_detailed() -> HealthDetailResponse:
     """
-    Detailed health check — reports status of all dependencies.
-
-    Future sprints will add database, Redis, Elasticsearch, and
-    external service connectivity checks here.
+    Detailed health check — reports status of all core dependencies.
     """
     settings = get_settings()
+    db_healthy = await check_database_connection()
+
     checks: dict[str, str] = {
-        "database": "not_configured",
+        "database": "healthy" if db_healthy else "unreachable",
         "redis": "not_configured",
         "elasticsearch": "not_configured",
     }
 
     return HealthDetailResponse(
-        status="healthy",
+        status="healthy" if db_healthy else "degraded",
         app_name=settings.app_name,
         version=settings.app_version,
         environment=settings.app_env,
