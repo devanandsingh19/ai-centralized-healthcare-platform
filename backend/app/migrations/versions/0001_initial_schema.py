@@ -5,17 +5,17 @@ Revises:
 Create Date: 2026-07-30
 
 """
-from typing import Sequence, Union
 
-from alembic import op
-import sqlalchemy as sa
+from __future__ import annotations
 
+from collections.abc import Sequence
+from typing import Optional, Union
 
 # revision identifiers, used by Alembic.
 revision: str = "0001_initial_schema"
-down_revision: Union[str, None] = None
-branch_labels: Union[str, Sequence[str], None] = None
-depends_on: Union[str, Sequence[str], None] = None
+down_revision: Optional[str] = None
+branch_labels: Optional[Union[str, Sequence[str]]] = None
+depends_on: Optional[Union[str, Sequence[str]]] = None
 
 
 def upgrade() -> None:

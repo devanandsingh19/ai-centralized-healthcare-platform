@@ -108,7 +108,9 @@ async def seed_rbac_defaults(session: AsyncSession) -> dict[str, int]:
                 mappings_created += 1
 
     await session.commit()
-    logger.info(f"RBAC seeding complete: {permissions_created} perms, {roles_created} roles, {mappings_created} mappings")
+    logger.info(
+        f"RBAC seeding complete: {permissions_created} perms, {roles_created} roles, {mappings_created} mappings"
+    )
 
     return {
         "permissions_created": permissions_created,

@@ -42,7 +42,7 @@ build-backend = "setuptools.build_meta"
 [tool.ruff]
 target-version = "py311"
 line-length = 100
-src = ["app", "tests"]
+src = ["app", "tests", "scripts", "main.py"]
 
 [tool.ruff.lint]
 select = [
@@ -59,14 +59,23 @@ select = [
     "RUF", # ruff-specific rules
 ]
 ignore = [
-    "S101", # assert usage allowed in tests
+    "S101",   # assert usage allowed in tests
+    "RUF012", # SQLAlchemy __table_args__ mutable class attribute convention
+    "N818",   # AppException naming convention
+    "E501",   # Line length handled cleanly by Black formatter
+    "UP017",  # Preserve timezone.utc for Python 3.9/3.10/3.11+ backward compatibility
+    "UP007",  # Preserve Union type annotations for Python 3.9 evaluation
+    "UP045",  # Preserve Optional type annotations for Python 3.9 evaluation
 ]
 
 [tool.ruff.lint.isort]
 known-first-party = ["app"]
 
 [tool.ruff.lint.per-file-ignores]
-"tests/**/*.py" = ["S101"]
+"tests/**/*.py" = ["S101", "S105", "S106"]
+"scripts/**/*.py" = ["T201"]
+"main.py" = ["T201"]
+"app/core/application.py" = ["T201"]
 
 # ──────────────────────────────────────────────
 # Black — code formatter

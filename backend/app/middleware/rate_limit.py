@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import time
 from collections import defaultdict
-from typing import Callable
+from collections.abc import Callable
 
 from fastapi import Request, Response, status
 from starlette.middleware.base import BaseHTTPMiddleware
@@ -52,7 +52,11 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
         self.client_records[client_ip] = timestamps
 
         if len(timestamps) >= self.requests_per_minute:
-            reset_time = int(self.window_seconds - (now - timestamps[0])) if timestamps else self.window_seconds
+            reset_time = (
+                int(self.window_seconds - (now - timestamps[0]))
+                if timestamps
+                else self.window_seconds
+            )
             headers = {
                 "X-RateLimit-Limit": str(self.requests_per_minute),
                 "X-RateLimit-Remaining": "0",

@@ -65,37 +65,60 @@ class AppException(Exception):
 
 class NotFoundError(AppException):
     def __init__(self, message: str = "Resource not found", details: Optional[list[Any]] = None):
-        super().__init__(message=message, code="NOT_FOUND", status_code=status.HTTP_404_NOT_FOUND, details=details)
+        super().__init__(
+            message=message,
+            code="NOT_FOUND",
+            status_code=status.HTTP_404_NOT_FOUND,
+            details=details,
+        )
 
 
 class UnauthorizedError(AppException):
     def __init__(self, message: str = "Authentication required", details: Optional[list[Any]] = None):
         super().__init__(
-            message=message, code="UNAUTHORIZED", status_code=status.HTTP_401_UNAUTHORIZED, details=details
+            message=message,
+            code="UNAUTHORIZED",
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            details=details,
         )
 
 
 class ForbiddenError(AppException):
     def __init__(self, message: str = "Access denied", details: Optional[list[Any]] = None):
-        super().__init__(message=message, code="FORBIDDEN", status_code=status.HTTP_403_FORBIDDEN, details=details)
+        super().__init__(
+            message=message,
+            code="FORBIDDEN",
+            status_code=status.HTTP_403_FORBIDDEN,
+            details=details,
+        )
 
 
 class ValidationError(AppException):
-    def __init__(self, message: str = "Request validation failed", details: Optional[list[Any]] = None):
+    def __init__(
+        self, message: str = "Request validation failed", details: Optional[list[Any]] = None
+    ):
         super().__init__(
-            message=message, code="VALIDATION_ERROR", status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, details=details
+            message=message,
+            code="VALIDATION_ERROR",
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            details=details,
         )
 
 
 class ConflictError(AppException):
     def __init__(self, message: str = "Resource state conflict", details: Optional[list[Any]] = None):
-        super().__init__(message=message, code="CONFLICT", status_code=status.HTTP_409_CONFLICT, details=details)
+        super().__init__(
+            message=message, code="CONFLICT", status_code=status.HTTP_409_CONFLICT, details=details
+        )
 
 
 class RateLimitError(AppException):
     def __init__(self, message: str = "Rate limit exceeded", details: Optional[list[Any]] = None):
         super().__init__(
-            message=message, code="TOO_MANY_REQUESTS", status_code=status.HTTP_429_TOO_MANY_REQUESTS, details=details
+            message=message,
+            code="TOO_MANY_REQUESTS",
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            details=details,
         )
 
 
@@ -160,7 +183,9 @@ async def http_exception_handler(request: Request, exc: HTTPException) -> JSONRe
     )
 
 
-async def validation_exception_handler(request: Request, exc: RequestValidationError) -> JSONResponse:
+async def validation_exception_handler(
+    request: Request, exc: RequestValidationError
+) -> JSONResponse:
     """Handle Pydantic RequestValidationErrors with field-level details."""
     details = []
     for err in exc.errors():

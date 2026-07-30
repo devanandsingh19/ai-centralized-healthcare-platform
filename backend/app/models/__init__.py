@@ -8,10 +8,10 @@ Contains SQLAlchemy ORM models organized by schema:
 from app.models.security import Permission, RefreshToken, Role, RolePermission, User, UserRole
 
 __all__ = [
-    "User",
-    "Role",
     "Permission",
-    "UserRole",
-    "RolePermission",
     "RefreshToken",
+    "Role",
+    "RolePermission",
+    "User",
+    "UserRole",
 ]

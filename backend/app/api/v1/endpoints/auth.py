@@ -20,7 +20,7 @@ from sqlalchemy.orm import selectinload
 
 from app.config import get_settings
 from app.database import get_db
-from app.models.security import Permission, RefreshToken, Role, RolePermission, User, UserRole
+from app.models.security import RefreshToken, User, UserRole
 from app.schemas.security import (
     LoginRequest,
     LogoutRequest,
@@ -37,7 +37,6 @@ from app.security import (
 )
 
 router = APIRouter(prefix="/auth", tags=["Authentication"])
-settings = get_settings()
 
 
 @router.post(
@@ -52,11 +51,10 @@ async def login(
     db: Annotated[AsyncSession, Depends(get_db)],
 ) -> TokenResponse:
     """Authenticate user credentials and return JWT token pair."""
+    settings = get_settings()
     stmt = (
         select(User)
-        .options(
-            selectinload(User.user_roles).selectinload(UserRole.role)
-        )
+        .options(selectinload(User.user_roles).selectinload(UserRole.role))
         .where(
             User.email == body.email.lower().strip(),
             User.is_deleted.is_(False),
@@ -105,7 +103,7 @@ async def login(
     return TokenResponse(
         access_token=access_token,
         refresh_token=raw_refresh_token,
-        token_type="bearer",
+        token_type="bearer",  # noqa: S106
         expires_in=settings.jwt_access_token_expire_minutes * 60,
     )
 
@@ -122,6 +120,7 @@ async def refresh_token(
     db: Annotated[AsyncSession, Depends(get_db)],
 ) -> TokenResponse:
     """Validate refresh token and issue new token pair (token rotation)."""
+    settings = get_settings()
     incoming_hash = hash_token(body.refresh_token)
 
     stmt = select(RefreshToken).where(
@@ -173,7 +172,7 @@ async def refresh_token(
     return TokenResponse(
         access_token=new_access_token,
         refresh_token=new_raw_refresh,
-        token_type="bearer",
+        token_type="bearer",  # noqa: S106
         expires_in=settings.jwt_access_token_expire_minutes * 60,
     )
 

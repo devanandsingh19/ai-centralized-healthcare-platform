@@ -12,10 +12,18 @@ from pydantic import BaseModel, ConfigDict, Field
 class PermissionBase(BaseModel):
     """Base attributes for Permission DTO."""
 
-    resource: str = Field(..., max_length=100, description="Target resource (e.g. patient, prescription)")
-    action: str = Field(..., max_length=50, description="Allowed action (create, read, update, delete, export, approve, manage)")
+    resource: str = Field(
+        ..., max_length=100, description="Target resource (e.g. patient, prescription)"
+    )
+    action: str = Field(
+        ...,
+        max_length=50,
+        description="Allowed action (create, read, update, delete, export, approve, manage)",
+    )
     description: Optional[str] = Field(None, description="Detailed permission description")
-    module: str = Field(..., max_length=50, description="Platform module name (core, integration, security, etc.)")
+    module: str = Field(
+        ..., max_length=50, description="Platform module name (core, integration, security, etc.)"
+    )
 
 
 class PermissionCreate(PermissionBase):

@@ -12,7 +12,8 @@ from __future__ import annotations
 
 import functools
 import uuid
-from typing import Any, Callable, Sequence
+from collections.abc import Callable, Sequence
+from typing import Any
 
 from fastapi import HTTPException, status
 from sqlalchemy import select
@@ -159,7 +160,9 @@ class RequireAnyRole:
         self.role_names = role_names
 
     def __call__(self, user: User) -> bool:
-        if not check_user_any_role(user, self.role_names) and not check_user_role(user, "super_admin"):
+        if not check_user_any_role(user, self.role_names) and not check_user_role(
+            user, "super_admin"
+        ):
             roles_str = ", ".join(self.role_names)
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,

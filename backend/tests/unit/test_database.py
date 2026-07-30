@@ -1,6 +1,5 @@
 """Unit tests for Database configuration, Base models, session management, and utilities."""
 
-import uuid
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
@@ -9,7 +8,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.database import (
     AuditMixin,
     Base,
-    BaseModel,
     SoftDeleteMixin,
     TimestampMixin,
     async_session_scope,

@@ -36,7 +36,9 @@ def sample_doctor_role(sample_permission):
 
 @pytest.fixture
 def sample_admin_role():
-    return Role(name="super_admin", display_name="Super Admin", is_system_role=True, is_deleted=False)
+    return Role(
+        name="super_admin", display_name="Super Admin", is_system_role=True, is_deleted=False
+    )
 
 
 @pytest.fixture

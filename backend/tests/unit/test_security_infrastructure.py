@@ -5,7 +5,6 @@ from fastapi import Request
 from starlette.datastructures import Headers
 
 from app.core.exceptions import (
-    AppException,
     NotFoundError,
     app_exception_handler,
 )
@@ -47,6 +46,7 @@ async def test_custom_app_exception_standard_json_format():
 
     assert response.status_code == 404
     import json
+
     data = json.loads(response.body.decode("utf-8"))
     assert "error" in data
     error = data["error"]

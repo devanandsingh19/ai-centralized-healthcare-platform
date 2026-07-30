@@ -1,7 +1,7 @@
 # ──────────────────────────────────────────────
 # Dockerfile for FastAPI Backend
 # ──────────────────────────────────────────────
-FROM python:3.11-slim as base
+FROM python:3.11-slim AS base
 
 # Set environment variables
 ENV PYTHONUNBUFFERED=1 \
@@ -11,6 +11,10 @@ ENV PYTHONUNBUFFERED=1 \
     PIP_DEFAULT_TIMEOUT=100
 
 WORKDIR /app
+
+# Create a non-root system user and group
+RUN groupadd -g 1000 appuser && \
+    useradd -u 1000 -g appuser -m -s /bin/bash appuser
 
 # Install system dependencies (curl for HEALTHCHECK)
 RUN apt-get update && apt-get install -y --no-install-recommends \
@@ -24,8 +28,12 @@ RUN pip install --no-cache-dir -r requirements.txt
 # Copy application source code and scripts
 COPY . .
 
-# Grant execute permissions for scripts
-RUN chmod +x /app/scripts/*.sh
+# Grant execute permissions for scripts and set ownership
+RUN chmod +x /app/scripts/*.sh && \
+    chown -R appuser:appuser /app
+
+# Switch to non-root user
+USER appuser
 
 # Expose FastAPI application port
 EXPOSE 8000

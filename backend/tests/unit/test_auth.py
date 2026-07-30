@@ -7,7 +7,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 from fastapi import HTTPException
 
-from app.models.security import Permission, RefreshToken, Role, RolePermission, User, UserRole
+from app.models.security import Permission, Role, RolePermission, User, UserRole
 from app.security import (
     create_access_token,
     create_refresh_token,
@@ -95,6 +95,7 @@ async def test_login_success(client):
         mock_get_db.return_value = mock_session
 
         from app.database import get_db
+
         client.app.dependency_overrides[get_db] = lambda: mock_session
 
         response = await client.post(
@@ -121,6 +122,7 @@ async def test_login_invalid_credentials(client):
         mock_get_db.return_value = mock_session
 
         from app.database import get_db
+
         client.app.dependency_overrides[get_db] = lambda: mock_session
 
         response = await client.post(
@@ -163,6 +165,7 @@ async def test_get_me_endpoint(client):
     token = create_access_token(subject=user_id, extra_claims={"email": "doctor@hospital.org"})
 
     from app.database import get_db
+
     mock_session = AsyncMock()
     mock_session.add = MagicMock()
     mock_result = MagicMock()

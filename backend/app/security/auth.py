@@ -16,7 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.database import get_db
-from app.models.security import Permission, Role, RolePermission, User, UserRole
+from app.models.security import Role, RolePermission, User, UserRole
 from app.security.jwt import decode_jwt_token
 
 # ── Swagger Bearer Authentication Scheme ──────────────────────
@@ -56,18 +56,21 @@ async def get_current_user(
 
     try:
         user_id = uuid.UUID(sub)
-    except ValueError:
+    except ValueError as err:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid user ID format in token",
             headers={"WWW-Authenticate": "Bearer"},
-        )
+        ) from err
 
     # Query user with active roles and permissions eager loading
     stmt = (
         select(User)
         .options(
-            selectinload(User.user_roles).selectinload(UserRole.role).selectinload(Role.role_permissions).selectinload(RolePermission.permission)
+            selectinload(User.user_roles)
+            .selectinload(UserRole.role)
+            .selectinload(Role.role_permissions)
+            .selectinload(RolePermission.permission)
         )
         .where(
             User.id == user_id,

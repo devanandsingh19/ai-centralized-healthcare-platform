@@ -58,4 +58,6 @@ class UserMeResponse(BaseModel):
     created_at: datetime
     updated_at: datetime
     roles: list[RoleRead] = []
-    permissions: list[str] = Field(default=[], description="Flattened list of granted 'resource:action' permissions")
+    permissions: list[str] = Field(
+        default=[], description="Flattened list of granted 'resource:action' permissions"
+    )

@@ -14,18 +14,24 @@ from app.schemas.security.permission import PermissionRead
 class RoleBase(BaseModel):
     """Base attributes for Role DTO."""
 
-    name: str = Field(..., max_length=50, description="Unique role identifier (e.g. doctor, hospital_admin)")
+    name: str = Field(
+        ..., max_length=50, description="Unique role identifier (e.g. doctor, hospital_admin)"
+    )
     display_name: str = Field(..., max_length=100, description="Human-readable role title")
     description: Optional[str] = Field(None, description="Detailed role description")
     is_system_role: bool = Field(False, description="Whether role is a protected system default")
-    hospital_id: Optional[uuid.UUID] = Field(None, description="Associated hospital ID (NULL = global role)")
+    hospital_id: Optional[uuid.UUID] = Field(
+        None, description="Associated hospital ID (NULL = global role)"
+    )
     hierarchy_level: int = Field(0, ge=0, description="Role hierarchy level")
 
 
 class RoleCreate(RoleBase):
     """Schema for creating a new Role."""
 
-    permission_ids: Optional[list[uuid.UUID]] = Field(default=[], description="Initial permission IDs to assign")
+    permission_ids: Optional[list[uuid.UUID]] = Field(
+        default=[], description="Initial permission IDs to assign"
+    )
 
 
 class RoleUpdate(BaseModel):

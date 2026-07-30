@@ -5,6 +5,7 @@ from __future__ import annotations
 from functools import lru_cache
 from typing import Optional
 
+from pydantic import model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -33,7 +34,7 @@ class Settings(BaseSettings):
     debug: bool = True
 
     # ── Server Settings ───────────────────────────────────────
-    host: str = "0.0.0.0"
+    host: str = "0.0.0.0"  # noqa: S104
     port: int = 8000
     reload: bool = True
     workers: int = 1
@@ -46,7 +47,7 @@ class Settings(BaseSettings):
 
     # ── Database Settings (PostgreSQL & Connection Pooling) ───
     postgres_user: str = "postgres"
-    postgres_password: str = "postgres"
+    postgres_password: str = "postgres"  # noqa: S105
     postgres_db: str = "healthcare_db"
     postgres_host: str = "postgres"
     postgres_port: int = 5432
@@ -66,7 +67,7 @@ class Settings(BaseSettings):
     redis_url: Optional[str] = None
 
     # ── JWT Settings ──────────────────────────────────────────
-    jwt_secret_key: str = "change-this-in-production-super-secret-key-32bytes-min"
+    jwt_secret_key: str = "change-this-in-production-super-secret-key-32bytes-min"  # noqa: S105
     jwt_algorithm: str = "HS256"
     jwt_access_token_expire_minutes: int = 15
     jwt_refresh_token_expire_days: int = 7
@@ -74,6 +75,18 @@ class Settings(BaseSettings):
     # ── Logging Settings ──────────────────────────────────────
     log_level: str = "INFO"
     log_format: str = "json"
+
+    @model_validator(mode="after")
+    def validate_production_security(self) -> Settings:
+        """Ensure critical production security settings are configured properly."""
+        if (
+            self.app_env.lower() == "production"
+            and "change-this" in self.jwt_secret_key.lower()
+        ):
+            raise ValueError(
+                "SECURITY WARNING: JWT_SECRET_KEY must be changed from default in production!"
+            )
+        return self
 
     # ── Computed Properties ───────────────────────────────────
     @property

@@ -10,10 +10,10 @@ from app.models.security.user import User
 from app.models.security.user_role import UserRole
 
 __all__ = [
-    "User",
-    "Role",
     "Permission",
-    "UserRole",
-    "RolePermission",
     "RefreshToken",
+    "Role",
+    "RolePermission",
+    "User",
+    "UserRole",
 ]

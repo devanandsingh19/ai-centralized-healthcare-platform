@@ -9,7 +9,7 @@ from app.middleware.security import SecurityHeadersMiddleware
 
 __all__ = [
     "CorrelationIdMiddleware",
-    "SecurityHeadersMiddleware",
-    "RequestLoggingMiddleware",
     "RateLimitMiddleware",
+    "RequestLoggingMiddleware",
+    "SecurityHeadersMiddleware",
 ]

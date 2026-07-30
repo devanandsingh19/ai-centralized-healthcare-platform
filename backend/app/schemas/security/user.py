@@ -19,9 +19,13 @@ class UserBase(BaseModel):
     last_name: str = Field(..., max_length=100, description="Last name")
     phone: Optional[str] = Field(None, max_length=20, description="Contact phone number")
     avatar_url: Optional[str] = Field(None, max_length=500, description="Avatar image URL")
-    status: str = Field("pending", description="Account status (active, pending, suspended, locked, deactivated)")
+    status: str = Field(
+        "pending", description="Account status (active, pending, suspended, locked, deactivated)"
+    )
     hospital_id: Optional[uuid.UUID] = Field(None, description="Primary hospital affiliation ID")
-    is_mfa_enabled: bool = Field(False, description="Whether Multi-Factor Authentication is enabled")
+    is_mfa_enabled: bool = Field(
+        False, description="Whether Multi-Factor Authentication is enabled"
+    )
 
 
 class UserCreate(UserBase):
