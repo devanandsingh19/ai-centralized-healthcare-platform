@@ -111,7 +111,7 @@ async def test_login_success(client):
 
 @pytest.mark.asyncio
 async def test_login_invalid_credentials(client):
-    """POST /api/v1/auth/login with invalid password returns 401."""
+    """POST /api/v1/auth/login with invalid password returns 401 in standardized JSON error format."""
     with patch("app.api.v1.endpoints.auth.get_db") as mock_get_db:
         mock_session = AsyncMock()
         mock_session.add = MagicMock()
@@ -128,7 +128,10 @@ async def test_login_invalid_credentials(client):
             json={"email": "unknown@hospital.org", "password": "wrongpassword"},
         )
         assert response.status_code == 401
-        assert "Invalid email or password" in response.json()["detail"]
+        data = response.json()
+        assert "error" in data
+        assert data["error"]["code"] == "UNAUTHORIZED"
+        assert "Invalid email or password" in data["error"]["message"]
         client.app.dependency_overrides.clear()
 
 
