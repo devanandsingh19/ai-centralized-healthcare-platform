@@ -4,6 +4,8 @@ Health check endpoint.
 Provides /health for liveness probes and /health/details for readiness probes.
 """
 
+from __future__ import annotations
+
 from datetime import datetime, timezone
 
 from fastapi import APIRouter

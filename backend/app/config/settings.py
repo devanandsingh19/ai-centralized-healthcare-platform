@@ -1,9 +1,9 @@
-"""Application configuration loaded from environment variables."""
+"""Application configuration loaded from environment variables using Pydantic Settings."""
 
 from __future__ import annotations
 
-import json
 from functools import lru_cache
+from typing import Optional
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -23,7 +23,7 @@ class Settings(BaseSettings):
         extra="ignore",
     )
 
-    # ── Application ──────────────────────────────────────────
+    # ── Application Settings ──────────────────────────────────
     app_name: str = "AI Healthcare Platform"
     app_version: str = "0.1.0"
     app_description: str = (
@@ -32,25 +32,61 @@ class Settings(BaseSettings):
     app_env: str = "development"
     debug: bool = True
 
-    # ── Server ───────────────────────────────────────────────
+    # ── Server Settings ───────────────────────────────────────
     host: str = "0.0.0.0"
     port: int = 8000
     reload: bool = True
     workers: int = 1
 
-    # ── CORS ─────────────────────────────────────────────────
+    # ── CORS Settings ─────────────────────────────────────────
     cors_origins: list[str] = ["http://localhost:3000", "http://localhost:3001"]
     cors_allow_credentials: bool = True
     cors_allow_methods: list[str] = ["*"]
     cors_allow_headers: list[str] = ["*"]
 
-    # ── Future Sprint placeholders (loaded when env vars exist) ─
-    # database_url: str | None = None
-    # redis_url: str | None = None
-    # jwt_secret_key: str | None = None
-    # jwt_algorithm: str = "HS256"
-    # jwt_access_token_expire_minutes: int = 15
-    # jwt_refresh_token_expire_days: int = 7
+    # ── Database Settings (PostgreSQL) ────────────────────────
+    postgres_user: str = "postgres"
+    postgres_password: str = "postgres"
+    postgres_db: str = "healthcare_db"
+    postgres_host: str = "postgres"
+    postgres_port: int = 5432
+    database_url: Optional[str] = None
+
+    # ── Redis Settings ────────────────────────────────────────
+    redis_host: str = "redis"
+    redis_port: int = 6379
+    redis_password: Optional[str] = None
+    redis_url: Optional[str] = None
+
+    # ── JWT Settings ──────────────────────────────────────────
+    jwt_secret_key: str = "change-this-in-production-super-secret-key-32bytes-min"
+    jwt_algorithm: str = "HS256"
+    jwt_access_token_expire_minutes: int = 15
+    jwt_refresh_token_expire_days: int = 7
+
+    # ── Logging Settings ──────────────────────────────────────
+    log_level: str = "INFO"
+    log_format: str = "json"
+
+    # ── Computed Properties ───────────────────────────────────
+    @property
+    def get_database_url(self) -> str:
+        """Return explicit database_url if provided, otherwise compute from postgres components."""
+        if self.database_url:
+            return self.database_url
+        return (
+            f"postgresql+asyncpg://{self.postgres_user}:{self.postgres_password}"
+            f"@{self.postgres_host}:{self.postgres_port}/{self.postgres_db}"
+        )
+
+    @property
+    def get_redis_url(self) -> str:
+        """Return explicit redis_url if provided, otherwise compute from redis components."""
+        if self.redis_url:
+            return self.redis_url
+        if self.redis_password:
+            return f"redis://:{self.redis_password}@{self.redis_host}:{self.redis_port}/0"
+        return f"redis://{self.redis_host}:{self.redis_port}/0"
 
     @property
     def is_development(self) -> bool:
