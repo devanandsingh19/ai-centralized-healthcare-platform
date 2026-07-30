@@ -15,8 +15,9 @@ from __future__ import annotations
 
 import uuid
 from datetime import datetime, timezone
+from typing import Optional
 
-from sqlalchemy import Boolean, DateTime, ForeignKey, MetaData
+from sqlalchemy import Boolean, DateTime, MetaData
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
@@ -59,12 +60,12 @@ class TimestampMixin:
 class AuditMixin:
     """Mixin for tracking which user created or updated the record."""
 
-    created_by: Mapped[uuid.UUID | None] = mapped_column(
+    created_by: Mapped[Optional[uuid.UUID]] = mapped_column(
         UUID(as_uuid=True),
         nullable=True,
         default=None,
     )
-    updated_by: Mapped[uuid.UUID | None] = mapped_column(
+    updated_by: Mapped[Optional[uuid.UUID]] = mapped_column(
         UUID(as_uuid=True),
         nullable=True,
         default=None,
@@ -79,7 +80,7 @@ class SoftDeleteMixin:
         nullable=False,
         default=False,
     )
-    deleted_at: Mapped[datetime | None] = mapped_column(
+    deleted_at: Mapped[Optional[datetime]] = mapped_column(
         DateTime(timezone=True),
         nullable=True,
         default=None,
