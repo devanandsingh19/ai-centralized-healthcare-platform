@@ -1,7 +1,14 @@
 """
-Security DTO schemas package — User, Role, Permission, UserRole, RolePermission.
+Security DTO schemas package — User, Role, Permission, UserRole, RolePermission, Auth.
 """
 
+from app.schemas.security.auth import (
+    LoginRequest,
+    LogoutRequest,
+    RefreshTokenRequest,
+    TokenResponse,
+    UserMeResponse,
+)
 from app.schemas.security.permission import (
     PermissionBase,
     PermissionCreate,
@@ -50,4 +57,9 @@ __all__ = [
     "RolePermissionBase",
     "RolePermissionCreate",
     "RolePermissionRead",
+    "LoginRequest",
+    "TokenResponse",
+    "RefreshTokenRequest",
+    "LogoutRequest",
+    "UserMeResponse",
 ]

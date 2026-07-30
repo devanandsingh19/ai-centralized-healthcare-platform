@@ -21,4 +21,5 @@ async def client(app):
         transport=ASGITransport(app=app),
         base_url="http://testserver",
     ) as ac:
+        ac.app = app
         yield ac
