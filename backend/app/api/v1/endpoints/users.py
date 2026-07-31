@@ -374,7 +374,7 @@ async def assign_roles(
         resource_type="user",
         resource_id=user_id,
         module="security",
-        metadata_json={"role_ids": [str(r) for r in body.role_ids]},
+        metadata={"role_ids": [str(r) for r in body.role_ids]},
     )
     await db.commit()
     return await _get_user_or_404(db, user_id)
@@ -412,7 +412,7 @@ async def remove_roles(
         resource_type="user",
         resource_id=user_id,
         module="security",
-        metadata_json={"role_ids": [str(r) for r in body.role_ids]},
+        metadata={"role_ids": [str(r) for r in body.role_ids]},
     )
     await db.commit()
     return await _get_user_or_404(db, user_id)
