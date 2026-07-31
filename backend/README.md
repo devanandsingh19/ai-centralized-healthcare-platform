@@ -1,4 +1,4 @@
-# AI Healthcare Platform — Enterprise Backend Architecture (Sprint 1)
+# AI Healthcare Platform — Enterprise Backend Architecture (Sprint 2)
 
 Production-ready FastAPI backend architecture adhering to the approved Enterprise Healthcare Platform System Architecture & Database Blueprint.
 
@@ -11,15 +11,16 @@ backend/
 ├── app/                        # Application Source Code
 │   ├── api/                    # API Routing & Controllers
 │   │   ├── v1/                 # API Version 1 Endpoints
-│   │   │   └── endpoints/      # Resource Handlers (auth, health)
+│   │   │   └── endpoints/      # Handlers (auth, users, profile, organizations, departments, health)
 │   │   └── router.py           # Root API Router Configuration
 │   ├── config/                 # Pydantic Application Settings
 │   │   └── settings.py
 │   ├── core/                   # Application Factory & Core Infrastructure
 │   │   ├── application.py      # FastAPI Factory, Middlewares & Exception Handlers
 │   │   └── exceptions.py       # Custom Exceptions & Uniform JSON Error Handlers
-│   ├── database/               # Database Engine, Connection Pooling & Session Scope
+│   ├── database/               # Database Engine, Session Scope & Seeding
 │   │   ├── base.py             # Declarative Base & Common Mixins
+│   │   ├── seed.py             # Centralized Idempotent Database Seeder
 │   │   ├── session.py          # Async Engine & Session Scope
 │   │   └── utils.py            # Database Health Checks & Connectivity Utilities
 │   ├── middleware/             # Custom FastAPI Middlewares
@@ -28,31 +29,36 @@ backend/
 │   │   ├── rate_limit.py       # Sliding Window Rate Limiter
 │   │   └── security.py         # HSTS, CSP, X-Frame-Options Security Headers
 │   ├── migrations/             # Alembic Migration Environment
-│   │   ├── versions/           # Migration Scripts (0001_initial_schema.py)
+│   │   ├── versions/           # Migration Scripts (0001 through 0005_audit_logging.py)
 │   │   └── env.py              # Alembic Environment Setup
-│   ├── models/                 # SQLAlchemy 2.0 ORM Entities (`security` schema)
-│   │   └── security/           # User, Role, Permission, UserRole, RolePermission, RefreshToken
+│   ├── models/                 # SQLAlchemy 2.0 ORM Entities (`security` & `integration` schemas)
+│   │   ├── integration/        # Organization (Hospital), Department, OrganizationSettings
+│   │   └── security/           # User, Role, Permission, UserRole, RolePermission, UserProfile, RefreshToken, PasswordHistory, AuditLog
 │   ├── repositories/           # Data Access Layer / Repository Pattern Interface
 │   ├── schemas/                # Pydantic DTO Schemas for API Contracts
-│   │   └── security/           # User, Role, Permission, Auth DTOs
+│   │   ├── integration/        # Organization & Department DTOs
+│   │   └── security/           # User, Role, Permission, Auth, Profile DTOs
 │   ├── security/               # Authentication, Security Utilities & RBAC Engine
 │   │   ├── auth.py             # Current User Resolution & HTTPBearer Integration
 │   │   ├── defaults.py         # Default System Roles & Granular Permissions Map
 │   │   ├── jwt.py              # JWT Sign, Verify & SHA-256 Token Hashing
-│   │   ├── password.py         # Passlib Bcrypt Password Hashing & Verification
+│   │   ├── password.py         # Bcrypt Hashing, Complexity Scoring & Password History Policy
 │   │   ├── rbac.py             # Permission Checker, Role Checker & Decorators
-│   │   └── seed.py             # Idempotent System RBAC Database Seeder
-│   ├── services/               # Core Business Logic Services
+│   │   └── seed.py             # RBAC Default Seeding Routine
+│   ├── services/               # Core Business Services
+│   │   ├── audit.py            # Centralized Audit Logging Service (`log_audit_event`)
+│   │   └── email.py            # Email Provider Service (Console & SMTP interface)
 │   └── utils/                  # Shared Utility Functions
 ├── docs/                       # System Architecture & Database Documentation
 ├── scripts/                    # Management & Entrypoint Scripts
 │   ├── entrypoint.sh           # Docker Container Entrypoint
-│   ├── seed_rbac.py            # CLI RBAC Seeding Command (`python -m scripts.seed_rbac`)
+│   ├── seed_db.py              # Comprehensive Database Seeding CLI Command
+│   ├── seed_rbac.py            # RBAC-only Seeding CLI Command
 │   └── start.sh                # Uvicorn Server Startup Script
 ├── tests/                      # Pytest Suite & Test Fixtures
 │   ├── conftest.py             # Shared Pytest Fixtures (AsyncClient, Mock Users, Headers)
 │   ├── fixtures/               # Test Data Generators (`sample_data.py`)
-│   └── unit/                   # Unit & API Endpoint Test Modules
+│   └── unit/                   # Unit & API Endpoint Test Modules (16 test modules)
 ├── .dockerignore               # Docker Context Exclusion Rules
 ├── .env.example                # Environment Variable Template
 ├── Dockerfile                  # Multi-stage Docker Container Image (Non-root user)
@@ -65,105 +71,86 @@ backend/
 
 ---
 
-## 🔐 Key Features Implemented in Sprint 1
+## 🔐 Key Features Implemented (Sprint 1 & Sprint 2)
 
-1. **Authentication Sub-system**:
-   - `POST /api/v1/auth/login`: Validates credentials, issues JWT access tokens and rotated refresh tokens.
-   - `POST /api/v1/auth/refresh`: Token rotation security policy (revokes existing refresh token and issues new pair).
-   - `POST /api/v1/auth/logout`: Revokes refresh token in database to terminate sessions.
-   - `GET /api/v1/auth/me`: Returns user profile, assigned roles, and granted permissions.
+1. **Authentication & Account Management**:
+   - `POST /api/v1/auth/login`: Credential validation with account lockout policy after 5 failed login attempts (15-min lockout).
+   - `POST /api/v1/auth/refresh`: Token rotation security policy.
+   - `POST /api/v1/auth/logout`: Revokes refresh token to invalidate active session.
+   - `GET /api/v1/auth/me`: Profile, role hierarchy, and granted permission list.
+   - `POST /api/v1/auth/forgot-password`: Generates secure password reset token and dispatches email.
+   - `POST /api/v1/auth/reset-password`: Resets password with complexity score check and 5-password history reuse policy.
+   - `POST /api/v1/auth/change-password`: Password change for authenticated users.
+   - `POST /api/v1/auth/verify-email`: Verifies account email token.
 
-2. **Role-Based Access Control (RBAC)**:
-   - 8 System Default Roles (`super_admin`, `hospital_admin`, `doctor`, `nurse`, `lab_technician`, `pharmacist`, `patient`, `researcher`) and 30+ granular permissions.
-   - Authorization dependency classes (`RequirePermission`, `RequireRole`, `RequireAnyRole`) and `@require_permission` function decorators.
-   - Automated seeder command: `python -m scripts.seed_rbac`.
+2. **User Management CRUD**:
+   - `POST /api/v1/users`: Creates user account with initial roles and hospital linkage.
+   - `GET /api/v1/users`: Paginated user list with role, status, and hospital filtering.
+   - `GET /api/v1/users/search`: User search by first name, last name, or email.
+   - `GET /api/v1/users/{user_id}`: Retrieves complete user profile.
+   - `PUT /api/v1/users/{user_id}`: Updates user details.
+   - `DELETE /api/v1/users/{user_id}`: Soft deletes user.
+   - `POST/DELETE /api/v1/users/{user_id}/roles`: Assigns and revokes user roles.
+   - `POST /api/v1/users/{user_id}/enable` & `disable`: Suspends or activates user login access.
 
-3. **Security Infrastructure**:
-   - `SecurityHeadersMiddleware`: HSTS, `nosniff`, `DENY` frame options, XSS protection, and strict referrer policy.
-   - `CorrelationIdMiddleware`: Injects unique `X-Correlation-ID` across request lifetime and response headers.
-   - `RateLimitMiddleware`: In-memory sliding window rate limiter tracking client IP requests.
-   - Global JSON Exception Handlers: Standardized error format for all application, validation, database, and system errors.
+3. **User Profile & Preferences**:
+   - `GET/PUT /api/v1/profile`: Retrieves/updates personal, professional, license, and bio details.
+   - `POST /api/v1/profile/picture`: Avatar image upload (JPG, PNG, WEBP, max 5MB).
+   - `PUT /api/v1/profile/preferences`: Updates timezone, language, and notification settings.
 
-4. **Database & Alembic Infrastructure**:
-   - SQLAlchemy 2.0 async engine with connection pooling and health checks.
-   - Base model with UUID v4 primary keys, soft deletes (`is_deleted`), timestamps, and audit columns.
-   - Alembic initial revision `0001_initial_schema.py`.
+4. **Organization & Department Management**:
+   - `POST/GET/PUT/DELETE /api/v1/organizations`: Multi-tenant hospital organization management.
+   - `GET/PUT /api/v1/organizations/{org_id}/settings`: Organization settings (theme, session timeout, MFA rules, feature flags).
+   - `POST/GET/PUT/DELETE /api/v1/departments`: Department management (`EMERGENCY`, `CARDIOLOGY`, `RADIOLOGY`, `PEDIATRICS`, `IT_SUPPORT`).
 
-5. **Docker & Container Security**:
-   - Non-root `appuser` container isolation.
-   - Multi-container orchestration (`docker-compose.yml`) linking FastAPI backend, PostgreSQL 16 (`pgvector`), and Redis 7.
+5. **Audit Logging Service**:
+   - `log_audit_event`: System-wide audit log recorder in `security.audit_logs` tracking IP, user-agent, action, resource, module, and state changes.
+
+6. **Automated Database Seeding**:
+   - Idempotent database seeder (`python -m scripts.seed_db`): Seeds permissions, 8 default roles, primary organization (`CHS-001`), default settings, 5 departments, and Super Admin user (`admin@healthcare.org`).
 
 ---
 
 ## 🚀 Getting Started
 
-### 1. Local Environment Setup
-
-```bash
-# Navigate to backend directory
-cd backend
-
-# Create virtual environment
-python -m venv .venv
-
-# Activate virtual environment
-# Windows (PowerShell):
-.\.venv\Scripts\Activate.ps1
-# Linux/macOS:
-source .venv/bin/activate
-
-# Install dependencies
-pip install -r requirements.txt
-```
-
-### 2. Running via Docker Compose (Recommended)
+### 1. Running via Docker Compose (Recommended)
 
 ```bash
 # Copy environment template
 cp .env.example .env
 
-# Build and start services in background
+# Build and start services
 docker compose up -d --build
 
 # View container logs
 docker compose logs -f api
 
-# Seed default RBAC roles and permissions inside container
-docker compose exec api python -m scripts.seed_rbac
+# Seed default database defaults (RBAC, Org, Departments, Admin)
+docker compose exec api python -m scripts.seed_db
 ```
 
-### 3. Running Locally (Development Mode)
+### 2. Database Migrations & Seeding Commands
 
 ```bash
-# Start backend server with auto-reload
-python main.py
-
-# Or using uvicorn directly:
-uvicorn main:app --reload --host 0.0.0.0 --port 8000
-```
-
-### 4. Database Migrations & Seeding Commands
-
-```bash
-# Generate Alembic migration
-alembic revision --autogenerate -m "Add new tables"
-
-# Apply Alembic migrations
+# Apply all Alembic migrations
 alembic upgrade head
 
-# Seed default RBAC roles and permissions
+# Seed complete database defaults (idempotent)
+python -m scripts.seed_db
+
+# Seed RBAC defaults only
 python -m scripts.seed_rbac
 ```
 
 ---
 
-## 🧪 Testing & Code Quality Assurance
+## 🧪 Testing & Quality Assurance
 
 ```bash
-# Run full Pytest suite (38/38 unit tests)
+# Run full Pytest suite (89/89 unit tests passing)
 python -m pytest
 
-# Run Ruff linter (0 errors)
+# Run Ruff linter
 python -m ruff check .
 
 # Run Black code formatter check
