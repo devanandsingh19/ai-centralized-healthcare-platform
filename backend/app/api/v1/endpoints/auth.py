@@ -55,6 +55,7 @@ from app.security import (
     validate_password_strength,
     verify_password,
 )
+from app.services.audit import log_audit_event
 from app.services.email import ConsoleEmailProvider
 
 router = APIRouter(prefix="/auth", tags=["Authentication & Account Management"])
@@ -356,6 +357,14 @@ async def reset_password(
     user.locked_until = None
     user.updated_at = now
 
+    await log_audit_event(
+        db,
+        action="password.reset",
+        resource_type="user",
+        resource_id=user.id,
+        module="security",
+        severity="warning",
+    )
     await db.commit()
     return {"message": "Password reset successfully. You can now login with your new password."}
 
@@ -403,6 +412,14 @@ async def change_password(
     current_user.password_changed_at = now
     current_user.updated_at = now
 
+    await log_audit_event(
+        db,
+        user_id=current_user.id,
+        action="password.change",
+        resource_type="user",
+        resource_id=current_user.id,
+        module="security",
+    )
     await db.commit()
     return {"message": "Password changed successfully"}
 

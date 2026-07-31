@@ -42,6 +42,7 @@ from app.security import (
     RequirePermission,
     hash_password,
 )
+from app.services.audit import log_audit_event
 
 router = APIRouter(prefix="/users", tags=["User Management"])
 
@@ -108,6 +109,20 @@ async def create_user(
                 user_role = UserRole(user_id=new_user.id, role_id=role_obj.id)
                 db.add(user_role)
 
+    await log_audit_event(
+        db,
+        action="user.create",
+        resource_type="user",
+        resource_id=new_user.id,
+        module="security",
+        new_values={
+            "email": new_user.email,
+            "first_name": new_user.first_name,
+            "last_name": new_user.last_name,
+            "status": new_user.status,
+            "hospital_id": str(new_user.hospital_id) if new_user.hospital_id else None,
+        },
+    )
     await db.commit()
     return await _get_user_or_404(db, new_user.id)
 
@@ -282,6 +297,14 @@ async def update_user(
         user.is_mfa_enabled = body.is_mfa_enabled
 
     user.updated_at = datetime.now(timezone.utc)
+    await log_audit_event(
+        db,
+        action="user.update",
+        resource_type="user",
+        resource_id=user_id,
+        module="security",
+        new_values={"email": user.email, "status": user.status},
+    )
     await db.commit()
     return await _get_user_or_404(db, user_id)
 
@@ -301,6 +324,13 @@ async def delete_user(
     user = await _get_user_or_404(db, user_id)
     user.is_deleted = True
     user.deleted_at = datetime.now(timezone.utc)
+    await log_audit_event(
+        db,
+        action="user.delete",
+        resource_type="user",
+        resource_id=user_id,
+        module="security",
+    )
     await db.commit()
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
@@ -338,6 +368,14 @@ async def assign_roles(
         if not existing_ur:
             db.add(UserRole(user_id=user.id, role_id=role_id))
 
+    await log_audit_event(
+        db,
+        action="role.assign",
+        resource_type="user",
+        resource_id=user_id,
+        module="security",
+        metadata_json={"role_ids": [str(r) for r in body.role_ids]},
+    )
     await db.commit()
     return await _get_user_or_404(db, user_id)
 
@@ -368,6 +406,14 @@ async def remove_roles(
             existing_ur.is_deleted = True
             existing_ur.deleted_at = datetime.now(timezone.utc)
 
+    await log_audit_event(
+        db,
+        action="role.remove",
+        resource_type="user",
+        resource_id=user_id,
+        module="security",
+        metadata_json={"role_ids": [str(r) for r in body.role_ids]},
+    )
     await db.commit()
     return await _get_user_or_404(db, user_id)
 
@@ -390,6 +436,15 @@ async def admin_reset_password(
     user.failed_login_attempts = 0
     user.locked_until = None
     user.updated_at = datetime.now(timezone.utc)
+
+    await log_audit_event(
+        db,
+        action="password.admin_reset",
+        resource_type="user",
+        resource_id=user_id,
+        module="security",
+        severity="warning",
+    )
     await db.commit()
 
     return {

@@ -37,6 +37,7 @@ from app.schemas.integration import (
     OrganizationUpdate,
 )
 from app.security import RequirePermission
+from app.services.audit import log_audit_event
 
 router = APIRouter(prefix="/organizations", tags=["Organization Management"])
 
@@ -102,6 +103,19 @@ async def create_organization(
         metadata_json=body.metadata_json,
     )
     db.add(new_org)
+    await log_audit_event(
+        db,
+        action="organization.create",
+        resource_type="organization",
+        resource_id=new_org.id,
+        module="organization",
+        new_values={
+            "name": new_org.name,
+            "code": new_org.code,
+            "type": new_org.type,
+            "email": new_org.email,
+        },
+    )
     await db.commit()
     return await _get_org_or_404(db, new_org.id)
 

@@ -30,6 +30,7 @@ from app.schemas.integration import (
     DepartmentUpdate,
 )
 from app.security import RequirePermission
+from app.services.audit import log_audit_event
 
 router = APIRouter(prefix="/departments", tags=["Department Management"])
 
@@ -96,6 +97,18 @@ async def create_department(
         is_active=body.is_active,
     )
     db.add(new_dept)
+    await log_audit_event(
+        db,
+        action="department.create",
+        resource_type="department",
+        resource_id=new_dept.id,
+        module="organization",
+        new_values={
+            "name": new_dept.name,
+            "code": new_dept.code,
+            "hospital_id": str(new_dept.hospital_id),
+        },
+    )
     await db.commit()
     return await _get_dept_or_404(db, new_dept.id)
 
