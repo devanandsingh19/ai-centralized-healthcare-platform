@@ -17,6 +17,7 @@ Provides complete administrative and user management CRUD operations:
 
 from __future__ import annotations
 
+import logging
 import math
 import uuid
 from datetime import datetime, timezone
@@ -24,6 +25,7 @@ from typing import Annotated, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from sqlalchemy import distinct, func, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -43,6 +45,8 @@ from app.security import (
     hash_password,
 )
 from app.services.audit import log_audit_event
+
+logger = logging.getLogger("app.api.v1.users")
 
 router = APIRouter(prefix="/users", tags=["User Management"])
 
@@ -70,6 +74,10 @@ async def _get_user_or_404(db: AsyncSession, user_id: uuid.UUID) -> User:
     status_code=status.HTTP_201_CREATED,
     summary="Create User",
     description="Create a new user account with assigned roles.",
+    responses={
+        400: {"description": "Invalid input payload"},
+        409: {"description": "User with specified email already exists"},
+    },
 )
 async def create_user(
     body: UserCreate,
@@ -77,7 +85,8 @@ async def create_user(
     _auth: Annotated[bool, Depends(RequirePermission("user", "create"))],
 ) -> UserRead:
     """Create a new user account."""
-    stmt = select(User).where(User.email == body.email.lower().strip(), User.is_deleted.is_(False))
+    email_clean = body.email.lower().strip()
+    stmt = select(User).where(User.email == email_clean, User.is_deleted.is_(False))
     existing_user = (await db.execute(stmt)).scalar_one_or_none()
     if existing_user:
         raise HTTPException(
@@ -88,10 +97,10 @@ async def create_user(
     pwd_hash = hash_password(body.password)
 
     new_user = User(
-        email=body.email.lower().strip(),
+        email=email_clean,
         password_hash=pwd_hash,
-        first_name=body.first_name,
-        last_name=body.last_name,
+        first_name=body.first_name.strip(),
+        last_name=body.last_name.strip(),
         phone=body.phone,
         avatar_url=body.avatar_url,
         status=body.status,
@@ -123,7 +132,17 @@ async def create_user(
             "hospital_id": str(new_user.hospital_id) if new_user.hospital_id else None,
         },
     )
-    await db.commit()
+    try:
+        await db.commit()
+    except IntegrityError as exc:
+        await db.rollback()
+        logger.error("Integrity error during user creation for email '%s': %s", email_clean, exc)
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=f"User with email '{body.email}' already exists",
+        ) from exc
+
+    logger.info("Created new user '%s' (ID: %s)", new_user.email, new_user.id)
     return await _get_user_or_404(db, new_user.id)
 
 

@@ -58,6 +58,10 @@ async def health_check() -> HealthResponse:
     response_model=HealthDetailResponse,
     summary="Readiness probe",
     description="Returns 200 if all core dependencies are healthy, or 503 if critical dependencies are unreachable.",
+    responses={
+        200: {"description": "All core services operational or degraded"},
+        503: {"description": "Database connection unreachable"},
+    },
 )
 async def health_check_detailed(response: Response) -> HealthDetailResponse:
     """

@@ -10,6 +10,7 @@ Provides authenticated user profile, avatar upload, and preference settings oper
 
 from __future__ import annotations
 
+import logging
 import os
 from datetime import datetime, timezone
 from typing import Annotated
@@ -29,6 +30,8 @@ from app.schemas.security import (
     UserProfileUpdate,
 )
 from app.security import get_current_active_user
+
+logger = logging.getLogger("app.api.v1.profile")
 
 router = APIRouter(prefix="/profile", tags=["User Profile & Preferences"])
 

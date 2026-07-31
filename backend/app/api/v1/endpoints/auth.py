@@ -16,6 +16,7 @@ Provides:
 
 from __future__ import annotations
 
+import logging
 import uuid
 from datetime import datetime, timedelta, timezone
 from typing import Annotated
@@ -58,6 +59,8 @@ from app.security import (
 from app.services.audit import log_audit_event
 from app.services.email import ConsoleEmailProvider
 
+logger = logging.getLogger("app.api.v1.auth")
+
 router = APIRouter(prefix="/auth", tags=["Authentication & Account Management"])
 email_provider = ConsoleEmailProvider()
 
@@ -70,6 +73,11 @@ LOCKOUT_DURATION_MINUTES = 15
     response_model=TokenResponse,
     summary="User Login",
     description="Authenticate user credentials with account lockout enforcement.",
+    responses={
+        401: {"description": "Invalid credentials"},
+        403: {"description": "Account is inactive, suspended, or pending"},
+        423: {"description": "Account is locked due to consecutive failed login attempts"},
+    },
 )
 async def login(
     body: LoginRequest,
@@ -79,12 +87,13 @@ async def login(
     """Authenticate user credentials and issue JWT token pair."""
     settings = get_settings()
     now = datetime.now(timezone.utc)
+    email_clean = body.email.lower().strip()
 
     stmt = (
         select(User)
         .options(selectinload(User.user_roles).selectinload(UserRole.role))
         .where(
-            User.email == body.email.lower().strip(),
+            User.email == email_clean,
             User.is_deleted.is_(False),
         )
     )
@@ -94,6 +103,7 @@ async def login(
     if user and user.locked_until and user.locked_until > now:
         remaining_secs = int((user.locked_until - now).total_seconds())
         remaining_mins = max(1, math_ceil_mins(remaining_secs))
+        logger.warning("Locked account login attempt for email '%s'", email_clean)
         raise HTTPException(
             status_code=status.HTTP_423_LOCKED,
             detail=f"Account is temporarily locked due to multiple failed login attempts. Please try again in {remaining_mins} minutes.",
@@ -104,8 +114,10 @@ async def login(
             user.failed_login_attempts += 1
             if user.failed_login_attempts >= MAX_FAILED_LOGIN_ATTEMPTS:
                 user.locked_until = now + timedelta(minutes=LOCKOUT_DURATION_MINUTES)
+                logger.warning("Account '%s' locked after %d failed attempts", email_clean, user.failed_login_attempts)
             await db.commit()
 
+        logger.warning("Failed authentication attempt for email '%s'", email_clean)
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid email or password",
@@ -113,6 +125,7 @@ async def login(
         )
 
     if user.status != "active":
+        logger.warning("Inactive account login attempt for user '%s' (status='%s')", user.email, user.status)
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail=f"Account is currently {user.status}. Please contact administrator.",
@@ -138,6 +151,7 @@ async def login(
     db.add(db_refresh_token)
     await db.commit()
 
+    logger.info("Successful login for user '%s' (ID: %s)", user.email, user.id)
     return TokenResponse(
         access_token=access_token,
         refresh_token=raw_refresh_token,
