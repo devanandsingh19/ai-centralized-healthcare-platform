@@ -37,6 +37,9 @@ from app.schemas.security.user import (
     UserUpdate,
 )
 from app.schemas.security.user_profile import (
+    ProfilePictureUploadResponse,
+    UserPreferencesRead,
+    UserPreferencesUpdate,
     UserProfileBase,
     UserProfileCreate,
     UserProfileRead,
@@ -56,6 +59,7 @@ __all__ = [
     "PermissionCreate",
     "PermissionRead",
     "PermissionUpdate",
+    "ProfilePictureUploadResponse",
     "RefreshTokenRequest",
     "RoleBase",
     "RoleCreate",
@@ -69,6 +73,8 @@ __all__ = [
     "UserCreate",
     "UserMeResponse",
     "UserPaginatedResponse",
+    "UserPreferencesRead",
+    "UserPreferencesUpdate",
     "UserProfileBase",
     "UserProfileCreate",
     "UserProfileRead",

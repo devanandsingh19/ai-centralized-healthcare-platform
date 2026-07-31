@@ -1,10 +1,10 @@
-"""Pydantic DTO schemas for UserProfile management."""
+"""Pydantic DTO schemas for UserProfile and User Preferences management."""
 
 from __future__ import annotations
 
 import uuid
 from datetime import datetime
-from typing import Optional
+from typing import Any, Optional
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -37,6 +37,13 @@ class UserProfileBase(BaseModel):
     emergency_contact_phone: Optional[str] = Field(None, max_length=20)
     date_of_birth: Optional[datetime] = None
     gender: Optional[str] = Field(None, max_length=20)
+    timezone: Optional[str] = Field("UTC", max_length=50, description="Preferred timezone")
+    language: Optional[str] = Field(
+        "en", max_length=10, description="Preferred language code (e.g. en, es, fr)"
+    )
+    notification_settings: Optional[dict[str, Any]] = Field(
+        default_factory=dict, description="Notification preferences (email, sms, push)"
+    )
 
 
 class UserProfileCreate(UserProfileBase):
@@ -64,6 +71,9 @@ class UserProfileUpdate(BaseModel):
     emergency_contact_phone: Optional[str] = Field(None, max_length=20)
     date_of_birth: Optional[datetime] = None
     gender: Optional[str] = Field(None, max_length=20)
+    timezone: Optional[str] = Field(None, max_length=50)
+    language: Optional[str] = Field(None, max_length=10)
+    notification_settings: Optional[dict[str, Any]] = None
 
 
 class UserProfileRead(UserProfileBase):
@@ -77,3 +87,35 @@ class UserProfileRead(UserProfileBase):
     created_by: Optional[uuid.UUID] = None
     updated_by: Optional[uuid.UUID] = None
     is_deleted: bool = False
+
+
+class UserPreferencesUpdate(BaseModel):
+    """Schema for updating user preferences specifically."""
+
+    timezone: Optional[str] = Field(
+        None, max_length=50, description="User timezone (e.g. UTC, America/New_York)"
+    )
+    language: Optional[str] = Field(
+        None, max_length=10, description="Preferred language code (e.g. en, es)"
+    )
+    notification_settings: Optional[dict[str, Any]] = Field(
+        None, description="Notification channel preferences (email, sms, in_app)"
+    )
+
+
+class UserPreferencesRead(BaseModel):
+    """Schema for reading user preferences."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    timezone: str = "UTC"
+    language: str = "en"
+    notification_settings: dict[str, Any] = Field(default_factory=dict)
+
+
+class ProfilePictureUploadResponse(BaseModel):
+    """Response schema for profile picture upload."""
+
+    message: str
+    avatar_url: str
+    filename: str

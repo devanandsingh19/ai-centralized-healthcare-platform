@@ -34,6 +34,7 @@ def test_alembic_revisions_exist():
     revisions = [rev.revision for rev in script_dir.walk_revisions()]
     assert "0001_initial_schema" in revisions
     assert "0002_organization_identity" in revisions
+    assert "0003_user_profile_preferences" in revisions
 
     head_rev = script_dir.get_current_head()
-    assert head_rev == "0002_organization_identity"
+    assert head_rev == "0003_user_profile_preferences"

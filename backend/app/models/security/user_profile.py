@@ -8,10 +8,10 @@ from __future__ import annotations
 
 import uuid
 from datetime import datetime
-from typing import TYPE_CHECKING, Optional
+from typing import TYPE_CHECKING, Any, Optional
 
 from sqlalchemy import DateTime, ForeignKey, Integer, String, Text
-from sqlalchemy.dialects.postgresql import UUID
+from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database.base import BaseModel
@@ -98,6 +98,20 @@ class UserProfile(BaseModel):
     )
     gender: Mapped[Optional[str]] = mapped_column(
         String(20),
+        nullable=True,
+    )
+    timezone: Mapped[Optional[str]] = mapped_column(
+        String(50),
+        nullable=True,
+        default="UTC",
+    )
+    language: Mapped[Optional[str]] = mapped_column(
+        String(10),
+        nullable=True,
+        default="en",
+    )
+    notification_settings: Mapped[Optional[dict[str, Any]]] = mapped_column(
+        JSONB,
         nullable=True,
     )
 
