@@ -17,7 +17,7 @@ class OrganizationSettingsBase(BaseModel):
     allowed_ip_ranges: Optional[str] = Field(None, description="Comma-separated CIDR IP ranges")
     session_timeout_minutes: int = Field(30, ge=1, le=1440, description="Session idle timeout")
     require_mfa: bool = Field(False, description="Enforce mandatory MFA for all hospital users")
-    default_timezone: str = Field("UTC", max_length=50)
+    default_timezone: Optional[str] = Field("UTC", max_length=50)
     notification_email: Optional[EmailStr] = None
     features_enabled: Optional[dict[str, Any]] = None
     settings_json: Optional[dict[str, Any]] = None

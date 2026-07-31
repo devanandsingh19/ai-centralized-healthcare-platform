@@ -74,3 +74,13 @@ class OrganizationRead(OrganizationBase):
     created_by: Optional[uuid.UUID] = None
     updated_by: Optional[uuid.UUID] = None
     is_deleted: bool = False
+
+
+class OrganizationPaginatedResponse(BaseModel):
+    """Paginated list response for Organizations."""
+
+    items: list[OrganizationRead]
+    total: int = Field(..., ge=0, description="Total matching organization records")
+    page: int = Field(..., ge=1, description="Current page number")
+    limit: int = Field(..., ge=1, description="Items per page")
+    total_pages: int = Field(..., ge=0, description="Total available pages")

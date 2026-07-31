@@ -8,7 +8,9 @@ under a common prefix.
 from fastapi import APIRouter
 
 from app.api.v1.endpoints.auth import router as auth_router
+from app.api.v1.endpoints.departments import router as departments_router
 from app.api.v1.endpoints.health import router as health_router
+from app.api.v1.endpoints.organizations import router as organizations_router
 from app.api.v1.endpoints.users import router as users_router
 
 # ── Root router ──────────────────────────────────────────────
@@ -22,3 +24,9 @@ api_router.include_router(auth_router, prefix="/api/v1")
 
 # ── v1 User Management endpoints (/api/v1/users) ─────────────
 api_router.include_router(users_router, prefix="/api/v1")
+
+# ── v1 Organization Management endpoints (/api/v1/organizations) ─
+api_router.include_router(organizations_router, prefix="/api/v1")
+
+# ── v1 Department Management endpoints (/api/v1/departments) ─────
+api_router.include_router(departments_router, prefix="/api/v1")

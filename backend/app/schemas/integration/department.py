@@ -54,3 +54,13 @@ class DepartmentRead(DepartmentBase):
     created_by: Optional[uuid.UUID] = None
     updated_by: Optional[uuid.UUID] = None
     is_deleted: bool = False
+
+
+class DepartmentPaginatedResponse(BaseModel):
+    """Paginated list response for Departments."""
+
+    items: list[DepartmentRead]
+    total: int = Field(..., ge=0, description="Total matching department records")
+    page: int = Field(..., ge=1, description="Current page number")
+    limit: int = Field(..., ge=1, description="Items per page")
+    total_pages: int = Field(..., ge=0, description="Total available pages")
