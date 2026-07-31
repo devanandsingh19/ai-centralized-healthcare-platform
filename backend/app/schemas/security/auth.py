@@ -11,6 +11,28 @@ from pydantic import BaseModel, ConfigDict, EmailStr, Field
 from app.schemas.security.role import RoleRead
 
 
+class UserRegisterRequest(BaseModel):
+    """Request payload for user self-registration."""
+
+    email: EmailStr = Field(..., description="User account email address")
+    password: str = Field(..., min_length=8, max_length=128, description="Raw plain text password")
+    first_name: str = Field(..., max_length=100, description="First name")
+    last_name: str = Field(..., max_length=100, description="Last name")
+    phone: Optional[str] = Field(None, max_length=20, description="Contact phone number")
+
+
+class SessionRead(BaseModel):
+    """Response DTO for an active user login session."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID = Field(..., description="Session ID (Refresh token record UUID)")
+    ip_address: Optional[str] = Field(None, description="Client IP address")
+    user_agent: Optional[str] = Field(None, description="Client browser user-agent string")
+    created_at: datetime = Field(..., description="Session creation timestamp")
+    expires_at: datetime = Field(..., description="Session expiration timestamp")
+
+
 class LoginRequest(BaseModel):
     """Request payload for user authentication."""
 

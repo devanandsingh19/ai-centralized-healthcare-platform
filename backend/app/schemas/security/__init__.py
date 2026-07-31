@@ -12,8 +12,10 @@ from app.schemas.security.auth import (
     RefreshTokenRequest,
     ResendVerificationRequest,
     ResetPasswordRequest,
+    SessionRead,
     TokenResponse,
     UserMeResponse,
+    UserRegisterRequest,
     VerifyEmailRequest,
 )
 from app.schemas.security.permission import (
@@ -81,10 +83,12 @@ __all__ = [
     "RolePermissionRead",
     "RoleRead",
     "RoleUpdate",
+    "SessionRead",
     "TokenResponse",
     "UserBase",
     "UserCreate",
     "UserMeResponse",
+    "UserRegisterRequest",
     "UserPaginatedResponse",
     "UserPreferencesRead",
     "UserPreferencesUpdate",

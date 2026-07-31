@@ -23,12 +23,13 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.config import get_settings
 from app.database import get_db
-from app.models.security import PasswordHistory, RefreshToken, User, UserRole
+from app.models.security import PasswordHistory, RefreshToken, Role, User, UserRole
 from app.schemas.security import (
     ChangePasswordRequest,
     ForgotPasswordRequest,
@@ -39,8 +40,10 @@ from app.schemas.security import (
     RefreshTokenRequest,
     ResendVerificationRequest,
     ResetPasswordRequest,
+    SessionRead,
     TokenResponse,
     UserMeResponse,
+    UserRegisterRequest,
     VerifyEmailRequest,
 )
 from app.security import (
@@ -511,6 +514,211 @@ async def resend_verification(
     return {
         "message": "If the account exists and is unverified, a verification link has been sent."
     }
+
+
+@router.post(
+    "/register",
+    response_model=UserMeResponse,
+    status_code=status.HTTP_201_CREATED,
+    summary="User Registration",
+    description="Public self-registration for new user accounts with default patient role.",
+    responses={
+        400: {"description": "Invalid input payload or weak password"},
+        409: {"description": "User with specified email address already exists"},
+    },
+)
+async def register_user(
+    body: UserRegisterRequest,
+    db: Annotated[AsyncSession, Depends(get_db)],
+) -> UserMeResponse:
+    """Self-register a new user account."""
+    email_clean = body.email.lower().strip()
+
+    # 1. Validate password strength
+    is_valid, _score, errors = validate_password_strength(body.password)
+    if not is_valid:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"Password does not satisfy complexity rules: {'; '.join(errors)}",
+        )
+
+    # 2. Check existing user
+    stmt = select(User).where(User.email == email_clean, User.is_deleted.is_(False))
+    existing_user = (await db.execute(stmt)).scalar_one_or_none()
+    if existing_user:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=f"User with email '{body.email}' already exists",
+        )
+
+    now = datetime.now(timezone.utc)
+    pwd_hash = hash_password(body.password)
+
+    new_user = User(
+        email=email_clean,
+        password_hash=pwd_hash,
+        first_name=body.first_name.strip(),
+        last_name=body.last_name.strip(),
+        phone=body.phone,
+        status="pending",
+        is_mfa_enabled=False,
+    )
+    db.add(new_user)
+    await db.flush()
+
+    # Assign default 'patient' role if exists
+    role_stmt = select(Role).where(Role.name == "patient", Role.is_deleted.is_(False))
+    patient_role = (await db.execute(role_stmt)).scalar_one_or_none()
+    if patient_role:
+        db.add(UserRole(user_id=new_user.id, role_id=patient_role.id))
+
+    await log_audit_event(
+        db,
+        action="user.register",
+        resource_type="user",
+        resource_id=new_user.id,
+        module="security",
+        new_values={
+            "email": new_user.email,
+            "first_name": new_user.first_name,
+            "last_name": new_user.last_name,
+            "status": new_user.status,
+        },
+    )
+
+    try:
+        await db.commit()
+    except IntegrityError as exc:
+        await db.rollback()
+        logger.error("Integrity error during user registration for email '%s': %s", email_clean, exc)
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=f"User with email '{body.email}' already exists",
+        ) from exc
+
+    # Send email verification token link
+    token = create_action_token(
+        subject=new_user.id,
+        token_type="email_verification",  # noqa: S106
+        extra_claims={"email": new_user.email},
+        expires_delta=timedelta(hours=24),
+    )
+    verify_link = f"/verify-email?token={token}"
+    message_body = (
+        f"Hello {new_user.first_name},\n\n"
+        f"Welcome! Please verify your email address by clicking the link below:\n{verify_link}\n\n"
+        "This link is valid for 24 hours."
+    )
+    await email_provider.send_email(
+        to_email=new_user.email,
+        subject="Welcome! Please Verify Your Email Address",
+        body=message_body,
+    )
+
+    logger.info("Registered new user '%s' (ID: %s)", new_user.email, new_user.id)
+
+    # Load complete user with roles for response
+    user_full_stmt = (
+        select(User)
+        .options(selectinload(User.user_roles).selectinload(UserRole.role))
+        .where(User.id == new_user.id)
+    )
+    loaded_user = (await db.execute(user_full_stmt)).scalar_one()
+    return UserMeResponse.model_validate(loaded_user)
+
+
+@router.post(
+    "/logout-all",
+    status_code=status.HTTP_200_OK,
+    summary="Logout All Devices",
+    description="Revoke all active refresh token sessions for authenticated user.",
+)
+async def logout_all_devices(
+    current_user: Annotated[User, Depends(get_current_active_user)],
+    db: Annotated[AsyncSession, Depends(get_db)],
+) -> dict[str, str]:
+    """Revoke all active sessions for current user."""
+    stmt = select(RefreshToken).where(
+        RefreshToken.user_id == current_user.id,
+        RefreshToken.is_revoked.is_(False),
+        RefreshToken.is_deleted.is_(False),
+    )
+    tokens = (await db.execute(stmt)).scalars().all()
+    for token in tokens:
+        token.is_revoked = True
+
+    await db.commit()
+    logger.info("Revoked all %d active sessions for user '%s'", len(tokens), current_user.email)
+    return {"message": f"Successfully revoked {len(tokens)} active sessions."}
+
+
+@router.get(
+    "/sessions",
+    response_model=list[SessionRead],
+    summary="List Active Sessions",
+    description="Retrieve all active login sessions for authenticated user.",
+)
+async def list_active_sessions(
+    current_user: Annotated[User, Depends(get_current_active_user)],
+    db: Annotated[AsyncSession, Depends(get_db)],
+) -> list[SessionRead]:
+    """List active, non-revoked login sessions for current user."""
+    now = datetime.now(timezone.utc)
+    stmt = (
+        select(RefreshToken)
+        .where(
+            RefreshToken.user_id == current_user.id,
+            RefreshToken.is_revoked.is_(False),
+            RefreshToken.is_deleted.is_(False),
+            RefreshToken.expires_at > now,
+        )
+        .order_by(RefreshToken.created_at.desc())
+    )
+    sessions = (await db.execute(stmt)).scalars().all()
+    return [SessionRead.model_validate(s) for s in sessions]
+
+
+@router.delete(
+    "/sessions/{session_id}",
+    status_code=status.HTTP_200_OK,
+    summary="Revoke Session",
+    description="Revoke specific login session by ID.",
+)
+async def revoke_session(
+    session_id: uuid.UUID,
+    current_user: Annotated[User, Depends(get_current_active_user)],
+    db: Annotated[AsyncSession, Depends(get_db)],
+) -> dict[str, str]:
+    """Revoke an individual session by ID."""
+    stmt = select(RefreshToken).where(
+        RefreshToken.id == session_id,
+        RefreshToken.user_id == current_user.id,
+        RefreshToken.is_deleted.is_(False),
+    )
+    token = (await db.execute(stmt)).scalar_one_or_none()
+    if not token or token.is_revoked:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Session not found or already revoked",
+        )
+
+    token.is_revoked = True
+    await db.commit()
+    return {"message": "Session revoked successfully"}
+
+
+@router.delete(
+    "/sessions",
+    status_code=status.HTTP_200_OK,
+    summary="Revoke All Sessions",
+    description="Revoke all active sessions for authenticated user.",
+)
+async def revoke_all_sessions(
+    current_user: Annotated[User, Depends(get_current_active_user)],
+    db: Annotated[AsyncSession, Depends(get_db)],
+) -> dict[str, str]:
+    """Revoke all active sessions for current user."""
+    return await logout_all_devices(current_user, db)
 
 
 @router.post(

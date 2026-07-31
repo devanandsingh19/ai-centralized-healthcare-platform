@@ -510,3 +510,42 @@ async def disable_user(
     user.updated_at = datetime.now(timezone.utc)
     await db.commit()
     return await _get_user_or_404(db, user_id)
+
+
+@router.post(
+    "/{user_id}/restore",
+    response_model=UserRead,
+    summary="Restore User",
+    description="Restore a soft-deleted user account.",
+)
+async def restore_user(
+    user_id: uuid.UUID,
+    db: Annotated[AsyncSession, Depends(get_db)],
+    _auth: Annotated[bool, Depends(RequirePermission("user", "manage"))],
+) -> UserRead:
+    """Restore soft-deleted user record."""
+    stmt = (
+        select(User)
+        .options(selectinload(User.user_roles).selectinload(UserRole.role))
+        .where(User.id == user_id)
+    )
+    user = (await db.execute(stmt)).scalar_one_or_none()
+    if not user:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"User with ID '{user_id}' not found",
+        )
+
+    user.is_deleted = False
+    user.deleted_at = None
+    user.updated_at = datetime.now(timezone.utc)
+
+    await log_audit_event(
+        db,
+        action="user.restore",
+        resource_type="user",
+        resource_id=user_id,
+        module="security",
+    )
+    await db.commit()
+    return user
