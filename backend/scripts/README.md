@@ -1,8 +1,9 @@
-# Scripts
+# Utility Scripts
 
-Utility scripts for development, deployment, and operations.
+Utility scripts for database seeding, development, deployment, and operations.
 
 ## Available Scripts
 
-- `setup.sh` / `setup.ps1` — Initial project setup (create venv, install deps)
-- Future: `seed_db.py`, `run_migrations.py`, `generate_api_docs.py`
+- `python -m scripts.seed_db` — Comprehensive idempotent seeder for RBAC, Organization, Settings, Departments, and Super Admin user.
+- `python -m scripts.seed_rbac` — RBAC-only seeder for default permissions, roles, and mappings.
+- `setup.sh` / `setup.ps1` — Initial project setup.
