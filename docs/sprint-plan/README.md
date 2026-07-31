@@ -20,7 +20,7 @@ The platform development is structured across 6 milestone sprints following an a
 | Sprint | Focus Area | Deliverables | Status |
 | :--- | :--- | :--- | :--- |
 | **Sprint 1** | Foundation & Security | Skeleton, Config, Auth, RBAC, DB Pooling, Alembic, Docker, CI/CD | **COMPLETED & VERIFIED** |
-| **Sprint 2** | Organization & Identity | Hospital, Department, Doctor profile domain models and DTOs | *Planned Next* |
+| **Sprint 2** | Organization & Identity | Hospital, Department, UserProfile, OrganizationSettings domain models and DTOs | **COMPLETED & VERIFIED** |
 | **Sprint 3** | Integration Engine | Connector types, REST/FHIR/HL7 adapters, sync jobs, error queue | *Upcoming* |
 | **Sprint 4** | Master Patient Index & Core | Unified patient timeline, Encounters, Diagnoses, Prescriptions | *Upcoming* |
 | **Sprint 5** | AI Engine & Analytics | Clinical risk scoring, pgvector RAG document search, explainability | *Upcoming* |

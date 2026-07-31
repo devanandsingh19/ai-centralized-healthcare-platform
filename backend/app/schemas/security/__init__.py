@@ -27,9 +27,13 @@ from app.schemas.security.role_permission import (
     RolePermissionRead,
 )
 from app.schemas.security.user import (
+    AdminResetPasswordRequest,
     UserBase,
     UserCreate,
+    UserPaginatedResponse,
     UserRead,
+    UserRoleAssignRequest,
+    UserRoleRemoveRequest,
     UserUpdate,
 )
 from app.schemas.security.user_profile import (
@@ -45,6 +49,7 @@ from app.schemas.security.user_role import (
 )
 
 __all__ = [
+    "AdminResetPasswordRequest",
     "LoginRequest",
     "LogoutRequest",
     "PermissionBase",
@@ -63,13 +68,16 @@ __all__ = [
     "UserBase",
     "UserCreate",
     "UserMeResponse",
+    "UserPaginatedResponse",
     "UserProfileBase",
     "UserProfileCreate",
     "UserProfileRead",
     "UserProfileUpdate",
     "UserRead",
+    "UserRoleAssignRequest",
     "UserRoleBase",
     "UserRoleCreate",
     "UserRoleRead",
+    "UserRoleRemoveRequest",
     "UserUpdate",
 ]

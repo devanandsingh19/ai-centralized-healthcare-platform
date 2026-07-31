@@ -59,4 +59,4 @@ class RoleRead(RoleBase):
     created_by: Optional[uuid.UUID] = None
     updated_by: Optional[uuid.UUID] = None
     is_deleted: bool = False
-    permissions: list[PermissionRead] = []
+    permissions: Optional[list[PermissionRead]] = Field(default_factory=list)

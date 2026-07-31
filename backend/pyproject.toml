@@ -67,6 +67,7 @@ ignore = [
     "UP017",  # Preserve timezone.utc for Python 3.9/3.10/3.11+ backward compatibility
     "UP007",  # Preserve Union type annotations for Python 3.9 evaluation
     "UP045",  # Preserve Optional type annotations for Python 3.9 evaluation
+    "B008",   # FastAPI Query/Depends default argument idiom
 ]
 
 [tool.ruff.lint.isort]

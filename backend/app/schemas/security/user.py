@@ -33,7 +33,7 @@ class UserCreate(UserBase):
 
     password: str = Field(..., min_length=8, max_length=128, description="Raw plain text password")
     role_ids: Optional[list[uuid.UUID]] = Field(
-        default=[], description="Initial role IDs to assign"
+        default_factory=list, description="Initial role IDs to assign"
     )
 
 
@@ -68,3 +68,37 @@ class UserRead(UserBase):
     updated_by: Optional[uuid.UUID] = None
     is_deleted: bool = False
     roles: Optional[list[RoleRead]] = Field(default_factory=list)
+
+
+class UserPaginatedResponse(BaseModel):
+    """Paginated list response for users."""
+
+    items: list[UserRead]
+    total: int = Field(..., ge=0, description="Total matching user records")
+    page: int = Field(..., ge=1, description="Current page number")
+    limit: int = Field(..., ge=1, description="Items per page")
+    total_pages: int = Field(..., ge=0, description="Total available pages")
+
+
+class UserRoleAssignRequest(BaseModel):
+    """Request schema for assigning role(s) to a user."""
+
+    role_ids: list[uuid.UUID] = Field(
+        ..., min_length=1, description="List of Role UUIDs to assign to user"
+    )
+
+
+class UserRoleRemoveRequest(BaseModel):
+    """Request schema for removing role(s) from a user."""
+
+    role_ids: list[uuid.UUID] = Field(
+        ..., min_length=1, description="List of Role UUIDs to revoke from user"
+    )
+
+
+class AdminResetPasswordRequest(BaseModel):
+    """Request schema for administrative password resets."""
+
+    new_password: str = Field(
+        ..., min_length=8, max_length=128, description="New raw plain text password"
+    )

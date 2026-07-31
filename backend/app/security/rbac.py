@@ -15,11 +15,12 @@ import uuid
 from collections.abc import Callable, Sequence
 from typing import Any
 
-from fastapi import HTTPException, status
+from fastapi import Depends, HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.security import Permission, Role, RolePermission, User, UserRole
+from app.security.auth import get_current_active_user
 
 
 # ── Permission & Role Utilities ────────────────────────────────
@@ -115,7 +116,7 @@ class RequirePermission:
         self.resource = resource
         self.action = action
 
-    def __call__(self, user: User) -> bool:
+    def __call__(self, user: User = Depends(get_current_active_user)) -> bool:
         if not check_user_permission(user, self.resource, self.action):
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
@@ -137,7 +138,7 @@ class RequireRole:
     def __init__(self, role_name: str):
         self.role_name = role_name
 
-    def __call__(self, user: User) -> bool:
+    def __call__(self, user: User = Depends(get_current_active_user)) -> bool:
         if not check_user_role(user, self.role_name) and not check_user_role(user, "super_admin"):
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
@@ -159,7 +160,7 @@ class RequireAnyRole:
     def __init__(self, role_names: list[str]):
         self.role_names = role_names
 
-    def __call__(self, user: User) -> bool:
+    def __call__(self, user: User = Depends(get_current_active_user)) -> bool:
         if not check_user_any_role(user, self.role_names) and not check_user_role(
             user, "super_admin"
         ):

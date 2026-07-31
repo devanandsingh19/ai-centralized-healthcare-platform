@@ -17,6 +17,7 @@ from app.schemas.integration import (
     OrganizationUpdate,
 )
 from app.schemas.security import (
+    AdminResetPasswordRequest,
     LoginRequest,
     LogoutRequest,
     PermissionBase,
@@ -35,18 +36,22 @@ from app.schemas.security import (
     UserBase,
     UserCreate,
     UserMeResponse,
+    UserPaginatedResponse,
     UserProfileBase,
     UserProfileCreate,
     UserProfileRead,
     UserProfileUpdate,
     UserRead,
+    UserRoleAssignRequest,
     UserRoleBase,
     UserRoleCreate,
     UserRoleRead,
+    UserRoleRemoveRequest,
     UserUpdate,
 )
 
 __all__ = [
+    "AdminResetPasswordRequest",
     "DepartmentBase",
     "DepartmentCreate",
     "DepartmentRead",
@@ -77,13 +82,16 @@ __all__ = [
     "UserBase",
     "UserCreate",
     "UserMeResponse",
+    "UserPaginatedResponse",
     "UserProfileBase",
     "UserProfileCreate",
     "UserProfileRead",
     "UserProfileUpdate",
     "UserRead",
+    "UserRoleAssignRequest",
     "UserRoleBase",
     "UserRoleCreate",
     "UserRoleRead",
+    "UserRoleRemoveRequest",
     "UserUpdate",
 ]
