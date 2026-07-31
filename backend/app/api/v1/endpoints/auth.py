@@ -1,16 +1,23 @@
 """
-Authentication API Endpoints.
+Authentication & Account Management API Endpoints.
 
 Provides:
-- POST /api/v1/auth/login   (Authenticate user and issue JWT token pair)
-- POST /api/v1/auth/refresh (Rotate refresh token and issue new access token)
-- POST /api/v1/auth/logout  (Revoke refresh token and terminate session)
-- GET  /api/v1/auth/me      (Return current authenticated user profile & permissions)
+- POST /api/v1/auth/login               (Authenticate user and issue JWT token pair with lockout policy)
+- POST /api/v1/auth/refresh             (Rotate refresh token and issue new access token)
+- POST /api/v1/auth/logout              (Revoke refresh token and terminate session)
+- GET  /api/v1/auth/me                  (Return current authenticated user profile & permissions)
+- POST /api/v1/auth/forgot-password     (Initiate password reset via secure token & email service)
+- POST /api/v1/auth/reset-password      (Reset password with action token, strength & history check)
+- POST /api/v1/auth/change-password     (Authenticated password change with strength & history check)
+- POST /api/v1/auth/verify-email        (Verify account email address with action token)
+- POST /api/v1/auth/resend-verification (Resend email verification token link)
+- POST /api/v1/auth/password-strength   (Utility endpoint to evaluate password strength)
 """
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+import uuid
+from datetime import datetime, timedelta, timezone
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Request, status
@@ -20,38 +27,58 @@ from sqlalchemy.orm import selectinload
 
 from app.config import get_settings
 from app.database import get_db
-from app.models.security import RefreshToken, User, UserRole
+from app.models.security import PasswordHistory, RefreshToken, User, UserRole
 from app.schemas.security import (
+    ChangePasswordRequest,
+    ForgotPasswordRequest,
     LoginRequest,
     LogoutRequest,
+    PasswordStrengthCheckRequest,
+    PasswordStrengthResponse,
     RefreshTokenRequest,
+    ResendVerificationRequest,
+    ResetPasswordRequest,
     TokenResponse,
     UserMeResponse,
+    VerifyEmailRequest,
 )
 from app.security import (
+    check_password_history,
     create_access_token,
+    create_action_token,
     create_refresh_token,
+    decode_action_token,
+    get_current_active_user,
     get_current_user,
+    hash_password,
     hash_token,
+    validate_password_strength,
     verify_password,
 )
+from app.services.email import ConsoleEmailProvider
 
-router = APIRouter(prefix="/auth", tags=["Authentication"])
+router = APIRouter(prefix="/auth", tags=["Authentication & Account Management"])
+email_provider = ConsoleEmailProvider()
+
+MAX_FAILED_LOGIN_ATTEMPTS = 5
+LOCKOUT_DURATION_MINUTES = 15
 
 
 @router.post(
     "/login",
     response_model=TokenResponse,
     summary="User Login",
-    description="Authenticate user with email and password, issuing access and refresh tokens.",
+    description="Authenticate user credentials with account lockout enforcement.",
 )
 async def login(
     body: LoginRequest,
     request: Request,
     db: Annotated[AsyncSession, Depends(get_db)],
 ) -> TokenResponse:
-    """Authenticate user credentials and return JWT token pair."""
+    """Authenticate user credentials and issue JWT token pair."""
     settings = get_settings()
+    now = datetime.now(timezone.utc)
+
     stmt = (
         select(User)
         .options(selectinload(User.user_roles).selectinload(UserRole.role))
@@ -63,10 +90,21 @@ async def login(
     result = await db.execute(stmt)
     user = result.scalar_one_or_none()
 
+    if user and user.locked_until and user.locked_until > now:
+        remaining_secs = int((user.locked_until - now).total_seconds())
+        remaining_mins = max(1, math_ceil_mins(remaining_secs))
+        raise HTTPException(
+            status_code=status.HTTP_423_LOCKED,
+            detail=f"Account is temporarily locked due to multiple failed login attempts. Please try again in {remaining_mins} minutes.",
+        )
+
     if not user or not verify_password(body.password, user.password_hash):
         if user:
             user.failed_login_attempts += 1
+            if user.failed_login_attempts >= MAX_FAILED_LOGIN_ATTEMPTS:
+                user.locked_until = now + timedelta(minutes=LOCKOUT_DURATION_MINUTES)
             await db.commit()
+
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid email or password",
@@ -79,15 +117,13 @@ async def login(
             detail=f"Account is currently {user.status}. Please contact administrator.",
         )
 
-    now = datetime.now(timezone.utc)
     user.failed_login_attempts = 0
+    user.locked_until = None
     user.last_login_at = now
 
-    # Issue JWT tokens
     access_token = create_access_token(subject=user.id, extra_claims={"email": user.email})
     raw_refresh_token, token_hash, expires_at = create_refresh_token(subject=user.id)
 
-    # Store refresh token record
     user_agent = request.headers.get("user-agent")
     ip_address = request.client.host if request.client else None
 
@@ -99,6 +135,7 @@ async def login(
         ip_address=ip_address,
     )
     db.add(db_refresh_token)
+    await db.commit()
 
     return TokenResponse(
         access_token=access_token,
@@ -112,14 +149,14 @@ async def login(
     "/refresh",
     response_model=TokenResponse,
     summary="Refresh Token",
-    description="Exchange a valid refresh token for a new access token and rotated refresh token.",
+    description="Exchange a valid refresh token for a new access token.",
 )
 async def refresh_token(
     body: RefreshTokenRequest,
     request: Request,
     db: Annotated[AsyncSession, Depends(get_db)],
 ) -> TokenResponse:
-    """Validate refresh token and issue new token pair (token rotation)."""
+    """Validate refresh token and issue new token pair."""
     settings = get_settings()
     incoming_hash = hash_token(body.refresh_token)
 
@@ -139,10 +176,8 @@ async def refresh_token(
             headers={"WWW-Authenticate": "Bearer"},
         )
 
-    # Revoke old refresh token (token rotation security policy)
     token_record.is_revoked = True
 
-    # Check user status
     user_stmt = select(User).where(User.id == token_record.user_id, User.is_deleted.is_(False))
     user_res = await db.execute(user_stmt)
     user = user_res.scalar_one_or_none()
@@ -153,7 +188,6 @@ async def refresh_token(
             detail="User account is inactive or no longer exists",
         )
 
-    # Create new tokens
     new_access_token = create_access_token(subject=user.id, extra_claims={"email": user.email})
     new_raw_refresh, new_token_hash, new_expires_at = create_refresh_token(subject=user.id)
 
@@ -168,6 +202,7 @@ async def refresh_token(
         ip_address=ip_address,
     )
     db.add(new_db_token)
+    await db.commit()
 
     return TokenResponse(
         access_token=new_access_token,
@@ -195,6 +230,7 @@ async def logout(
         token_record = result.scalar_one_or_none()
         if token_record:
             token_record.is_revoked = True
+            await db.commit()
 
     return {"message": "Successfully logged out"}
 
@@ -223,3 +259,247 @@ async def get_me(
     user_response.permissions = sorted(list(permission_strings))
 
     return user_response
+
+
+# ── Account Management Endpoints ─────────────────────────────────────
+
+
+@router.post(
+    "/forgot-password",
+    summary="Forgot Password",
+    description="Request a secure password reset link sent via email service provider.",
+)
+async def forgot_password(
+    body: ForgotPasswordRequest,
+    db: Annotated[AsyncSession, Depends(get_db)],
+) -> dict[str, str]:
+    """Generate password reset action token and dispatch via email provider."""
+    email_clean = body.email.lower().strip()
+    stmt = select(User).where(User.email == email_clean, User.is_deleted.is_(False))
+    user = (await db.execute(stmt)).scalar_one_or_none()
+
+    if user:
+        reset_token = create_action_token(
+            subject=user.id,
+            token_type="password_reset",  # noqa: S106
+            extra_claims={"email": user.email},
+            expires_delta=timedelta(minutes=30),
+        )
+        reset_link = f"/reset-password?token={reset_token}"
+        message_body = (
+            f"Hello {user.first_name},\n\n"
+            f"You requested a password reset. Click the link below to set a new password:\n{reset_link}\n\n"
+            "This link is valid for 30 minutes. If you did not request this, please ignore this message."
+        )
+        await email_provider.send_email(
+            to_email=user.email,
+            subject="Password Reset Instructions - Healthcare Platform",
+            body=message_body,
+        )
+
+    return {
+        "message": "If the email address is registered, password reset instructions have been sent."
+    }
+
+
+@router.post(
+    "/reset-password",
+    summary="Reset Password",
+    description="Reset user password using action token with strength and history validation.",
+)
+async def reset_password(
+    body: ResetPasswordRequest,
+    db: Annotated[AsyncSession, Depends(get_db)],
+) -> dict[str, str]:
+    """Validate action token, check password strength and history, and update password."""
+    payload = decode_action_token(body.token, expected_type="password_reset")
+    user_id_str = payload.get("sub")
+    if not user_id_str:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid token payload",
+        )
+
+    user_id = uuid.UUID(user_id_str)
+    stmt = select(User).where(User.id == user_id, User.is_deleted.is_(False))
+    user = (await db.execute(stmt)).scalar_one_or_none()
+    if not user:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="User account not found",
+        )
+
+    # 1. Password Strength Validation
+    is_valid, _score, errors = validate_password_strength(body.new_password)
+    if not is_valid:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"Password does not satisfy complexity rules: {'; '.join(errors)}",
+        )
+
+    # 2. Password History Check (prevent reuse)
+    reused = await check_password_history(db, user_id, body.new_password, limit=5)
+    if reused:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="You cannot reuse your current password or any of your recent 5 passwords",
+        )
+
+    # 3. Store old password in history
+    db.add(PasswordHistory(user_id=user.id, password_hash=user.password_hash))
+
+    # 4. Update user password
+    now = datetime.now(timezone.utc)
+    user.password_hash = hash_password(body.new_password)
+    user.password_changed_at = now
+    user.failed_login_attempts = 0
+    user.locked_until = None
+    user.updated_at = now
+
+    await db.commit()
+    return {"message": "Password reset successfully. You can now login with your new password."}
+
+
+@router.post(
+    "/change-password",
+    summary="Change Password",
+    description="Change password for authenticated user with strength and history validation.",
+)
+async def change_password(
+    body: ChangePasswordRequest,
+    current_user: Annotated[User, Depends(get_current_active_user)],
+    db: Annotated[AsyncSession, Depends(get_db)],
+) -> dict[str, str]:
+    """Change current user's password."""
+    # 1. Verify current password
+    if not verify_password(body.current_password, current_user.password_hash):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Incorrect current password",
+        )
+
+    # 2. Validate new password strength
+    is_valid, _score, errors = validate_password_strength(body.new_password)
+    if not is_valid:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"Password does not satisfy complexity rules: {'; '.join(errors)}",
+        )
+
+    # 3. Check password history
+    reused = await check_password_history(db, current_user.id, body.new_password, limit=5)
+    if reused:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="You cannot reuse your current password or any of your recent 5 passwords",
+        )
+
+    # 4. Store current password in history
+    db.add(PasswordHistory(user_id=current_user.id, password_hash=current_user.password_hash))
+
+    # 5. Update user password
+    now = datetime.now(timezone.utc)
+    current_user.password_hash = hash_password(body.new_password)
+    current_user.password_changed_at = now
+    current_user.updated_at = now
+
+    await db.commit()
+    return {"message": "Password changed successfully"}
+
+
+@router.post(
+    "/verify-email",
+    summary="Verify Email",
+    description="Verify user email address using action token.",
+)
+async def verify_email(
+    body: VerifyEmailRequest,
+    db: Annotated[AsyncSession, Depends(get_db)],
+) -> dict[str, str]:
+    """Verify user email with action token."""
+    payload = decode_action_token(body.token, expected_type="email_verification")
+    user_id_str = payload.get("sub")
+    if not user_id_str:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid token payload",
+        )
+
+    user_id = uuid.UUID(user_id_str)
+    stmt = select(User).where(User.id == user_id, User.is_deleted.is_(False))
+    user = (await db.execute(stmt)).scalar_one_or_none()
+    if not user:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="User account not found",
+        )
+
+    now = datetime.now(timezone.utc)
+    user.email_verified_at = now
+    if user.status == "pending":
+        user.status = "active"
+    user.updated_at = now
+
+    await db.commit()
+    return {"message": "Email verified successfully"}
+
+
+@router.post(
+    "/resend-verification",
+    summary="Resend Email Verification",
+    description="Resend email verification link to unverified user account.",
+)
+async def resend_verification(
+    body: ResendVerificationRequest,
+    db: Annotated[AsyncSession, Depends(get_db)],
+) -> dict[str, str]:
+    """Resend email verification action token link."""
+    email_clean = body.email.lower().strip()
+    stmt = select(User).where(User.email == email_clean, User.is_deleted.is_(False))
+    user = (await db.execute(stmt)).scalar_one_or_none()
+
+    if user and not user.email_verified_at:
+        token = create_action_token(
+            subject=user.id,
+            token_type="email_verification",  # noqa: S106
+            extra_claims={"email": user.email},
+            expires_delta=timedelta(hours=24),
+        )
+        verify_link = f"/verify-email?token={token}"
+        message_body = (
+            f"Hello {user.first_name},\n\n"
+            f"Please verify your email address by clicking the link below:\n{verify_link}\n\n"
+            "This verification link is valid for 24 hours."
+        )
+        await email_provider.send_email(
+            to_email=user.email,
+            subject="Verify Your Email Address - Healthcare Platform",
+            body=message_body,
+        )
+
+    return {
+        "message": "If the account exists and is unverified, a verification link has been sent."
+    }
+
+
+@router.post(
+    "/password-strength",
+    response_model=PasswordStrengthResponse,
+    summary="Password Strength Evaluation",
+    description="Analyze password complexity and return strength score and validation rules.",
+)
+async def check_password_strength_endpoint(
+    body: PasswordStrengthCheckRequest,
+) -> PasswordStrengthResponse:
+    """Evaluate password strength score and return rules feedback."""
+    is_valid, score, errors = validate_password_strength(body.password)
+    return PasswordStrengthResponse(
+        is_valid=is_valid,
+        score=score,
+        errors=errors,
+    )
+
+
+def math_ceil_mins(seconds: int) -> int:
+    """Helper to convert remaining seconds to ceiling minutes."""
+    return (seconds + 59) // 60

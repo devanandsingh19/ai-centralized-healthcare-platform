@@ -1,4 +1,4 @@
-"""Pydantic DTO schemas for Authentication endpoints (Login, Refresh, Logout, Me)."""
+"""Pydantic DTO schemas for Authentication & Account Management endpoints."""
 
 from __future__ import annotations
 
@@ -60,4 +60,52 @@ class UserMeResponse(BaseModel):
     roles: list[RoleRead] = []
     permissions: list[str] = Field(
         default=[], description="Flattened list of granted 'resource:action' permissions"
+    )
+
+
+class ForgotPasswordRequest(BaseModel):
+    """Request schema for initiating password recovery."""
+
+    email: EmailStr = Field(..., description="Registered account email address")
+
+
+class ResetPasswordRequest(BaseModel):
+    """Request schema for completing password reset with action token."""
+
+    token: str = Field(..., description="Password reset action token")
+    new_password: str = Field(..., min_length=8, max_length=128, description="New strong password")
+
+
+class ChangePasswordRequest(BaseModel):
+    """Request schema for authenticated password change."""
+
+    current_password: str = Field(..., min_length=1, description="Current account password")
+    new_password: str = Field(..., min_length=8, max_length=128, description="New strong password")
+
+
+class VerifyEmailRequest(BaseModel):
+    """Request schema for email verification using token."""
+
+    token: str = Field(..., description="Email verification action token")
+
+
+class ResendVerificationRequest(BaseModel):
+    """Request schema for resending email verification link."""
+
+    email: EmailStr = Field(..., description="Registered account email address")
+
+
+class PasswordStrengthCheckRequest(BaseModel):
+    """Request schema for checking password complexity."""
+
+    password: str = Field(..., description="Password string to analyze")
+
+
+class PasswordStrengthResponse(BaseModel):
+    """Response schema returning password strength evaluation."""
+
+    is_valid: bool = Field(..., description="Whether password satisfies all strength rules")
+    score: int = Field(..., ge=0, le=100, description="Password strength score (0-100)")
+    errors: list[str] = Field(
+        default_factory=list, description="Validation error messages if invalid"
     )

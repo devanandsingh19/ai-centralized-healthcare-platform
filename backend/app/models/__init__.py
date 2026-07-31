@@ -13,6 +13,7 @@ from app.models.integration import (
     OrganizationSettings,
 )
 from app.models.security import (
+    PasswordHistory,
     Permission,
     RefreshToken,
     Role,
@@ -27,6 +28,7 @@ __all__ = [
     "Hospital",
     "Organization",
     "OrganizationSettings",
+    "PasswordHistory",
     "Permission",
     "RefreshToken",
     "Role",

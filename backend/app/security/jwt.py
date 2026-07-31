@@ -1,7 +1,7 @@
 """
 JWT Token Creation, Decoding, and Hashing Utilities.
 
-Generates signed JWT Access Tokens and Refresh Tokens using PyJWT.
+Generates signed JWT Access Tokens, Refresh Tokens, Password Reset Tokens, and Email Verification Tokens using PyJWT.
 """
 
 from __future__ import annotations
@@ -84,6 +84,47 @@ def create_refresh_token(
     return raw_token, token_hash, expires_at
 
 
+def create_action_token(
+    subject: Union[str, uuid.UUID],
+    token_type: str,
+    extra_claims: Optional[dict[str, Any]] = None,
+    expires_delta: Optional[timedelta] = None,
+) -> str:
+    """
+    Generate a signed single-purpose action token (password_reset, email_verification).
+
+    Args:
+        subject: User ID string.
+        token_type: Action type identifier ("password_reset", "email_verification").
+        extra_claims: Additional metadata payload.
+        expires_delta: Custom expiration duration (default 30 mins for pwd reset, 24 hours for email verification).
+    """
+    settings = get_settings()
+    now = datetime.now(timezone.utc)
+    if expires_delta:
+        expire = now + expires_delta
+    elif token_type == "email_verification":  # noqa: S105
+        expire = now + timedelta(hours=24)
+    else:
+        expire = now + timedelta(minutes=30)
+
+    payload: dict[str, Any] = {
+        "sub": str(subject),
+        "iat": now,
+        "exp": expire,
+        "type": token_type,
+        "jti": str(uuid.uuid4()),
+    }
+    if extra_claims:
+        payload.update(extra_claims)
+
+    return jwt.encode(
+        payload,
+        settings.jwt_secret_key,
+        algorithm=settings.jwt_algorithm,
+    )
+
+
 def decode_jwt_token(token: str) -> dict[str, Any]:
     """
     Decode and validate a JWT access token.
@@ -110,4 +151,40 @@ def decode_jwt_token(token: str) -> dict[str, Any]:
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid authentication token",
             headers={"WWW-Authenticate": "Bearer"},
+        ) from err
+
+
+def decode_action_token(token: str, expected_type: str) -> dict[str, Any]:
+    """
+    Decode and validate a single-purpose action token.
+
+    Args:
+        token: Raw JWT string.
+        expected_type: Required token type claim ("password_reset", "email_verification").
+
+    Raises:
+        HTTPException 400 if token is invalid, expired, or wrong type.
+    """
+    settings = get_settings()
+    try:
+        payload = jwt.decode(
+            token,
+            settings.jwt_secret_key,
+            algorithms=[settings.jwt_algorithm],
+        )
+        if payload.get("type") != expected_type:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=f"Invalid token type. Expected '{expected_type}' action token",
+            )
+        return payload
+    except jwt.ExpiredSignatureError as err:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Token has expired. Please request a new link",
+        ) from err
+    except jwt.PyJWTError as err:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid or corrupted token",
         ) from err

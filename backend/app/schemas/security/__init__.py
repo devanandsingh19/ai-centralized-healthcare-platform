@@ -3,11 +3,18 @@ Security DTO schemas package — User, Role, Permission, UserRole, RolePermissio
 """
 
 from app.schemas.security.auth import (
+    ChangePasswordRequest,
+    ForgotPasswordRequest,
     LoginRequest,
     LogoutRequest,
+    PasswordStrengthCheckRequest,
+    PasswordStrengthResponse,
     RefreshTokenRequest,
+    ResendVerificationRequest,
+    ResetPasswordRequest,
     TokenResponse,
     UserMeResponse,
+    VerifyEmailRequest,
 )
 from app.schemas.security.permission import (
     PermissionBase,
@@ -53,14 +60,20 @@ from app.schemas.security.user_role import (
 
 __all__ = [
     "AdminResetPasswordRequest",
+    "ChangePasswordRequest",
+    "ForgotPasswordRequest",
     "LoginRequest",
     "LogoutRequest",
+    "PasswordStrengthCheckRequest",
+    "PasswordStrengthResponse",
     "PermissionBase",
     "PermissionCreate",
     "PermissionRead",
     "PermissionUpdate",
     "ProfilePictureUploadResponse",
     "RefreshTokenRequest",
+    "ResendVerificationRequest",
+    "ResetPasswordRequest",
     "RoleBase",
     "RoleCreate",
     "RolePermissionBase",
@@ -86,4 +99,5 @@ __all__ = [
     "UserRoleRead",
     "UserRoleRemoveRequest",
     "UserUpdate",
+    "VerifyEmailRequest",
 ]

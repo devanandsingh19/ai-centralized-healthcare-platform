@@ -4,8 +4,20 @@ Security package — Authentication, Password Hashing, JWT, and RBAC.
 
 from app.security.auth import get_current_active_user, get_current_user, reusable_oauth2
 from app.security.defaults import DEFAULT_PERMISSIONS, DEFAULT_ROLES, ROLE_PERMISSIONS_MAP
-from app.security.jwt import create_access_token, create_refresh_token, decode_jwt_token, hash_token
-from app.security.password import hash_password, verify_password
+from app.security.jwt import (
+    create_access_token,
+    create_action_token,
+    create_refresh_token,
+    decode_action_token,
+    decode_jwt_token,
+    hash_token,
+)
+from app.security.password import (
+    check_password_history,
+    hash_password,
+    validate_password_strength,
+    verify_password,
+)
 from app.security.rbac import (
     RequireAnyRole,
     RequirePermission,
@@ -27,11 +39,14 @@ __all__ = [
     "RequireAnyRole",
     "RequirePermission",
     "RequireRole",
+    "check_password_history",
     "check_user_any_role",
     "check_user_permission",
     "check_user_role",
     "create_access_token",
+    "create_action_token",
     "create_refresh_token",
+    "decode_action_token",
     "decode_jwt_token",
     "get_current_active_user",
     "get_current_user",
@@ -43,5 +58,6 @@ __all__ = [
     "require_role",
     "reusable_oauth2",
     "seed_rbac_defaults",
+    "validate_password_strength",
     "verify_password",
 ]
