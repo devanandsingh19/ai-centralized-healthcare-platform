@@ -29,6 +29,8 @@ def test_alembic_revisions_exist():
     """Verify revision scripts exist in Alembic history."""
     ini_path = os.path.abspath(os.path.join(os.path.dirname(__file__), "../../alembic.ini"))
     config = Config(ini_path)
+    migrations_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), "../../app/migrations"))
+    config.set_main_option("script_location", migrations_dir)
     script_dir = ScriptDirectory.from_config(config)
 
     revisions = [rev.revision for rev in script_dir.walk_revisions()]

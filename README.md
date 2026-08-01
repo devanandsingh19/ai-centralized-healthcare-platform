@@ -260,10 +260,10 @@ python -m scripts.seed_rbac
 
 ## 🧪 Testing & Quality Assurance
 
-The backend repository includes unit tests covering authentication, database connectivity, health probes, security models, RBAC, and middleware.
+The backend repository includes unit tests covering authentication, database connectivity, health probes, security models, RBAC, organization identity, profile management, database connectors, file connectors, REST connectors, transformation engine, validation engine, synchronization engine, and integration REST APIs.
 
 ```bash
-# Run full Pytest test suite (38/38 passing)
+# Run full Pytest test suite (158/158 passing)
 python -m pytest
 
 # Run Pytest with detailed verbosity
@@ -294,12 +294,19 @@ When the FastAPI server is running, interactive OpenAPI documentation is automat
 ```text
 [Sprint 1] ──► [Sprint 2] ──► [Sprint 3] ──► [Sprint 4] ──► [Sprint 5] ──► [Sprint 6]
  Foundation     Org/Identity    Integration      MPI/Core       AI Engine      Release
- (COMPLETE)
+ (COMPLETE)     (COMPLETE)      (COMPLETE)
 ```
 
 - **Sprint 1 (COMPLETED)**: Project skeleton, FastAPI app initialization, PostgreSQL 16 engine, Alembic migrations, Auth models & schemas, RBAC engine, JWT authentication, security middlewares, Docker orchestration, and Pytest suite.
-- **Sprint 2**: Organization and Identity domain models (`Hospital`, `Department`, `Doctor` profiles), hospital onboarding management, and organization settings.
-- **Sprint 3**: Integration Engine (`Connector`, `ConnectorType`, `FieldMapping`, `SyncJob`), connector configurations, and webhook receivers.
+- **Sprint 2 (COMPLETED)**: Organization & Identity domain models (`Organization`, `Department`, `OrganizationSettings`, `UserProfile`, `UserPreferences`), hospital onboarding management, profile API, account management, and database seed scripts.
+- **Sprint 3 (COMPLETED)**: Hospital Integration Engine & Framework:
+  - **Database Connectors**: PostgreSQL, MySQL, SQL Server, Oracle (read-only queries, connection pooling, parameterized queries, incremental sync).
+  - **File Connectors**: CSV, Excel, JSON, XML (schema detection, encoding detection, batch import, import history, duplicate detection, progress tracking).
+  - **REST API Connector**: OAuth2/JWT auth, custom headers, rate limit compliance, exponential retry backoff, response validation.
+  - **Data Transformation Engine**: Dot-notation field mapping, clinical code mapping (`CodeMapper`), lookup tables (`LookupTableManager`), unit & date conversions, computed fields, custom transform functions.
+  - **Validation Engine**: Severity levels (`ERROR`, `WARNING`, `INFO`), field validation, cross-field validation, schema validation, healthcare business rules, telemetry reports, non-rejection default policy.
+  - **Synchronization Engine**: Initial, Incremental, Delta change diffing, SHA-256 entity fingerprint idempotency, conflict resolution, retry queue, Dead Letter Queue (DLQ), sync job scheduler, metrics tracking.
+  - **Integration REST APIs**: `/api/v1/hospitals`, `/api/v1/connectors`, `/api/v1/sync` endpoints with OpenAPI docs, RBAC protection, pagination, filtering.
 - **Sprint 4**: Master Patient Index (MPI), patient clinical timeline (`Encounter`, `Diagnosis`, `Prescription`, `LabOrder`), and FHIR R4 mapping.
 - **Sprint 5**: AI Risk Stratification, clinical decision support inference, pgvector RAG document search, and explainable AI insights.
 - **Sprint 6**: Frontend Admin & Clinical Portal, end-to-end integration, performance optimization, and security audit.
