@@ -26,6 +26,7 @@ The framework adheres to the five core SOLID principles:
    - `ImportHistoryTracker`: Real-time batch import metrics and progress notifications.
    - `TransformationPipeline`: Deterministic pipeline orchestration for field mappings, lookups, unit/date conversions, computed fields, and custom transform functions.
    - `ValidationEngine`: Multi-category validation (schema, field, cross-field, business rule) and reporting telemetry.
+   - `SyncEngine`: End-to-end sync orchestration, idempotency hashing, delta change tracking, conflict resolution, retry/DLQ queues, and background scheduling.
 
 2. **Open/Closed Principle (OCP)**:
    - The engine is **open for extension** (adding new connector types like REST, PostgreSQL, MySQL, SQL Server, Oracle, CSV, Excel, JSON, XML, FHIR R4, HL7 v2, custom transform functions, and custom validation rules) but **closed for modification** (the engine core, factory, registry, and lifecycle manager remain untouched).
@@ -84,15 +85,23 @@ Located in [`app/services/integration/validation/`](file:///d:/ai-centralized-he
 
 Provides a multi-level data validation engine with severity classification and telemetry reporting.
 
-#### Validation Features:
-- **Severity Levels (`ValidationSeverity`)**: `ERROR`, `WARNING`, `INFO`.
-- **Non-Rejection Policy**: Records containing validation errors are **NOT** rejected or dropped automatically unless explicitly configured via `reject_on_error=True`. All issues are reported in audit telemetry logs.
-- **Rule Categories**:
-  1. **Field Validation (`FieldValidator`)**: Required checks, regex matching, min/max length, min/max numeric range, data types, allowed enum lists.
-  2. **Cross-Field Validation (`CrossFieldValidator`)**: Multi-field comparisons (`systolic > diastolic`, `start_time <= end_time`) and conditional field requirements.
-  3. **Business Rules (`BusinessRuleValidator`)**: Domain and physiological range validation (e.g., heart rate range 30–220 bpm).
-  4. **Schema Validation (`SchemaValidator`)**: Expected field checking and strict schema column validation.
-- **Reporting Telemetry**: `RecordValidationReport` and `BatchValidationReport` summary metrics (`total_records`, `valid_records`, `invalid_records`, `rejected_records`, `records_with_warnings`, `total_errors`, `total_warnings`, `duration_ms`).
+### 3.8 Synchronization Engine Package (`app/services/integration/sync`)
+Located in [`app/services/integration/sync/`](file:///d:/ai-centralized-healthcare-platform/backend/app/services/integration/sync/).
+
+Orchestrates end-to-end synchronization workflows between hospital systems and the platform.
+
+#### Synchronization Features:
+- **Synchronization Modes (`SyncMode`)**:
+  - `INITIAL`: Full baseline extraction and ingestion.
+  - `INCREMENTAL`: Watermark-based extraction (`updated_at > last_watermark`).
+  - `DELTA`: Change data tracking diffing records into `ADDED`, `MODIFIED`, and `UNCHANGED` streams.
+- **Idempotency (`IdempotentProcessor`)**: SHA-256 content fingerprinting ensuring re-ingestion produces zero side-effects.
+- **Conflict Resolution (`ConflictResolver`)**: Deterministic conflict resolution rules (`SOURCE_WINS`, `TARGET_WINS`, `TIMESTAMP_WINS`, `MANUAL_FLAG`).
+- **Resilience Queues (`RetryQueue` & `DeadLetterQueue`)**:
+  - `RetryQueue`: Exponential backoff retries for transient batch errors.
+  - `DeadLetterQueue` (DLQ): Storage for permanently failed batches exceeding `max_retries`.
+- **Job Scheduler (`SyncJobScheduler`)**: Manages recurring cron expressions and interval-based background sync tasks.
+- **Sync History & Metrics (`SyncJobHistory` & `SyncMetricsTracker`)**: Execution logging, throughput calculation (records/sec), and error rate telemetry.
 
 ---
 
@@ -110,29 +119,28 @@ The framework supports five primary integration categories:
 
 ---
 
-## 5. Implementation Guide: Using the Validation Engine
+## 5. Implementation Guide: Executing Synchronization Jobs
 
 ```python
-from app.services.integration.validation import create_patient_validation_engine, create_vitals_validation_engine
+from app.services.integration.sync import SyncEngine, SyncJobConfig, SyncMode, ConflictStrategy
 
-# Example 1: Validate patient demographics
-patient_validator = create_patient_validation_engine(reject_on_error=False)
-report = patient_validator.validate_record({
-    "patient_id": "PAT-1001",
-    "first_name": "Alice",
-    "last_name": "Smith",
-    "date_of_birth": "1990-04-12",
-    "gender": "female",
-    "email": "alice@hospital.org",
-})
+# Configure sync job
+sync_config = SyncJobConfig(
+    sync_mode=SyncMode.INCREMENTAL,
+    watermark_column="updated_at",
+    last_watermark_value="2026-08-01T00:00:00Z",
+    conflict_strategy=ConflictStrategy.TIMESTAMP_WINS,
+    batch_size=500,
+)
 
-print(f"Is Valid: {report.is_valid}, Rejected: {report.is_rejected}, Errors: {report.errors_count}, Warnings: {report.warnings_count}")
+# Run end-to-end sync job
+engine = SyncEngine()
+history = await engine.run_sync_job(
+    config=sync_config,
+    connector=database_connector,
+    transformation_pipeline=patient_pipeline,
+    validation_engine=patient_validator,
+)
 
-# Example 2: Validate vitals batch
-vitals_validator = create_vitals_validation_engine(reject_on_error=False)
-batch_report = vitals_validator.validate_batch([
-    {"encounter_id": "ENC-1", "systolic_bp": 120, "diastolic_bp": 80, "heart_rate": 72},
-    {"encounter_id": "ENC-2", "systolic_bp": 80, "diastolic_bp": 120, "heart_rate": 72},  # BP Error
-])
-print(batch_report.summary)
+print(f"Sync Status: {history.status.value}, Processed: {history.total_records_extracted}, Throughput: {history.throughput_records_per_sec} rec/sec")
 ```
