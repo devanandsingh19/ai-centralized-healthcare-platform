@@ -90,18 +90,13 @@ Located in [`app/services/integration/sync/`](file:///d:/ai-centralized-healthca
 
 Orchestrates end-to-end synchronization workflows between hospital systems and the platform.
 
-#### Synchronization Features:
-- **Synchronization Modes (`SyncMode`)**:
-  - `INITIAL`: Full baseline extraction and ingestion.
-  - `INCREMENTAL`: Watermark-based extraction (`updated_at > last_watermark`).
-  - `DELTA`: Change data tracking diffing records into `ADDED`, `MODIFIED`, and `UNCHANGED` streams.
-- **Idempotency (`IdempotentProcessor`)**: SHA-256 content fingerprinting ensuring re-ingestion produces zero side-effects.
-- **Conflict Resolution (`ConflictResolver`)**: Deterministic conflict resolution rules (`SOURCE_WINS`, `TARGET_WINS`, `TIMESTAMP_WINS`, `MANUAL_FLAG`).
-- **Resilience Queues (`RetryQueue` & `DeadLetterQueue`)**:
-  - `RetryQueue`: Exponential backoff retries for transient batch errors.
-  - `DeadLetterQueue` (DLQ): Storage for permanently failed batches exceeding `max_retries`.
-- **Job Scheduler (`SyncJobScheduler`)**: Manages recurring cron expressions and interval-based background sync tasks.
-- **Sync History & Metrics (`SyncJobHistory` & `SyncMetricsTracker`)**: Execution logging, throughput calculation (records/sec), and error rate telemetry.
+### 3.9 REST API Endpoints Layer (`app/api/v1/endpoints/`)
+Located in [`app/api/v1/endpoints/`](file:///d:/ai-centralized-healthcare-platform/backend/app/api/v1/endpoints/).
+
+Exposes OpenAPI Swagger endpoints with RBAC protection, filtering, pagination, and Pydantic validation:
+- **Hospital Management (`/api/v1/hospitals`)**: CRUD operations for Hospital organization records.
+- **Connector Management (`/api/v1/connectors`)**: CRUD operations, configuration updates (`/config`), health diagnostics (`/health`), and connectivity testing (`/test-connection`).
+- **Synchronization Operations (`/api/v1/sync` & `/api/v1/connectors/{id}/sync`)**: Sync execution triggers, real-time status checks, and historical execution logging.
 
 ---
 
@@ -119,28 +114,45 @@ The framework supports five primary integration categories:
 
 ---
 
-## 5. Implementation Guide: Executing Synchronization Jobs
+## 5. Implementation Guide: Using Integration REST APIs
 
-```python
-from app.services.integration.sync import SyncEngine, SyncJobConfig, SyncMode, ConflictStrategy
+```http
+### Create Hospital Organization
+POST /api/v1/hospitals
+Content-Type: application/json
+Authorization: Bearer <token>
 
-# Configure sync job
-sync_config = SyncJobConfig(
-    sync_mode=SyncMode.INCREMENTAL,
-    watermark_column="updated_at",
-    last_watermark_value="2026-08-01T00:00:00Z",
-    conflict_strategy=ConflictStrategy.TIMESTAMP_WINS,
-    batch_size=500,
-)
+{
+  "name": "St Jude Memorial Hospital",
+  "code": "ST-JUDE",
+  "org_type": "hospital",
+  "status": "active"
+}
 
-# Run end-to-end sync job
-engine = SyncEngine()
-history = await engine.run_sync_job(
-    config=sync_config,
-    connector=database_connector,
-    transformation_pipeline=patient_pipeline,
-    validation_engine=patient_validator,
-)
+### Create Connector for Hospital
+POST /api/v1/connectors
+Content-Type: application/json
+Authorization: Bearer <token>
 
-print(f"Sync Status: {history.status.value}, Processed: {history.total_records_extracted}, Throughput: {history.throughput_records_per_sec} rec/sec")
+{
+  "hospital_id": "8f3b2a1c-...",
+  "name": "EHR Postgres Connection",
+  "connector_type": "postgres_db",
+  "config": {
+    "host": "ehr-db.hospital.org",
+    "port": 5432,
+    "database_name": "ehr_records"
+  }
+}
+
+### Trigger Sync Job
+POST /api/v1/connectors/8f3b2a1c-.../sync
+Content-Type: application/json
+Authorization: Bearer <token>
+
+{
+  "sync_mode": "incremental",
+  "batch_size": 500,
+  "conflict_strategy": "timestamp_wins"
+}
 ```
