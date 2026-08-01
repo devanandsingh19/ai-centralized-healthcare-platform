@@ -15,7 +15,7 @@ from __future__ import annotations
 import logging
 import math
 import uuid
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from typing import Annotated, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
@@ -53,9 +53,16 @@ from app.schemas.core.patient_matching import (
     PatientMergeRequest,
     PatientMergeResponse,
 )
+from app.schemas.core.patient_search import (
+    EnterprisePatientSearchRequest,
+    EnterprisePatientSearchResponse,
+    SearchSortBy,
+    SearchSortOrder,
+)
 from app.security import RequirePermission
 from app.services.audit import log_audit_event
 from app.services.mpi.patient_matching_service import PatientMatchingService
+from app.services.patient_search_service import EnterprisePatientSearchService
 
 logger = logging.getLogger(__name__)
 
@@ -197,7 +204,81 @@ async def list_patients(
     )
 
 
-# ── 3. Merge Patients ────────────────────────────────────────────────────────
+# ── 3. Enterprise Patient Search ─────────────────────────────────────────────
+@router.post(
+    "/search",
+    response_model=EnterprisePatientSearchResponse,
+    status_code=status.HTTP_200_OK,
+    summary="Enterprise patient search (Advanced JSON filter)",
+    description="Advanced search querying across Enterprise Patient ID (EUPID), Hospital MRN, Names, Phone, Email, DOB (exact & range), SSN, Hospitals, Blood Group, Gender with sorting and pagination.",
+)
+async def search_patients_advanced(
+    request: EnterprisePatientSearchRequest,
+    db: Annotated[AsyncSession, Depends(get_db)],
+    user: Annotated[dict, Depends(RequirePermission("patient", "read"))],
+) -> EnterprisePatientSearchResponse:
+    """Execute Enterprise Patient Search with advanced filters."""
+    search_service = EnterprisePatientSearchService(db=db)
+    return await search_service.search_patients_async(request)
+
+
+@router.get(
+    "/search",
+    response_model=EnterprisePatientSearchResponse,
+    status_code=status.HTTP_200_OK,
+    summary="Enterprise patient search (Query params)",
+    description="Query parameter search across EUPID, Hospital MRN, Names, Phone, Email, DOB, SSN, Blood Group, and Gender.",
+)
+async def search_patients_query(
+    db: Annotated[AsyncSession, Depends(get_db)],
+    user: Annotated[dict, Depends(RequirePermission("patient", "read"))],
+    query_string: Annotated[Optional[str], Query(description="Global search string")] = None,
+    eupid: Annotated[Optional[str], Query(description="EUPID filter")] = None,
+    hospital_patient_id: Annotated[Optional[str], Query(description="Hospital MRN filter")] = None,
+    first_name: Annotated[Optional[str], Query(description="First name filter")] = None,
+    last_name: Annotated[Optional[str], Query(description="Last name filter")] = None,
+    phone: Annotated[Optional[str], Query(description="Phone filter")] = None,
+    email: Annotated[Optional[str], Query(description="Email filter")] = None,
+    date_of_birth: Annotated[Optional[date], Query(description="Exact DOB filter")] = None,
+    dob_start: Annotated[Optional[date], Query(description="DOB range start")] = None,
+    dob_end: Annotated[Optional[date], Query(description="DOB range end")] = None,
+    national_id: Annotated[Optional[str], Query(description="Government ID / SSN")] = None,
+    blood_group: Annotated[Optional[str], Query(description="Blood group filter")] = None,
+    gender: Annotated[Optional[str], Query(description="Gender filter")] = None,
+    exact_match: Annotated[bool, Query(description="Exact match toggle")] = False,
+    include_deleted: Annotated[bool, Query(description="Include soft-deleted records")] = False,
+    sort_by: Annotated[SearchSortBy, Query(description="Sort by column")] = SearchSortBy.CREATED_AT,
+    sort_order: Annotated[SearchSortOrder, Query(description="Sort direction")] = SearchSortOrder.DESC,
+    page: Annotated[int, Query(ge=1)] = 1,
+    page_size: Annotated[int, Query(ge=1, le=100)] = 20,
+) -> EnterprisePatientSearchResponse:
+    """Execute Enterprise Patient Search with query parameters."""
+    request = EnterprisePatientSearchRequest(
+        query_string=query_string,
+        eupid=eupid,
+        hospital_patient_id=hospital_patient_id,
+        first_name=first_name,
+        last_name=last_name,
+        phone=phone,
+        email=email,
+        date_of_birth=date_of_birth,
+        dob_start=dob_start,
+        dob_end=dob_end,
+        national_id=national_id,
+        blood_group=blood_group,
+        gender=gender,
+        exact_match=exact_match,
+        include_deleted=include_deleted,
+        sort_by=sort_by,
+        sort_order=sort_order,
+        page=page,
+        page_size=page_size,
+    )
+    search_service = EnterprisePatientSearchService(db=db)
+    return await search_service.search_patients_async(request)
+
+
+# ── 4. Merge Patients ────────────────────────────────────────────────────────
 @router.post(
     "/merge",
     response_model=PatientMergeResponse,
