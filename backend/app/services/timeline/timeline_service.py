@@ -1,0 +1,118 @@
+"""
+PatientTimelineService implementation.
+
+Aggregates healthcare events across registered AbstractTimelineProvider instances,
+applies filtering and pagination, and returns chronologically ordered timeline events.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import logging
+import math
+from typing import Optional, Sequence
+
+from app.schemas.core.patient_timeline import (
+    PatientTimelineResponse,
+    TimelineEvent,
+    TimelineFilter,
+    TimelineSortOrder,
+)
+from app.services.timeline.base import AbstractTimelineProvider
+
+logger = logging.getLogger(__name__)
+
+
+class PatientTimelineService:
+    """
+    Reusable service for gathering and ordering patient events from domain providers.
+    """
+
+    def __init__(self, providers: Optional[Sequence[AbstractTimelineProvider]] = None) -> None:
+        self._providers: dict[str, AbstractTimelineProvider] = {}
+        if providers:
+            for provider in providers:
+                self.register_provider(provider)
+
+    def register_provider(self, provider: AbstractTimelineProvider) -> None:
+        """Register a new domain timeline provider."""
+        self._providers[provider.module_name] = provider
+        logger.debug(f"Registered timeline provider: '{provider.module_name}' for event type '{provider.event_type.value}'")
+
+    def unregister_provider(self, module_name: str) -> None:
+        """Unregister an existing provider by module name."""
+        if module_name in self._providers:
+            del self._providers[module_name]
+
+    def get_providers(self) -> list[AbstractTimelineProvider]:
+        """Return list of active registered providers."""
+        return list(self._providers.values())
+
+    async def get_patient_timeline(self, filter_params: TimelineFilter) -> PatientTimelineResponse:
+        """
+        Aggregate, filter, sort chronologically, and paginate patient timeline events.
+        """
+        # Determine which providers match requested filters
+        active_providers: list[AbstractTimelineProvider] = []
+        for provider in self._providers.values():
+            if filter_params.event_types and provider.event_type not in filter_params.event_types:
+                continue
+            if filter_params.source_modules and provider.module_name not in filter_params.source_modules:
+                continue
+            active_providers.append(provider)
+
+        # Gather events concurrently from active providers
+        if not active_providers:
+            return PatientTimelineResponse(
+                patient_id=filter_params.patient_id,
+                total_events=0,
+                page=filter_params.page,
+                page_size=filter_params.page_size,
+                total_pages=0,
+                events=[],
+            )
+
+        tasks = [provider.fetch_events(filter_params) for provider in active_providers]
+        results = await asyncio.gather(*tasks, return_exceptions=True)
+
+        merged_events: list[TimelineEvent] = []
+        for provider, res in zip(active_providers, results):
+            if isinstance(res, Exception):
+                logger.error(f"Error fetching timeline events from '{provider.module_name}': {res}")
+                continue
+            merged_events.extend(res)
+
+        # Post-filter by date range & search query if provided
+        filtered_events: list[TimelineEvent] = []
+        for event in merged_events:
+            if filter_params.start_date and event.timestamp < filter_params.start_date:
+                continue
+            if filter_params.end_date and event.timestamp > filter_params.end_date:
+                continue
+            if filter_params.search_query:
+                q = filter_params.search_query.lower()
+                title_match = q in event.title.lower()
+                desc_match = event.description and q in event.description.lower()
+                if not (title_match or desc_match):
+                    continue
+            filtered_events.append(event)
+
+        # Chronological sorting (ASC or DESC)
+        reverse = filter_params.sort_order == TimelineSortOrder.DESC
+        filtered_events.sort(key=lambda ev: ev.timestamp, reverse=reverse)
+
+        # Pagination
+        total_events = len(filtered_events)
+        total_pages = math.ceil(total_events / filter_params.page_size) if total_events > 0 else 0
+        start_idx = (filter_params.page - 1) * filter_params.page_size
+        end_idx = start_idx + filter_params.page_size
+        paginated_events = filtered_events[start_idx:end_idx]
+
+        return PatientTimelineResponse(
+            patient_id=filter_params.patient_id,
+            total_events=total_events,
+            page=filter_params.page,
+            page_size=filter_params.page_size,
+            total_pages=total_pages,
+            events=paginated_events,
+        )
