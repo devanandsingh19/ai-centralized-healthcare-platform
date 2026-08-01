@@ -24,9 +24,10 @@ The framework adheres to the five core SOLID principles:
    - `SchemaDetector`: Column type, nullability, and sample value inference.
    - `DuplicateDetector`: SHA-256 hash and business composite key deduplication.
    - `ImportHistoryTracker`: Real-time batch import metrics and progress notifications.
+   - `TransformationPipeline`: Deterministic pipeline orchestration for field mappings, lookups, unit/date conversions, computed fields, and custom transform functions.
 
 2. **Open/Closed Principle (OCP)**:
-   - The engine is **open for extension** (adding new connector types like REST, PostgreSQL, MySQL, SQL Server, Oracle, CSV, Excel, JSON, XML, FHIR R4, HL7 v2) but **closed for modification** (the engine core, factory, registry, and lifecycle manager remain untouched).
+   - The engine is **open for extension** (adding new connector types like REST, PostgreSQL, MySQL, SQL Server, Oracle, CSV, Excel, JSON, XML, FHIR R4, HL7 v2, and custom transform functions) but **closed for modification** (the engine core, factory, registry, and lifecycle manager remain untouched).
 
 3. **Liskov Substitution Principle (LSP)**:
    - Any concrete subclass of `BaseConnector` (e.g., `DatabaseConnector`, `FileConnector`, `RestApiConnector`) can be transparently interchanged by the engine without breaking expectations or behavior.
@@ -72,13 +73,19 @@ Located in [`app/services/integration/connectors/file/`](file:///d:/ai-centraliz
 
 Supports tabular and structured file ingestion for **CSV (`csv_import`)**, **Excel (`excel_import`)**, **JSON (`json_import`)**, and **XML (`xml_import`)**.
 
-#### Core Features:
-- **Reusable Parser Strategy Interfaces (`BaseFileParser`)**: Reusable parsers for CSV/DSV delimiter auto-detection, JSON/NDJSON arrays, XML element tree repeating tags, and Excel workbooks.
-- **Automatic Character Encoding Detection (`EncodingDetector`)**: Byte Order Mark (BOM) inspection (UTF-8-SIG, UTF-16, UTF-32) and fallback decoders.
-- **Automatic Schema Detection (`SchemaDetector`)**: Inferred data types (integer, float, boolean, datetime, uuid, string), column counts, nullability, and sample values.
-- **Batch Processing & Stream Parsing**: Chunked batch generation of size `batch_size`.
-- **Duplicate Record Detection (`DuplicateDetector`)**: Content hash (SHA-256) and business key deduplication (`skip`, `flag`, `fail`).
-- **Import Progress & History Tracking (`ImportHistoryTracker`)**: Real-time batch metrics and subscriber progress callbacks.
+### 3.6 Data Transformation Engine Package (`app/services/integration/transformation`)
+Located in [`app/services/integration/transformation/`](file:///d:/ai-centralized-healthcare-platform/backend/app/services/integration/transformation/).
+
+Provides a configuration-driven pipeline for mapping and converting extracted raw hospital records into standardized system payloads.
+
+#### Pipeline Transformation Stages:
+1. **Field Mapping (`FieldMappingConfig`)**: Nested dot-notation path extraction (`patient.details.name`), default fallback values, and required field checks.
+2. **Code Mapping (`CodeMapper`)**: Clinical vocabulary translation (e.g. local gender codes `M, F, U` -> `male, female, unknown`).
+3. **Lookup Tables (`LookupTableManager`)**: Dynamic key-value lookups (e.g. hospital department ID -> department name).
+4. **Unit Conversion (`UnitConverter`)**: SI metric conversions for weight (`lbs` <-> `kg`), height (`in` <-> `cm`), temperature (`F` <-> `C`), and glucose (`mg_dl` <-> `mmol_l`).
+5. **Date Formatting (`DateConverter`)**: Multi-format date string parsing and ISO8601 UTC timestamp formatting.
+6. **Computed Fields (`ComputedFieldEvaluator`)**: Math formulas (e.g. `BMI = weight_kg / ((height_cm / 100) ** 2)`), string concatenations, and conditional rules.
+7. **Custom Function Transforms (`CustomTransformRegistry`)**: Extensible python function registry via `@register_transform_function("name")`.
 
 ---
 
@@ -96,31 +103,34 @@ The framework supports five primary integration categories:
 
 ---
 
-## 5. Implementation Guide: Using File Connectors
+## 5. Implementation Guide: Using Transformation Pipelines
 
 ```python
-from app.services.integration.connectors import ConnectorConfig, FileConnector
+from app.services.integration.transformation import create_ehr_patient_pipeline, create_vitals_measurement_pipeline
 
-config = ConnectorConfig(
-    connector_id=uuid.uuid4(),
-    hospital_id=uuid.uuid4(),
-    connector_type="csv_import",
-    name="Patient Registry Batch Import",
-    connection_config={
-        "file_format": "csv",
-        "has_header": True,
-        "batch_config": {"batch_size": 500},
-        "duplicate_config": {"enabled": True, "strategy": "hash", "action": "skip"},
-    },
-)
+# Example 1: Transform legacy EHR patient demographics
+ehr_pipeline = create_ehr_patient_pipeline()
+raw_patient = {
+    "PAT_NO": "P-10023",
+    "FIRST_NM": "Alice",
+    "LAST_NM": "Smith",
+    "GENDER_CD": "F",
+    "DEPT_ID": "D-101",
+    "BIRTH_DT": "1990-04-12",
+}
+clean_patient = ehr_pipeline.transform_record(raw_patient)
+print(clean_patient)
+# Output: {'patient_id': 'P-10023', 'first_name': 'Alice', 'last_name': 'Smith', 'gender': 'female', 'department_name': 'Emergency', 'date_of_birth': '1990-04-12', 'full_name': 'Alice Smith'}
 
-connector = FileConnector(config)
-await connector.initialize()
-await connector.connect()
-
-# Extract and deduplicate records from uploaded file stream
-records = await connector.fetch_data({"file_content": raw_csv_bytes})
-print(f"Ingested {len(records)} records")
-
-await connector.disconnect()
+# Example 2: Convert vitals measurements and compute BMI
+vitals_pipeline = create_vitals_measurement_pipeline()
+raw_vitals = {
+    "encounter_id": "ENC-5001",
+    "weight_lbs": 154.32,
+    "height_in": 70.0,
+    "body_temp_f": 98.6,
+}
+clean_vitals = vitals_pipeline.transform_record(raw_vitals)
+print(clean_vitals)
+# Output: {'encounter_id': 'ENC-5001', 'weight_kg': 70.0, 'height_cm': 177.8, 'body_temp_c': 37.0, 'bmi': 22.14}
 ```
