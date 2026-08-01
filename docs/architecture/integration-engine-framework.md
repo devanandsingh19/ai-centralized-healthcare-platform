@@ -19,12 +19,14 @@ The framework adheres to the five core SOLID principles:
    - `ConnectorConfigLoader`: Configuration parsing and validation.
    - `ConnectorLifecycleManager`: State transitions and lifecycle hooks.
    - `ConnectorHealthChecker`: Health check diagnostic evaluation.
+   - `ReadOnlyQueryValidator`: AST/Regex validation enforcing read-only SQL queries.
+   - `IncrementalSyncManager`: High-watermark cursor state and query parameterization.
 
 2. **Open/Closed Principle (OCP)**:
-   - The engine is **open for extension** (adding new connector types like REST, MySQL, FHIR R4, HL7 v2) but **closed for modification** (the engine core, factory, registry, and lifecycle manager remain untouched).
+   - The engine is **open for extension** (adding new connector types like REST, PostgreSQL, MySQL, SQL Server, Oracle, FHIR R4, HL7 v2) but **closed for modification** (the engine core, factory, registry, and lifecycle manager remain untouched).
 
 3. **Liskov Substitution Principle (LSP)**:
-   - Any concrete subclass of `BaseConnector` can be transparently interchanged by the engine without breaking expectations or behavior.
+   - Any concrete subclass of `BaseConnector` (e.g., `DatabaseConnector`, `RestApiConnector`) can be transparently interchanged by the engine without breaking expectations or behavior.
 
 4. **Interface Segregation Principle (ISP)**:
    - The connector contract is concise, focused exclusively on initialization, connection management, data extraction, and connectivity diagnostics.
@@ -56,20 +58,16 @@ Located in [`app/services/integration/connectors/factory.py`](file:///d:/ai-cent
 
 Instantiates concrete `BaseConnector` subclasses using the `ConnectorRegistry` and validated `ConnectorConfig`.
 
-### 3.4 Configuration Loader (`ConnectorConfigLoader`)
-Located in [`app/services/integration/connectors/config_loader.py`](file:///d:/ai-centralized-healthcare-platform/backend/app/services/integration/connectors/config_loader.py).
+### 3.4 Database Connectors Package (`app/services/integration/connectors/db`)
+Located in [`app/services/integration/connectors/db/`](file:///d:/ai-centralized-healthcare-platform/backend/app/services/integration/connectors/db/).
 
-Parses and validates raw configuration dictionaries against the Pydantic `ConnectorConfig` schema.
+Supports direct database integrations for **PostgreSQL (`postgres_db`)**, **MySQL (`mysql_db`)**, **SQL Server (`mssql_db`)**, and **Oracle (`oracle_db`)**.
 
-### 3.5 Lifecycle Manager (`ConnectorLifecycleManager`)
-Located in [`app/services/integration/connectors/lifecycle.py`](file:///d:/ai-centralized-healthcare-platform/backend/app/services/integration/connectors/lifecycle.py).
-
-Orchestrates state transitions across connector states (`DRAFT` → `TESTING` → `ACTIVE` → `PAUSED` / `ERROR` → `DEACTIVATED`).
-
-### 3.6 Health Checker (`ConnectorHealthChecker`)
-Located in [`app/services/integration/connectors/health.py`](file:///d:/ai-centralized-healthcare-platform/backend/app/services/integration/connectors/health.py).
-
-Evaluates connection health, measures round-trip latency, tracks error counters, and returns `ConnectionHealth` reports.
+#### Core Security & Architecture Features:
+- **Strict Read-Only Guardrails (`ReadOnlyQueryValidator`)**: Comment stripping and AST/regex inspection enforcing only `SELECT` or `WITH ... SELECT` operations. Statements containing `INSERT`, `UPDATE`, `DELETE`, `DROP`, `TRUNCATE`, `ALTER`, `CREATE`, `EXEC`, `MERGE`, `GRANT`, or multi-statement semicolons `;` raise `ReadOnlyViolationError`.
+- **SQL Dialect Strategies (`DatabaseDialectStrategy`)**: Dialect-specific parameter binding (`$1`, `%s`, `:1`), ping queries (`SELECT 1 FROM DUAL`), identifier quoting, and incremental query wrapping.
+- **Connection Pooling (`DatabaseConnectionPool`)**: Abstract connection pool manager handling pre-allocated handles, acquire/release lifecycle, active/idle connection counters, max capacity limits, and health checks.
+- **Incremental Synchronization (`IncrementalSyncManager`)**: Automatic cursor/watermark column filtering (`updated_at > :watermark ORDER BY updated_at ASC LIMIT :batch_limit`) and automatic high-watermark updates.
 
 ---
 
@@ -80,44 +78,46 @@ The framework supports five primary integration categories:
 | Category | Description | Built-in Connector Types |
 |---|---|---|
 | **`rest_api`** | HTTP/REST APIs with JSON/XML payloads | `rest_api` |
-| **`database`** | Direct SQL database queries | `mysql_db`, `postgres_db`, `mssql_db`, `oracle_db` |
+| **`database`** | Direct SQL database queries | `postgres_db`, `mysql_db`, `mssql_db`, `oracle_db` |
 | **`file_import`** | File ingestion streams & batch exports | `csv_import`, `excel_import`, `json_import`, `xml_import` |
 | **`fhir`** | Interoperable HL7 FHIR Release 4 APIs | `fhir_r4` |
 | **`hl7`** | HL7 v2.x ADT, ORU, MDM feeds over MLLP/TCP | `hl7_v2` |
 
 ---
 
-## 5. Implementation Guide: Adding a Concrete Connector
-
-To implement a new connector type in future sprints:
+## 5. Implementation Guide: Using Database Connectors
 
 ```python
-from app.services.integration.connectors import (
-    BaseConnector,
-    ConnectionHealth,
-    HealthStatus,
-    register_connector,
+from app.services.integration.connectors import ConnectorConfig, DatabaseConnector
+
+config = ConnectorConfig(
+    connector_id=uuid.uuid4(),
+    hospital_id=uuid.uuid4(),
+    connector_type="postgres_db",
+    name="St. Jude Hospital EHR Database",
+    connection_config={
+        "dialect": "postgres_db",
+        "host": "db.stjude.org",
+        "port": 5432,
+        "database_name": "ehr",
+        "username": "readonly_app",
+        "password": "secret_password",
+        "read_only": True,
+        "incremental_sync": {
+            "enabled": True,
+            "watermark_column": "updated_at",
+            "last_watermark_value": "2026-08-01T00:00:00Z",
+            "batch_limit": 1000,
+        },
+    },
 )
 
-@register_connector("fhir_r4")
-class FhirR4Connector(BaseConnector):
-    async def initialize(self) -> None:
-        # Prepare HTTP client session with FHIR base URL
-        pass
+connector = DatabaseConnector(config)
+await connector.initialize()
+await connector.connect()
 
-    async def connect(self) -> None:
-        # Authenticate via OAuth2 or API key
-        pass
-
-    async def disconnect(self) -> None:
-        # Close HTTP client session
-        pass
-
-    async def fetch_data(self, params=None) -> list[dict]:
-        # Perform GET /Patient or GET /Encounter
-        return []
-
-    async def test_connection(self) -> ConnectionHealth:
-        # Ping GET /metadata or CapabilityStatement
-        return ConnectionHealth(status=HealthStatus.HEALTHY, latency_ms=45.0)
+# Safely extract data incrementally
+records = await connector.fetch_data({"table_name": "patients"})
+health = await connector.test_connection()
+await connector.disconnect()
 ```
