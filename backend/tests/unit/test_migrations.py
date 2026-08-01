@@ -37,6 +37,7 @@ def test_alembic_revisions_exist():
     assert "0003_user_profile_preferences" in revisions
     assert "0004_account_management" in revisions
     assert "0005_audit_logging" in revisions
+    assert "0006_integration_foundation" in revisions
 
     head_rev = script_dir.get_current_head()
-    assert head_rev == "0005_audit_logging"
+    assert head_rev == "0006_integration_foundation"

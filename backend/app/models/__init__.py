@@ -2,11 +2,12 @@
 Database models package.
 
 Contains SQLAlchemy ORM models organized by schema:
-- security/ — User, Role, Permission, UserRole, RolePermission, RefreshToken, UserProfile
-- integration/ — Organization (Hospital), Department, OrganizationSettings
+- security/ — User, Role, Permission, UserRole, RolePermission, RefreshToken, UserProfile, AuditLog
+- integration/ — Organization (Hospital), Department, ConnectorType, OrganizationSettings
 """
 
 from app.models.integration import (
+    ConnectorType,
     Department,
     Hospital,
     Organization,
@@ -26,6 +27,7 @@ from app.models.security import (
 
 __all__ = [
     "AuditLog",
+    "ConnectorType",
     "Department",
     "Hospital",
     "Organization",
