@@ -25,9 +25,10 @@ The framework adheres to the five core SOLID principles:
    - `DuplicateDetector`: SHA-256 hash and business composite key deduplication.
    - `ImportHistoryTracker`: Real-time batch import metrics and progress notifications.
    - `TransformationPipeline`: Deterministic pipeline orchestration for field mappings, lookups, unit/date conversions, computed fields, and custom transform functions.
+   - `ValidationEngine`: Multi-category validation (schema, field, cross-field, business rule) and reporting telemetry.
 
 2. **Open/Closed Principle (OCP)**:
-   - The engine is **open for extension** (adding new connector types like REST, PostgreSQL, MySQL, SQL Server, Oracle, CSV, Excel, JSON, XML, FHIR R4, HL7 v2, and custom transform functions) but **closed for modification** (the engine core, factory, registry, and lifecycle manager remain untouched).
+   - The engine is **open for extension** (adding new connector types like REST, PostgreSQL, MySQL, SQL Server, Oracle, CSV, Excel, JSON, XML, FHIR R4, HL7 v2, custom transform functions, and custom validation rules) but **closed for modification** (the engine core, factory, registry, and lifecycle manager remain untouched).
 
 3. **Liskov Substitution Principle (LSP)**:
    - Any concrete subclass of `BaseConnector` (e.g., `DatabaseConnector`, `FileConnector`, `RestApiConnector`) can be transparently interchanged by the engine without breaking expectations or behavior.
@@ -78,14 +79,20 @@ Located in [`app/services/integration/transformation/`](file:///d:/ai-centralize
 
 Provides a configuration-driven pipeline for mapping and converting extracted raw hospital records into standardized system payloads.
 
-#### Pipeline Transformation Stages:
-1. **Field Mapping (`FieldMappingConfig`)**: Nested dot-notation path extraction (`patient.details.name`), default fallback values, and required field checks.
-2. **Code Mapping (`CodeMapper`)**: Clinical vocabulary translation (e.g. local gender codes `M, F, U` -> `male, female, unknown`).
-3. **Lookup Tables (`LookupTableManager`)**: Dynamic key-value lookups (e.g. hospital department ID -> department name).
-4. **Unit Conversion (`UnitConverter`)**: SI metric conversions for weight (`lbs` <-> `kg`), height (`in` <-> `cm`), temperature (`F` <-> `C`), and glucose (`mg_dl` <-> `mmol_l`).
-5. **Date Formatting (`DateConverter`)**: Multi-format date string parsing and ISO8601 UTC timestamp formatting.
-6. **Computed Fields (`ComputedFieldEvaluator`)**: Math formulas (e.g. `BMI = weight_kg / ((height_cm / 100) ** 2)`), string concatenations, and conditional rules.
-7. **Custom Function Transforms (`CustomTransformRegistry`)**: Extensible python function registry via `@register_transform_function("name")`.
+### 3.7 Validation Engine Package (`app/services/integration/validation`)
+Located in [`app/services/integration/validation/`](file:///d:/ai-centralized-healthcare-platform/backend/app/services/integration/validation/).
+
+Provides a multi-level data validation engine with severity classification and telemetry reporting.
+
+#### Validation Features:
+- **Severity Levels (`ValidationSeverity`)**: `ERROR`, `WARNING`, `INFO`.
+- **Non-Rejection Policy**: Records containing validation errors are **NOT** rejected or dropped automatically unless explicitly configured via `reject_on_error=True`. All issues are reported in audit telemetry logs.
+- **Rule Categories**:
+  1. **Field Validation (`FieldValidator`)**: Required checks, regex matching, min/max length, min/max numeric range, data types, allowed enum lists.
+  2. **Cross-Field Validation (`CrossFieldValidator`)**: Multi-field comparisons (`systolic > diastolic`, `start_time <= end_time`) and conditional field requirements.
+  3. **Business Rules (`BusinessRuleValidator`)**: Domain and physiological range validation (e.g., heart rate range 30–220 bpm).
+  4. **Schema Validation (`SchemaValidator`)**: Expected field checking and strict schema column validation.
+- **Reporting Telemetry**: `RecordValidationReport` and `BatchValidationReport` summary metrics (`total_records`, `valid_records`, `invalid_records`, `rejected_records`, `records_with_warnings`, `total_errors`, `total_warnings`, `duration_ms`).
 
 ---
 
@@ -103,34 +110,29 @@ The framework supports five primary integration categories:
 
 ---
 
-## 5. Implementation Guide: Using Transformation Pipelines
+## 5. Implementation Guide: Using the Validation Engine
 
 ```python
-from app.services.integration.transformation import create_ehr_patient_pipeline, create_vitals_measurement_pipeline
+from app.services.integration.validation import create_patient_validation_engine, create_vitals_validation_engine
 
-# Example 1: Transform legacy EHR patient demographics
-ehr_pipeline = create_ehr_patient_pipeline()
-raw_patient = {
-    "PAT_NO": "P-10023",
-    "FIRST_NM": "Alice",
-    "LAST_NM": "Smith",
-    "GENDER_CD": "F",
-    "DEPT_ID": "D-101",
-    "BIRTH_DT": "1990-04-12",
-}
-clean_patient = ehr_pipeline.transform_record(raw_patient)
-print(clean_patient)
-# Output: {'patient_id': 'P-10023', 'first_name': 'Alice', 'last_name': 'Smith', 'gender': 'female', 'department_name': 'Emergency', 'date_of_birth': '1990-04-12', 'full_name': 'Alice Smith'}
+# Example 1: Validate patient demographics
+patient_validator = create_patient_validation_engine(reject_on_error=False)
+report = patient_validator.validate_record({
+    "patient_id": "PAT-1001",
+    "first_name": "Alice",
+    "last_name": "Smith",
+    "date_of_birth": "1990-04-12",
+    "gender": "female",
+    "email": "alice@hospital.org",
+})
 
-# Example 2: Convert vitals measurements and compute BMI
-vitals_pipeline = create_vitals_measurement_pipeline()
-raw_vitals = {
-    "encounter_id": "ENC-5001",
-    "weight_lbs": 154.32,
-    "height_in": 70.0,
-    "body_temp_f": 98.6,
-}
-clean_vitals = vitals_pipeline.transform_record(raw_vitals)
-print(clean_vitals)
-# Output: {'encounter_id': 'ENC-5001', 'weight_kg': 70.0, 'height_cm': 177.8, 'body_temp_c': 37.0, 'bmi': 22.14}
+print(f"Is Valid: {report.is_valid}, Rejected: {report.is_rejected}, Errors: {report.errors_count}, Warnings: {report.warnings_count}")
+
+# Example 2: Validate vitals batch
+vitals_validator = create_vitals_validation_engine(reject_on_error=False)
+batch_report = vitals_validator.validate_batch([
+    {"encounter_id": "ENC-1", "systolic_bp": 120, "diastolic_bp": 80, "heart_rate": 72},
+    {"encounter_id": "ENC-2", "systolic_bp": 80, "diastolic_bp": 120, "heart_rate": 72},  # BP Error
+])
+print(batch_report.summary)
 ```
