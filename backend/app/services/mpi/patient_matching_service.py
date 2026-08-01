@@ -12,7 +12,7 @@ from __future__ import annotations
 
 import re
 import uuid
-from datetime import date
+from datetime import date, datetime, timezone
 from difflib import SequenceMatcher
 from typing import Any, Optional, Sequence, Union
 
@@ -26,13 +26,20 @@ from app.models.core.patient_identifier import PatientIdentifier
 from app.models.core.patient_merge_history import PatientMergeHistory
 from app.schemas.core.patient_matching import (
     CandidateMatch,
+    ConflictField,
     DemographicQuery,
+    DuplicateDetectionRequest,
+    DuplicateDetectionResponse,
+    DuplicateSuggestion,
     MatchClassification,
     MatchingRuleConfig,
     MatchScoreBreakdown,
     PatientMatchResponse,
     PatientMergeRequest,
+    PatientUnmergeRequest,
+    PatientUnmergeResponse,
 )
+from app.services.audit import log_audit_event
 
 
 def _normalize_string(val: Optional[str]) -> str:
@@ -106,6 +113,37 @@ def _string_similarity(str1: str, str2: str, enable_fuzzy: bool = True) -> float
         return 0.0
 
     return SequenceMatcher(None, s1, s2).ratio()
+
+
+def detect_patient_conflicts(target: Patient, source: Patient) -> list[ConflictField]:
+    """
+    Detect demographic field mismatches between target and source patient profiles.
+    """
+    conflicts: list[ConflictField] = []
+
+    def _check(field_name: str, target_val: Any, source_val: Any) -> None:
+        if target_val and source_val:
+            s_tar = str(target_val).strip().lower()
+            s_src = str(source_val).strip().lower()
+            if s_tar != s_src:
+                conflicts.append(
+                    ConflictField(
+                        field_name=field_name,
+                        target_value=str(target_val),
+                        source_value=str(source_val),
+                    )
+                )
+
+    _check("first_name", target.first_name, source.first_name)
+    _check("last_name", target.last_name, source.last_name)
+    _check("date_of_birth", target.date_of_birth, source.date_of_birth)
+    _check("gender", target.gender, source.gender)
+    _check("national_id", target.national_id, source.national_id)
+    _check("phone", target.phone, source.phone)
+    _check("email", target.email, source.email)
+    _check("blood_group", target.blood_group, source.blood_group)
+
+    return conflicts
 
 
 class PatientMatchingEngine:
@@ -601,8 +639,308 @@ class PatientMatchingService:
         if isinstance(self.db, AsyncSession):
             await self.db.commit()
             await self.db.refresh(merge_history)
+            await log_audit_event(
+                db=self.db,
+                action="mpi.patient.merge",
+                resource_type="patient_merge_history",
+                resource_id=merge_history.id,
+                user_id=merge_req.merged_by_user_id,
+                module="mpi",
+                new_values={
+                    "target_patient_id": str(target_patient.id),
+                    "source_patient_id": str(source_patient.id),
+                    "target_mpi_id": str(target_mpi_id),
+                    "merge_reason": merge_req.merge_reason,
+                },
+            )
         else:
             self.db.commit()
             self.db.refresh(merge_history)
 
         return merge_history
+
+    def detect_duplicates(
+        self,
+        min_confidence: float = 0.50,
+        limit: int = 50,
+    ) -> DuplicateDetectionResponse:
+        """
+        Synchronous scan for potential duplicate patient records across the database using deterministic rules.
+        """
+        stmt = select(Patient).where(Patient.is_deleted == False)  # noqa: E712
+        patients = list(self.db.scalars(stmt).unique().all())
+
+        suggestions: list[DuplicateSuggestion] = []
+        n = len(patients)
+
+        for i in range(n):
+            for j in range(i + 1, n):
+                p1, p2 = patients[i], patients[j]
+
+                if p1.mpi_id and p2.mpi_id and p1.mpi_id == p2.mpi_id:
+                    continue
+
+                q1 = DemographicQuery(
+                    first_name=p1.first_name,
+                    middle_name=p1.middle_name,
+                    last_name=p1.last_name,
+                    date_of_birth=p1.date_of_birth,
+                    phone=p1.phone,
+                    email=p1.email,
+                    national_id=p1.national_id,
+                    hospital_id=p1.hospital_id,
+                )
+
+                match_res = self.engine.evaluate_match(q1, p2)
+                if match_res.confidence_score >= min_confidence:
+                    conflicts = detect_patient_conflicts(p1, p2)
+                    suggestion = DuplicateSuggestion(
+                        target_patient_id=p1.id,
+                        source_patient_id=p2.id,
+                        target_name=f"{p1.first_name} {p1.last_name}",
+                        source_name=f"{p2.first_name} {p2.last_name}",
+                        target_dob=p1.date_of_birth,
+                        source_dob=p2.date_of_birth,
+                        target_national_id=p1.national_id,
+                        source_national_id=p2.national_id,
+                        confidence_score=match_res.confidence_score,
+                        classification=match_res.classification,
+                        score_breakdown=match_res.score_breakdown,
+                        conflicts=conflicts,
+                        recommendation=match_res.recommendation,
+                    )
+                    suggestions.append(suggestion)
+
+        suggestions.sort(key=lambda s: s.confidence_score, reverse=True)
+        top_suggestions = suggestions[:limit]
+
+        return DuplicateDetectionResponse(
+            total_duplicates_detected=len(suggestions),
+            suggestions=top_suggestions,
+        )
+
+    async def detect_duplicates_async(
+        self,
+        min_confidence: float = 0.50,
+        limit: int = 50,
+    ) -> DuplicateDetectionResponse:
+        """
+        Asynchronous scan for potential duplicate patient records across the database using deterministic rules.
+        """
+        stmt = select(Patient).where(Patient.is_deleted == False)  # noqa: E712
+        if isinstance(self.db, AsyncSession):
+            res = await self.db.scalars(stmt)
+        else:
+            res = self.db.scalars(stmt)
+        patients = list(res.unique().all())
+
+        suggestions: list[DuplicateSuggestion] = []
+        n = len(patients)
+
+        for i in range(n):
+            for j in range(i + 1, n):
+                p1, p2 = patients[i], patients[j]
+
+                if p1.mpi_id and p2.mpi_id and p1.mpi_id == p2.mpi_id:
+                    continue
+
+                q1 = DemographicQuery(
+                    first_name=p1.first_name,
+                    middle_name=p1.middle_name,
+                    last_name=p1.last_name,
+                    date_of_birth=p1.date_of_birth,
+                    phone=p1.phone,
+                    email=p1.email,
+                    national_id=p1.national_id,
+                    hospital_id=p1.hospital_id,
+                )
+
+                match_res = self.engine.evaluate_match(q1, p2)
+                if match_res.confidence_score >= min_confidence:
+                    conflicts = detect_patient_conflicts(p1, p2)
+                    suggestion = DuplicateSuggestion(
+                        target_patient_id=p1.id,
+                        source_patient_id=p2.id,
+                        target_name=f"{p1.first_name} {p1.last_name}",
+                        source_name=f"{p2.first_name} {p2.last_name}",
+                        target_dob=p1.date_of_birth,
+                        source_dob=p2.date_of_birth,
+                        target_national_id=p1.national_id,
+                        source_national_id=p2.national_id,
+                        confidence_score=match_res.confidence_score,
+                        classification=match_res.classification,
+                        score_breakdown=match_res.score_breakdown,
+                        conflicts=conflicts,
+                        recommendation=match_res.recommendation,
+                    )
+                    suggestions.append(suggestion)
+
+        suggestions.sort(key=lambda s: s.confidence_score, reverse=True)
+        top_suggestions = suggestions[:limit]
+
+        return DuplicateDetectionResponse(
+            total_duplicates_detected=len(suggestions),
+            suggestions=top_suggestions,
+        )
+
+    def undo_patient_merge(
+        self,
+        unmerge_req: PatientUnmergeRequest,
+    ) -> PatientUnmergeResponse:
+        """
+        Undo a previously executed patient record merge (Sync).
+        Restores the source patient's canonical MPI status without deleting records.
+        """
+        merge_history = self.db.get(PatientMergeHistory, unmerge_req.merge_history_id)
+        if not merge_history:
+            raise ValueError(f"Merge history record {unmerge_req.merge_history_id} not found.")
+
+        if merge_history.status != "merged":
+            raise ValueError(f"Merge history record {unmerge_req.merge_history_id} is already in '{merge_history.status}' state.")
+
+        source_patient = self.db.get(Patient, merge_history.source_patient_id)
+        if not source_patient:
+            raise ValueError(f"Source patient {merge_history.source_patient_id} not found.")
+
+        if merge_history.source_mpi_id:
+            source_mpi = self.db.get(MasterPatientIndex, merge_history.source_mpi_id)
+            if source_mpi:
+                source_mpi.status = "active"
+                source_mpi.merged_into_mpi_id = None
+                source_patient.mpi_id = source_mpi.id
+            else:
+                new_eupid = f"EUP-{uuid.uuid4().hex[:8].upper()}"
+                new_mpi = MasterPatientIndex(
+                    eupid=new_eupid,
+                    status="active",
+                    primary_patient_id=source_patient.id,
+                    confidence_score=1.0,
+                )
+                self.db.add(new_mpi)
+                self.db.flush()
+                source_patient.mpi_id = new_mpi.id
+        else:
+            new_eupid = f"EUP-{uuid.uuid4().hex[:8].upper()}"
+            new_mpi = MasterPatientIndex(
+                eupid=new_eupid,
+                status="active",
+                primary_patient_id=source_patient.id,
+                confidence_score=1.0,
+            )
+            self.db.add(new_mpi)
+            self.db.flush()
+            source_patient.mpi_id = new_mpi.id
+
+        merge_history.status = "unmerged"
+        self.db.commit()
+        self.db.refresh(merge_history)
+
+        return PatientUnmergeResponse(
+            merge_history_id=merge_history.id,
+            target_patient_id=merge_history.target_patient_id,
+            source_patient_id=merge_history.source_patient_id,
+            status="unmerged",
+            unmerged_by_user_id=unmerge_req.unmerged_by_user_id,
+            unmerge_reason=unmerge_req.unmerge_reason,
+            unmerged_at=datetime.now(timezone.utc),
+        )
+
+    async def undo_patient_merge_async(
+        self,
+        unmerge_req: PatientUnmergeRequest,
+    ) -> PatientUnmergeResponse:
+        """
+        Undo a previously executed patient record merge (Async).
+        Restores the source patient's canonical MPI status without deleting records.
+        """
+        if isinstance(self.db, AsyncSession):
+            merge_history = await self.db.get(PatientMergeHistory, unmerge_req.merge_history_id)
+        else:
+            merge_history = self.db.get(PatientMergeHistory, unmerge_req.merge_history_id)
+
+        if not merge_history:
+            raise ValueError(f"Merge history record {unmerge_req.merge_history_id} not found.")
+
+        if merge_history.status != "merged":
+            raise ValueError(f"Merge history record {unmerge_req.merge_history_id} is already in '{merge_history.status}' state.")
+
+        if isinstance(self.db, AsyncSession):
+            source_patient = await self.db.get(Patient, merge_history.source_patient_id)
+        else:
+            source_patient = self.db.get(Patient, merge_history.source_patient_id)
+
+        if not source_patient:
+            raise ValueError(f"Source patient {merge_history.source_patient_id} not found.")
+
+        if merge_history.source_mpi_id:
+            if isinstance(self.db, AsyncSession):
+                source_mpi = await self.db.get(MasterPatientIndex, merge_history.source_mpi_id)
+            else:
+                source_mpi = self.db.get(MasterPatientIndex, merge_history.source_mpi_id)
+
+            if source_mpi:
+                source_mpi.status = "active"
+                source_mpi.merged_into_mpi_id = None
+                source_patient.mpi_id = source_mpi.id
+            else:
+                new_eupid = f"EUP-{uuid.uuid4().hex[:8].upper()}"
+                new_mpi = MasterPatientIndex(
+                    eupid=new_eupid,
+                    status="active",
+                    primary_patient_id=source_patient.id,
+                    confidence_score=1.0,
+                )
+                self.db.add(new_mpi)
+                if isinstance(self.db, AsyncSession):
+                    await self.db.flush()
+                else:
+                    self.db.flush()
+                source_patient.mpi_id = new_mpi.id
+        else:
+            new_eupid = f"EUP-{uuid.uuid4().hex[:8].upper()}"
+            new_mpi = MasterPatientIndex(
+                eupid=new_eupid,
+                status="active",
+                primary_patient_id=source_patient.id,
+                confidence_score=1.0,
+            )
+            self.db.add(new_mpi)
+            if isinstance(self.db, AsyncSession):
+                await self.db.flush()
+            else:
+                self.db.flush()
+            source_patient.mpi_id = new_mpi.id
+
+        merge_history.status = "unmerged"
+
+        if isinstance(self.db, AsyncSession):
+            await self.db.commit()
+            await self.db.refresh(merge_history)
+            await log_audit_event(
+                db=self.db,
+                action="mpi.patient.unmerge",
+                resource_type="patient_merge_history",
+                resource_id=merge_history.id,
+                user_id=unmerge_req.unmerged_by_user_id,
+                module="mpi",
+                new_values={
+                    "target_patient_id": str(merge_history.target_patient_id),
+                    "source_patient_id": str(merge_history.source_patient_id),
+                    "status": "unmerged",
+                    "unmerge_reason": unmerge_req.unmerge_reason,
+                },
+            )
+        else:
+            self.db.commit()
+            self.db.refresh(merge_history)
+
+        return PatientUnmergeResponse(
+            merge_history_id=merge_history.id,
+            target_patient_id=merge_history.target_patient_id,
+            source_patient_id=merge_history.source_patient_id,
+            status="unmerged",
+            unmerged_by_user_id=unmerge_req.unmerged_by_user_id,
+            unmerge_reason=unmerge_req.unmerge_reason,
+            unmerged_at=datetime.now(timezone.utc),
+        )
+

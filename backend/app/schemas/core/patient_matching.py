@@ -132,3 +132,68 @@ class PatientMergeResponse(BaseModel):
     merge_reason: str
     confidence_score: Optional[float] = None
     created_at: datetime
+
+
+class ConflictField(BaseModel):
+    """Details a specific demographic attribute conflict between two patient records."""
+
+    field_name: str
+    target_value: Optional[str] = None
+    source_value: Optional[str] = None
+
+
+class DuplicateSuggestion(BaseModel):
+    """A suggested duplicate patient pair with confidence score, classification, and conflicts."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    target_patient_id: uuid.UUID
+    source_patient_id: uuid.UUID
+    target_name: str
+    source_name: str
+    target_dob: date
+    source_dob: date
+    target_national_id: Optional[str] = None
+    source_national_id: Optional[str] = None
+    confidence_score: float = Field(..., ge=0.0, le=1.0)
+    classification: MatchClassification
+    score_breakdown: MatchScoreBreakdown
+    conflicts: list[ConflictField] = Field(default_factory=list)
+    recommendation: str
+
+
+class DuplicateDetectionRequest(BaseModel):
+    """Request payload for duplicate detection scan."""
+
+    min_confidence: float = Field(0.50, ge=0.0, le=1.0, description="Minimum confidence threshold for suggestion")
+    limit: int = Field(50, ge=1, le=200, description="Maximum duplicate pairs to return")
+
+
+class DuplicateDetectionResponse(BaseModel):
+    """Response payload containing detected duplicate patient pair suggestions."""
+
+    total_duplicates_detected: int
+    suggestions: list[DuplicateSuggestion]
+
+
+class PatientUnmergeRequest(BaseModel):
+    """Request payload for undoing a previous patient merge."""
+
+    merge_history_id: uuid.UUID = Field(..., description="ID of the PatientMergeHistory record to undo")
+    unmerge_reason: str = Field(..., min_length=3, description="Justification for reversing the merge")
+    unmerged_by_user_id: Optional[uuid.UUID] = Field(None, description="User ID requesting the unmerge")
+
+
+class PatientUnmergeResponse(BaseModel):
+    """Response payload after undoing a patient merge."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    merge_history_id: uuid.UUID
+    target_patient_id: uuid.UUID
+    source_patient_id: uuid.UUID
+    status: str = Field("unmerged", description="Updated merge history status")
+    unmerged_by_user_id: Optional[uuid.UUID] = None
+    unmerge_reason: str
+    unmerged_at: datetime
+

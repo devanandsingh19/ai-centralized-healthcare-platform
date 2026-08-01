@@ -7,6 +7,8 @@ from datetime import date, datetime, timezone
 
 import pytest
 from sqlalchemy import create_engine, text
+from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.ext.compiler import compiles
 from sqlalchemy.orm import sessionmaker
 
 import app.models  # noqa: F401
@@ -29,9 +31,15 @@ from app.services.mpi.patient_matching_service import (
 )
 
 
+@compiles(JSONB, "sqlite")
+def _compile_jsonb_sqlite(type_, compiler, **kw):
+    """Render PostgreSQL JSONB columns as JSON text in SQLite test engines."""
+    return "JSON"
+
+
 @pytest.fixture
 def db():
-    """Create an in-memory SQLite database session with core, integration, and security schemas."""
+    """Create an in-memory SQLite database session for Patient and MPI models."""
     engine = create_engine("sqlite:///:memory:")
     with engine.connect() as conn:
         conn.execute(text("ATTACH DATABASE ':memory:' AS core"))
@@ -39,7 +47,14 @@ def db():
         conn.execute(text("ATTACH DATABASE ':memory:' AS security"))
         conn.commit()
 
-    Base.metadata.create_all(engine)
+    tables = [
+        MasterPatientIndex.__table__,
+        Patient.__table__,
+        PatientIdentifier.__table__,
+        PatientMergeHistory.__table__,
+    ]
+    Base.metadata.create_all(engine, tables=tables)
+
     SessionLocal = sessionmaker(bind=engine)
     session = SessionLocal()
     try:
