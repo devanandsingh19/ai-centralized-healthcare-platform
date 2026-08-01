@@ -131,7 +131,7 @@ async def list_hospitals(
         query = query.where(Organization.name.ilike(pattern) | Organization.code.ilike(pattern))
 
     if status_filter:
-        query = query.where(Organization.status == status_filter)
+        query = query.where(Organization.onboarding_status == status_filter)
 
     # Count total
     count_stmt = select(func.count()).select_from(query.subquery())

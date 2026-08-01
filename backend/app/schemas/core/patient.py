@@ -1,0 +1,96 @@
+"""Pydantic DTO schemas for Patient management."""
+
+from __future__ import annotations
+
+import uuid
+from datetime import date, datetime
+from typing import Optional
+
+from pydantic import BaseModel, ConfigDict, EmailStr, Field
+
+from app.schemas.core.master_patient_index import MasterPatientIndexRead
+from app.schemas.core.patient_alias import PatientAliasRead
+from app.schemas.core.patient_identifier import PatientIdentifierRead
+
+
+class PatientBase(BaseModel):
+    """Base attributes for Patient DTO."""
+
+    hospital_id: uuid.UUID = Field(..., description="Hospital Organization ID")
+    first_name: str = Field(..., max_length=100, description="Patient first name")
+    middle_name: Optional[str] = Field(None, max_length=100)
+    last_name: str = Field(..., max_length=100, description="Patient last name")
+    date_of_birth: date = Field(..., description="Date of birth")
+    gender: str = Field("unknown", max_length=20, description="Gender: male, female, other, unknown")
+    blood_group: Optional[str] = Field(None, max_length=10)
+    marital_status: Optional[str] = Field(None, max_length=20)
+    email: Optional[EmailStr] = None
+    phone: Optional[str] = Field(None, max_length=20)
+    national_id: Optional[str] = Field(None, max_length=50)
+    address_line_1: Optional[str] = None
+    address_line_2: Optional[str] = None
+    city: Optional[str] = Field(None, max_length=100)
+    state: Optional[str] = Field(None, max_length=100)
+    country: Optional[str] = Field("USA", max_length=100)
+    postal_code: Optional[str] = Field(None, max_length=20)
+    emergency_contact_name: Optional[str] = Field(None, max_length=200)
+    emergency_contact_phone: Optional[str] = Field(None, max_length=20)
+    emergency_contact_relationship: Optional[str] = Field(None, max_length=50)
+
+
+class PatientCreate(PatientBase):
+    """Schema for creating a new Patient record."""
+
+    mpi_id: Optional[uuid.UUID] = Field(None, description="Optional associated Master Patient Index ID")
+
+
+class PatientUpdate(BaseModel):
+    """Schema for updating an existing Patient record."""
+
+    first_name: Optional[str] = Field(None, max_length=100)
+    middle_name: Optional[str] = Field(None, max_length=100)
+    last_name: Optional[str] = Field(None, max_length=100)
+    date_of_birth: Optional[date] = None
+    gender: Optional[str] = Field(None, max_length=20)
+    blood_group: Optional[str] = Field(None, max_length=10)
+    marital_status: Optional[str] = Field(None, max_length=20)
+    email: Optional[EmailStr] = None
+    phone: Optional[str] = Field(None, max_length=20)
+    national_id: Optional[str] = Field(None, max_length=50)
+    address_line_1: Optional[str] = None
+    address_line_2: Optional[str] = None
+    city: Optional[str] = Field(None, max_length=100)
+    state: Optional[str] = Field(None, max_length=100)
+    country: Optional[str] = Field(None, max_length=100)
+    postal_code: Optional[str] = Field(None, max_length=20)
+    emergency_contact_name: Optional[str] = Field(None, max_length=200)
+    emergency_contact_phone: Optional[str] = Field(None, max_length=20)
+    emergency_contact_relationship: Optional[str] = Field(None, max_length=50)
+
+
+class PatientRead(PatientBase):
+    """Schema for reading Patient details."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    mpi_id: Optional[uuid.UUID] = None
+    created_at: datetime
+    updated_at: datetime
+    created_by: Optional[uuid.UUID] = None
+    updated_by: Optional[uuid.UUID] = None
+    is_deleted: bool = False
+
+    mpi: Optional[MasterPatientIndexRead] = None
+    identifiers: list[PatientIdentifierRead] = Field(default_factory=list)
+    aliases: list[PatientAliasRead] = Field(default_factory=list)
+
+
+class PatientPaginatedResponse(BaseModel):
+    """Paginated list response for Patient search/listing."""
+
+    items: list[PatientRead]
+    total: int = Field(..., ge=0, description="Total patient count")
+    page: int = Field(..., ge=1, description="Current page number")
+    limit: int = Field(..., ge=1, description="Page size limit")
+    total_pages: int = Field(..., ge=0, description="Total available pages")
