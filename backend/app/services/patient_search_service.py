@@ -235,7 +235,7 @@ class EnterprisePatientSearchService:
         Execute Enterprise Patient Search synchronously.
         """
         base_stmt = _build_search_query(request)
-        count_stmt = select(func.count(func.distinct(base_stmt.c.id)))
+        count_stmt = select(func.count(func.distinct(base_stmt.subquery().c.id)))
         count_res = self.db.execute(count_stmt)
         total_results = count_res.scalar() or 0
 

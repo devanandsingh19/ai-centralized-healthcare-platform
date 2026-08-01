@@ -83,7 +83,19 @@ def db():
 def test_search_by_eupid_and_mrn(db):
     """Verify searching by Enterprise Patient ID (EUPID) and Hospital MRN."""
     hospital_id = uuid.uuid4()
-    org = Organization(id=hospital_id, name="City Central Hospital", org_type="hospital")
+    org = Organization(
+        id=hospital_id,
+        name="City Central Hospital",
+        code="CCH-01",
+        email="info@cch.org",
+        phone="555-123-4567",
+        type="hospital",
+        address_line_1="123 Health Ave",
+        city="Metropolis",
+        state="NY",
+        country="USA",
+        postal_code="10001",
+    )
     db.add(org)
 
     mpi1 = MasterPatientIndex(eupid="EUP-998877", status="active")

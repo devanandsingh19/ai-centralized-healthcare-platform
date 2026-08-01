@@ -42,6 +42,8 @@ def test_alembic_revisions_exist():
     assert "0006_integration_foundation" in revisions
     assert "0007_master_patient_index" in revisions
     assert "0008_patient_management" in revisions
+    assert "0009_patient_support_information" in revisions
+    assert "0010_enterprise_patient_search_indexes" in revisions
 
     head_rev = script_dir.get_current_head()
-    assert head_rev == "0008_patient_management"
+    assert head_rev == "0010_enterprise_patient_search_indexes"
