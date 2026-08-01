@@ -18,6 +18,7 @@ from app.services.integration.connectors import (
     ConnectorRegistry,
     ConnectorStatus,
     HealthStatus,
+    RestApiConnector,
     register_connector,
 )
 
@@ -75,13 +76,14 @@ class MockFailingConnector(BaseConnector):
         )
 
 
-@pytest.fixture(autouse=True)
+@pytest.fixture
 def clean_registry():
     """Reset global registry state before and after each test."""
     registry = ConnectorRegistry.get_instance()
     registry.clear()
     yield
     registry.clear()
+    registry.register_class("rest_api", RestApiConnector)
 
 
 def test_connector_enums():
