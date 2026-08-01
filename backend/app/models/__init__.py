@@ -4,13 +4,17 @@ Database models package.
 Contains SQLAlchemy ORM models organized by schema:
 - security/ — User, Role, Permission, UserRole, RolePermission, RefreshToken, UserProfile, AuditLog
 - integration/ — Organization (Hospital), Department, ConnectorType, OrganizationSettings, Connector, SyncJob
-- core/ — Patient, MasterPatientIndex, PatientIdentifier, PatientAlias, PatientMergeHistory
+- core/ — Patient, MasterPatientIndex, PatientIdentifier, PatientAlias, PatientMergeHistory, PatientAddress, PatientContactInfo, PatientGuardian, PatientDemographicMetadata
 """
 
 from app.models.core import (
     MasterPatientIndex,
     Patient,
+    PatientAddress,
     PatientAlias,
+    PatientContactInfo,
+    PatientDemographicMetadata,
+    PatientGuardian,
     PatientIdentifier,
     PatientMergeHistory,
 )
@@ -46,7 +50,11 @@ __all__ = [
     "OrganizationSettings",
     "PasswordHistory",
     "Patient",
+    "PatientAddress",
     "PatientAlias",
+    "PatientContactInfo",
+    "PatientDemographicMetadata",
+    "PatientGuardian",
     "PatientIdentifier",
     "PatientMergeHistory",
     "Permission",

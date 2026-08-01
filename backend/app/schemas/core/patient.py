@@ -9,7 +9,11 @@ from typing import Optional
 from pydantic import BaseModel, ConfigDict, EmailStr, Field
 
 from app.schemas.core.master_patient_index import MasterPatientIndexRead
+from app.schemas.core.patient_address import PatientAddressRead
 from app.schemas.core.patient_alias import PatientAliasRead
+from app.schemas.core.patient_contact_info import PatientContactInfoRead
+from app.schemas.core.patient_demographic_metadata import PatientDemographicMetadataRead
+from app.schemas.core.patient_guardian import PatientGuardianRead
 from app.schemas.core.patient_identifier import PatientIdentifierRead
 
 
@@ -22,8 +26,12 @@ class PatientBase(BaseModel):
     last_name: str = Field(..., max_length=100, description="Patient last name")
     date_of_birth: date = Field(..., description="Date of birth")
     gender: str = Field("unknown", max_length=20, description="Gender: male, female, other, unknown")
-    blood_group: Optional[str] = Field(None, max_length=10)
+    blood_group: Optional[str] = Field(None, max_length=10, description="Blood group: A+, A-, B+, B-, AB+, AB-, O+, O-, unknown")
     marital_status: Optional[str] = Field(None, max_length=20)
+    nationality: Optional[str] = Field("American", max_length=100)
+    preferred_language: Optional[str] = Field("English", max_length=50)
+    religion: Optional[str] = Field(None, max_length=100)
+    ethnicity: Optional[str] = Field(None, max_length=100)
     email: Optional[EmailStr] = None
     phone: Optional[str] = Field(None, max_length=20)
     national_id: Optional[str] = Field(None, max_length=50)
@@ -54,6 +62,10 @@ class PatientUpdate(BaseModel):
     gender: Optional[str] = Field(None, max_length=20)
     blood_group: Optional[str] = Field(None, max_length=10)
     marital_status: Optional[str] = Field(None, max_length=20)
+    nationality: Optional[str] = Field(None, max_length=100)
+    preferred_language: Optional[str] = Field(None, max_length=50)
+    religion: Optional[str] = Field(None, max_length=100)
+    ethnicity: Optional[str] = Field(None, max_length=100)
     email: Optional[EmailStr] = None
     phone: Optional[str] = Field(None, max_length=20)
     national_id: Optional[str] = Field(None, max_length=50)
@@ -84,6 +96,10 @@ class PatientRead(PatientBase):
     mpi: Optional[MasterPatientIndexRead] = None
     identifiers: list[PatientIdentifierRead] = Field(default_factory=list)
     aliases: list[PatientAliasRead] = Field(default_factory=list)
+    addresses: list[PatientAddressRead] = Field(default_factory=list)
+    contacts: list[PatientContactInfoRead] = Field(default_factory=list)
+    guardians: list[PatientGuardianRead] = Field(default_factory=list)
+    demographic_metadata: Optional[PatientDemographicMetadataRead] = None
 
 
 class PatientPaginatedResponse(BaseModel):

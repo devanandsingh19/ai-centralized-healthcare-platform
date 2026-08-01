@@ -18,7 +18,11 @@ from app.database.base import BaseModel
 
 if TYPE_CHECKING:
     from app.models.core.master_patient_index import MasterPatientIndex
+    from app.models.core.patient_address import PatientAddress
     from app.models.core.patient_alias import PatientAlias
+    from app.models.core.patient_contact_info import PatientContactInfo
+    from app.models.core.patient_demographic_metadata import PatientDemographicMetadata
+    from app.models.core.patient_guardian import PatientGuardian
     from app.models.core.patient_identifier import PatientIdentifier
     from app.models.integration.organization import Organization
 
@@ -64,13 +68,35 @@ class Patient(BaseModel):
         String(20),
         nullable=False,
         default="unknown",
+        comment="Gender: male, female, other, unknown",
     )
     blood_group: Mapped[Optional[str]] = mapped_column(
         String(10),
         nullable=True,
+        comment="Blood group: A+, A-, B+, B-, AB+, AB-, O+, O-, unknown",
     )
     marital_status: Mapped[Optional[str]] = mapped_column(
         String(20),
+        nullable=True,
+    )
+    nationality: Mapped[Optional[str]] = mapped_column(
+        String(100),
+        nullable=True,
+        default="American",
+        index=True,
+    )
+    preferred_language: Mapped[Optional[str]] = mapped_column(
+        String(50),
+        nullable=True,
+        default="English",
+        index=True,
+    )
+    religion: Mapped[Optional[str]] = mapped_column(
+        String(100),
+        nullable=True,
+    )
+    ethnicity: Mapped[Optional[str]] = mapped_column(
+        String(100),
         nullable=True,
     )
     email: Mapped[Optional[str]] = mapped_column(
@@ -147,5 +173,30 @@ class Patient(BaseModel):
     aliases: Mapped[list[PatientAlias]] = relationship(
         "PatientAlias",
         back_populates="patient",
+        cascade="all, delete-orphan",
+    )
+
+    addresses: Mapped[list[PatientAddress]] = relationship(
+        "PatientAddress",
+        back_populates="patient",
+        cascade="all, delete-orphan",
+    )
+
+    contacts: Mapped[list[PatientContactInfo]] = relationship(
+        "PatientContactInfo",
+        back_populates="patient",
+        cascade="all, delete-orphan",
+    )
+
+    guardians: Mapped[list[PatientGuardian]] = relationship(
+        "PatientGuardian",
+        back_populates="patient",
+        cascade="all, delete-orphan",
+    )
+
+    demographic_metadata: Mapped[Optional[PatientDemographicMetadata]] = relationship(
+        "PatientDemographicMetadata",
+        back_populates="patient",
+        uselist=False,
         cascade="all, delete-orphan",
     )

@@ -163,7 +163,7 @@ def upgrade() -> None:
         sa.Column('merged_by_user_id', postgresql.UUID(as_uuid=True), nullable=True),
         sa.Column('merge_reason', sa.Text(), nullable=False),
         sa.Column('confidence_score', sa.Float(), nullable=True),
-        sa.Column('snapshot_data', postgresql.JSONB(astext_metadata=True), nullable=True),
+        sa.Column('snapshot_data', postgresql.JSONB(astext_type=sa.Text()), nullable=True),
         sa.Column('status', sa.String(length=20), nullable=False, server_default='merged', comment='Status: merged, unmerged'),
         sa.Column('created_at', sa.DateTime(timezone=True), nullable=False, server_default=sa.text('NOW()')),
         sa.Column('updated_at', sa.DateTime(timezone=True), nullable=False, server_default=sa.text('NOW()')),
