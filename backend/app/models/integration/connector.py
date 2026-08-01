@@ -30,7 +30,7 @@ class Connector(BaseModel):
 
     hospital_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True),
-        ForeignKey("integration.organizations.id", ondelete="CASCADE"),
+        ForeignKey("integration.hospitals.id", ondelete="CASCADE"),
         nullable=False,
     )
     name: Mapped[str] = mapped_column(

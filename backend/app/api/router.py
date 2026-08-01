@@ -12,6 +12,7 @@ from app.api.v1.endpoints.connectors import router as connectors_router
 from app.api.v1.endpoints.departments import router as departments_router
 from app.api.v1.endpoints.health import router as health_router
 from app.api.v1.endpoints.hospitals import router as hospitals_router
+from app.api.v1.endpoints.mpi import router as mpi_router
 from app.api.v1.endpoints.organizations import router as organizations_router
 from app.api.v1.endpoints.profile import router as profile_router
 from app.api.v1.endpoints.sync import router as sync_router
@@ -40,6 +41,9 @@ api_router.include_router(departments_router, prefix="/api/v1")
 
 # ── v1 Hospital Management endpoints (/api/v1/hospitals) ─────────
 api_router.include_router(hospitals_router, prefix="/api/v1")
+
+# ── v1 Master Patient Index / Matching endpoints (/api/v1/mpi) ───
+api_router.include_router(mpi_router, prefix="/api/v1")
 
 # ── v1 Connector Management endpoints (/api/v1/connectors) ───────
 api_router.include_router(connectors_router, prefix="/api/v1")

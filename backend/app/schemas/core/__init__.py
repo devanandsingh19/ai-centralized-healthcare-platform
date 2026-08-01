@@ -50,10 +50,27 @@ from app.schemas.core.patient_merge_history import (
     PatientMergeHistoryRead,
 )
 
+from app.schemas.core.patient_matching import (
+    CandidateMatch,
+    DemographicQuery,
+    MatchClassification,
+    MatchingRuleConfig,
+    MatchScoreBreakdown,
+    PatientMatchRequest,
+    PatientMatchResponse,
+    PatientMergeRequest,
+    PatientMergeResponse,
+)
+
 __all__ = [
+    "CandidateMatch",
+    "DemographicQuery",
     "MasterPatientIndexBase",
     "MasterPatientIndexCreate",
     "MasterPatientIndexRead",
+    "MatchClassification",
+    "MatchingRuleConfig",
+    "MatchScoreBreakdown",
     "PatientAddressBase",
     "PatientAddressCreate",
     "PatientAddressRead",
@@ -74,9 +91,13 @@ __all__ = [
     "PatientIdentifierBase",
     "PatientIdentifierCreate",
     "PatientIdentifierRead",
+    "PatientMatchRequest",
+    "PatientMatchResponse",
     "PatientMergeHistoryBase",
     "PatientMergeHistoryCreate",
     "PatientMergeHistoryRead",
+    "PatientMergeRequest",
+    "PatientMergeResponse",
     "PatientPaginatedResponse",
     "PatientRead",
     "PatientUpdate",
