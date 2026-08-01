@@ -161,7 +161,7 @@ async def list_patients(
     stmt = select(Patient).options(*_get_patient_options())
 
     if not include_deleted:
-        stmt = stmt.where(Patient.is_deleted == False)  # noqa: E712
+        stmt = stmt.where(Patient.is_deleted.is_(False))
 
     if hospital_id:
         stmt = stmt.where(Patient.hospital_id == hospital_id)
@@ -465,7 +465,7 @@ async def list_patient_identifiers(
     """Fetch patient identifiers."""
     stmt = select(PatientIdentifier).where(
         PatientIdentifier.patient_id == patient_id,
-        PatientIdentifier.is_deleted == False,  # noqa: E712
+        PatientIdentifier.is_deleted.is_(False),
     )
     res = await db.scalars(stmt)
     identifiers = res.all()
@@ -547,7 +547,7 @@ async def list_emergency_contacts(
     """Fetch emergency contacts."""
     stmt = select(PatientEmergencyContact).where(
         PatientEmergencyContact.patient_id == patient_id,
-        PatientEmergencyContact.is_deleted == False,  # noqa: E712
+        PatientEmergencyContact.is_deleted.is_(False),
     )
     res = await db.scalars(stmt)
     contacts = res.all()
@@ -664,7 +664,7 @@ async def list_patient_insurance(
     """Fetch patient insurance policies."""
     stmt = select(PatientInsurance).where(
         PatientInsurance.patient_id == patient_id,
-        PatientInsurance.is_deleted == False,  # noqa: E712
+        PatientInsurance.is_deleted.is_(False),
     )
     res = await db.scalars(stmt)
     policies = res.all()

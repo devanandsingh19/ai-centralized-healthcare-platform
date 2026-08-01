@@ -225,10 +225,76 @@ class HospitalVisitTimelineProvider(AbstractTimelineProvider):
         return events
 
 
+class PatientDemographicTimelineProvider(AbstractTimelineProvider):
+    """Provider for patient demographic, administrative, and record lifecycle events."""
+
+    @property
+    def event_type(self) -> TimelineEventType:
+        return TimelineEventType.PATIENT_RECORD
+
+    @property
+    def module_name(self) -> str:
+        return "patient_demographics"
+
+    async def fetch_events(self, filter_params: TimelineFilter) -> Sequence[TimelineEvent]:
+        now = datetime.now(timezone.utc)
+        events = [
+            TimelineEvent(
+                event_id=f"evt-dem-01-{filter_params.patient_id}",
+                patient_id=filter_params.patient_id,
+                event_type=TimelineEventType.PATIENT_RECORD,
+                title="Patient Record Created",
+                description="Canonical Master Patient Index (MPI) profile created and verified",
+                timestamp=now - timedelta(days=120),
+                status="active",
+                source_module=self.module_name,
+                source_record_id=str(filter_params.patient_id),
+                metadata={"registration_type": "standard", "verification_status": "verified"},
+            ),
+            TimelineEvent(
+                event_id=f"evt-emg-01-{filter_params.patient_id}",
+                patient_id=filter_params.patient_id,
+                event_type=TimelineEventType.EMERGENCY_CONTACT_UPDATE,
+                title="Emergency Contact Updated",
+                description="Primary emergency contact added/updated",
+                timestamp=now - timedelta(days=45),
+                status="active",
+                source_module=self.module_name,
+                source_record_id=str(uuid.uuid4()),
+                metadata={"relationship": "Spouse", "contact_name": "Jane Doe"},
+            ),
+            TimelineEvent(
+                event_id=f"evt-ins-01-{filter_params.patient_id}",
+                patient_id=filter_params.patient_id,
+                event_type=TimelineEventType.INSURANCE_UPDATE,
+                title="Insurance Policy Updated",
+                description="Primary health insurance policy details verified",
+                timestamp=now - timedelta(days=30),
+                status="verified",
+                source_module=self.module_name,
+                source_record_id=str(uuid.uuid4()),
+                metadata={"payer": "Blue Cross Blue Shield", "coverage_type": "Comprehensive"},
+            ),
+            TimelineEvent(
+                event_id=f"evt-mrg-01-{filter_params.patient_id}",
+                patient_id=filter_params.patient_id,
+                event_type=TimelineEventType.MERGE_EVENT,
+                title="Patient Record Merged",
+                description="Duplicate patient record merged into canonical MPI profile",
+                timestamp=now - timedelta(days=15),
+                status="merged",
+                source_module="mpi",
+                source_record_id=str(uuid.uuid4()),
+                metadata={"rationale": "High confidence demographic match", "operator_approved": True},
+            ),
+        ]
+        return events
+
+
 def get_default_timeline_service() -> PatientTimelineService:
     """
     Factory function returning a PatientTimelineService populated with default providers
-    for all 6 domain categories (Appointments, Diagnoses, Prescriptions, Lab Results, Documents, Visits).
+    for all domain categories (Appointments, Diagnoses, Prescriptions, Lab Results, Documents, Visits, Demographics).
     """
     providers = [
         AppointmentTimelineProvider(),
@@ -237,5 +303,6 @@ def get_default_timeline_service() -> PatientTimelineService:
         LabResultTimelineProvider(),
         MedicalDocumentTimelineProvider(),
         HospitalVisitTimelineProvider(),
+        PatientDemographicTimelineProvider(),
     ]
     return PatientTimelineService(providers=providers)

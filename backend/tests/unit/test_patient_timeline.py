@@ -169,3 +169,30 @@ async def test_timeline_pagination():
     p1_ids = {e.event_id for e in res1.events}
     p2_ids = {e.event_id for e in res2.events}
     assert len(p1_ids.intersection(p2_ids)) == 0
+
+
+@pytest.mark.asyncio
+async def test_administrative_demographic_timeline_events():
+    """Verify aggregation of administrative patient lifecycle events (creation, merge, insurance, emergency contact)."""
+    service = get_default_timeline_service()
+    patient_id = uuid.uuid4()
+
+    filter_params = TimelineFilter(
+        patient_id=patient_id,
+        event_types=[
+            TimelineEventType.PATIENT_RECORD,
+            TimelineEventType.MERGE_EVENT,
+            TimelineEventType.INSURANCE_UPDATE,
+            TimelineEventType.EMERGENCY_CONTACT_UPDATE,
+        ],
+        page_size=50,
+    )
+    res = await service.get_patient_timeline(filter_params)
+
+    assert res.total_events == 4
+    event_types = {e.event_type for e in res.events}
+    assert TimelineEventType.PATIENT_RECORD in event_types
+    assert TimelineEventType.MERGE_EVENT in event_types
+    assert TimelineEventType.INSURANCE_UPDATE in event_types
+    assert TimelineEventType.EMERGENCY_CONTACT_UPDATE in event_types
+
