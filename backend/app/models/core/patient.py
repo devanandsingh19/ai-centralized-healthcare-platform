@@ -22,8 +22,10 @@ if TYPE_CHECKING:
     from app.models.core.patient_alias import PatientAlias
     from app.models.core.patient_contact_info import PatientContactInfo
     from app.models.core.patient_demographic_metadata import PatientDemographicMetadata
+    from app.models.core.patient_emergency_contact import PatientEmergencyContact
     from app.models.core.patient_guardian import PatientGuardian
     from app.models.core.patient_identifier import PatientIdentifier
+    from app.models.core.patient_insurance import PatientInsurance
     from app.models.integration.organization import Organization
 
 
@@ -198,5 +200,17 @@ class Patient(BaseModel):
         "PatientDemographicMetadata",
         back_populates="patient",
         uselist=False,
+        cascade="all, delete-orphan",
+    )
+
+    emergency_contacts: Mapped[list[PatientEmergencyContact]] = relationship(
+        "PatientEmergencyContact",
+        back_populates="patient",
+        cascade="all, delete-orphan",
+    )
+
+    insurance_policies: Mapped[list[PatientInsurance]] = relationship(
+        "PatientInsurance",
+        back_populates="patient",
         cascade="all, delete-orphan",
     )
