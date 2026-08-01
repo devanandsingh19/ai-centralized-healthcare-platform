@@ -13,8 +13,10 @@ from app.schemas.core.patient_address import PatientAddressRead
 from app.schemas.core.patient_alias import PatientAliasRead
 from app.schemas.core.patient_contact_info import PatientContactInfoRead
 from app.schemas.core.patient_demographic_metadata import PatientDemographicMetadataRead
+from app.schemas.core.patient_emergency_contact import PatientEmergencyContactRead
 from app.schemas.core.patient_guardian import PatientGuardianRead
 from app.schemas.core.patient_identifier import PatientIdentifierRead
+from app.schemas.core.patient_insurance import PatientInsuranceRead
 
 
 class PatientBase(BaseModel):
@@ -99,6 +101,8 @@ class PatientRead(PatientBase):
     addresses: list[PatientAddressRead] = Field(default_factory=list)
     contacts: list[PatientContactInfoRead] = Field(default_factory=list)
     guardians: list[PatientGuardianRead] = Field(default_factory=list)
+    emergency_contacts: list[PatientEmergencyContactRead] = Field(default_factory=list)
+    insurance_policies: list[PatientInsuranceRead] = Field(default_factory=list)
     demographic_metadata: Optional[PatientDemographicMetadataRead] = None
 
 

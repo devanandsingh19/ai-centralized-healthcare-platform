@@ -1,0 +1,654 @@
+"""
+Patient Management REST API Endpoints.
+
+Provides endpoints for:
+- Patient CRUD operations (Create, Read, Update, Soft Delete)
+- Search & filtering (hospital, demographic attributes, pagination, sorting)
+- Patient Merge execution
+- Patient Identifiers management
+- Patient Emergency Contacts management
+- Patient Insurance Policies management
+"""
+
+from __future__ import annotations
+
+import logging
+import math
+import uuid
+from datetime import datetime, timezone
+from typing import Annotated, Optional
+
+from fastapi import APIRouter, Depends, HTTPException, Query, status
+from sqlalchemy import func, select
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import selectinload
+
+from app.database import get_db
+from app.models.core.master_patient_index import MasterPatientIndex
+from app.models.core.patient import Patient
+from app.models.core.patient_emergency_contact import PatientEmergencyContact
+from app.models.core.patient_identifier import PatientIdentifier
+from app.models.core.patient_insurance import PatientInsurance
+from app.schemas.core.patient import (
+    PatientCreate,
+    PatientPaginatedResponse,
+    PatientRead,
+    PatientUpdate,
+)
+from app.schemas.core.patient_emergency_contact import (
+    PatientEmergencyContactCreate,
+    PatientEmergencyContactRead,
+    PatientEmergencyContactUpdate,
+)
+from app.schemas.core.patient_identifier import (
+    PatientIdentifierCreate,
+    PatientIdentifierRead,
+)
+from app.schemas.core.patient_insurance import (
+    PatientInsuranceCreate,
+    PatientInsuranceRead,
+    PatientInsuranceUpdate,
+)
+from app.schemas.core.patient_matching import (
+    PatientMergeRequest,
+    PatientMergeResponse,
+)
+from app.security import RequirePermission
+from app.services.audit import log_audit_event
+from app.services.mpi.patient_matching_service import PatientMatchingService
+
+logger = logging.getLogger(__name__)
+
+router = APIRouter(prefix="/patients", tags=["Patient Management"])
+
+
+def _get_patient_options():
+    """Helper to eager load nested patient relations."""
+    return (
+        selectinload(Patient.mpi),
+        selectinload(Patient.identifiers),
+        selectinload(Patient.aliases),
+        selectinload(Patient.addresses),
+        selectinload(Patient.contacts),
+        selectinload(Patient.guardians),
+        selectinload(Patient.emergency_contacts),
+        selectinload(Patient.insurance_policies),
+        selectinload(Patient.demographic_metadata),
+    )
+
+
+# ── 1. Create Patient ────────────────────────────────────────────────────────
+@router.post(
+    "/",
+    response_model=PatientRead,
+    status_code=status.HTTP_201_CREATED,
+    summary="Create patient profile",
+    description="Creates a new patient profile. Automatically creates and links an active Master Patient Index (MPI) entry if not provided.",
+)
+async def create_patient(
+    request: PatientCreate,
+    db: Annotated[AsyncSession, Depends(get_db)],
+    user: Annotated[dict, Depends(RequirePermission("patient", "create"))],
+) -> PatientRead:
+    """Create a new patient record."""
+    patient_data = request.model_dump(exclude_unset=True)
+
+    # Automatically create canonical MPI record if mpi_id is not supplied
+    if not patient_data.get("mpi_id"):
+        eupid_val = f"EUP-{uuid.uuid4().hex[:8].upper()}"
+        new_mpi = MasterPatientIndex(
+            eupid=eupid_val,
+            status="active",
+            confidence_score=1.0,
+        )
+        db.add(new_mpi)
+        await db.flush()
+        patient_data["mpi_id"] = new_mpi.id
+
+    patient = Patient(**patient_data)
+    db.add(patient)
+    await db.commit()
+
+    # Re-query with loaded options
+    stmt = select(Patient).options(*_get_patient_options()).where(Patient.id == patient.id)
+    res = await db.scalars(stmt)
+    created_patient = res.first()
+
+    acting_user_id = uuid.UUID(user["id"]) if isinstance(user.get("id"), str) else user.get("id")
+    await log_audit_event(
+        db=db,
+        action="patient.create",
+        resource_type="patient",
+        resource_id=patient.id,
+        user_id=acting_user_id,
+        module="core",
+        new_values={"first_name": patient.first_name, "last_name": patient.last_name, "hospital_id": str(patient.hospital_id)},
+    )
+
+    return PatientRead.model_validate(created_patient)
+
+
+# ── 2. Search / List Patients ────────────────────────────────────────────────
+@router.get(
+    "/",
+    response_model=PatientPaginatedResponse,
+    status_code=status.HTTP_200_OK,
+    summary="Search & list patients",
+    description="Lists patient profiles with support for filtering, pagination, sorting, and soft-deleted toggle.",
+)
+async def list_patients(
+    db: Annotated[AsyncSession, Depends(get_db)],
+    user: Annotated[dict, Depends(RequirePermission("patient", "read"))],
+    hospital_id: Annotated[Optional[uuid.UUID], Query(description="Filter by hospital ID")] = None,
+    first_name: Annotated[Optional[str], Query(description="Filter by first name (partial match)")] = None,
+    last_name: Annotated[Optional[str], Query(description="Filter by last name (partial match)")] = None,
+    gender: Annotated[Optional[str], Query(description="Filter by gender")] = None,
+    national_id: Annotated[Optional[str], Query(description="Filter by SSN / National ID")] = None,
+    include_deleted: Annotated[bool, Query(description="Include soft-deleted patient records")] = False,
+    order_by: Annotated[str, Query(description="Column to sort by (created_at, first_name, last_name, date_of_birth)")] = "created_at",
+    sort_order: Annotated[str, Query(description="Sort order direction: 'asc' or 'desc'")] = "desc",
+    page: Annotated[int, Query(ge=1)] = 1,
+    limit: Annotated[int, Query(ge=1, le=100)] = 20,
+) -> PatientPaginatedResponse:
+    """Search and paginate patient profiles."""
+    stmt = select(Patient).options(*_get_patient_options())
+
+    if not include_deleted:
+        stmt = stmt.where(Patient.is_deleted == False)  # noqa: E712
+
+    if hospital_id:
+        stmt = stmt.where(Patient.hospital_id == hospital_id)
+    if first_name:
+        stmt = stmt.where(Patient.first_name.ilike(f"%{first_name.strip()}%"))
+    if last_name:
+        stmt = stmt.where(Patient.last_name.ilike(f"%{last_name.strip()}%"))
+    if gender:
+        stmt = stmt.where(Patient.gender == gender.lower())
+    if national_id:
+        stmt = stmt.where(Patient.national_id == national_id.strip())
+
+    # Sorting
+    sort_column = getattr(Patient, order_by, Patient.created_at)
+    if sort_order.lower() == "asc":
+        stmt = stmt.order_by(sort_column.asc())
+    else:
+        stmt = stmt.order_by(sort_column.desc())
+
+    # Count total matching rows
+    count_stmt = select(func.count()).select_from(stmt.subquery())
+    total_res = await db.execute(count_stmt)
+    total = total_res.scalar() or 0
+
+    # Paginate
+    offset = (page - 1) * limit
+    stmt = stmt.offset(offset).limit(limit)
+
+    res = await db.scalars(stmt)
+    patients = res.all()
+
+    total_pages = math.ceil(total / limit) if total > 0 else 0
+
+    return PatientPaginatedResponse(
+        items=[PatientRead.model_validate(p) for p in patients],
+        total=total,
+        page=page,
+        limit=limit,
+        total_pages=total_pages,
+    )
+
+
+# ── 3. Merge Patients ────────────────────────────────────────────────────────
+@router.post(
+    "/merge",
+    response_model=PatientMergeResponse,
+    status_code=status.HTTP_200_OK,
+    summary="Merge duplicate patients",
+    description="Merges a duplicate source patient record into a canonical target patient profile without deleting records.",
+)
+async def merge_patients(
+    request: PatientMergeRequest,
+    db: Annotated[AsyncSession, Depends(get_db)],
+    user: Annotated[dict, Depends(RequirePermission("patient", "update"))],
+) -> PatientMergeResponse:
+    """Execute human-approved patient record merge."""
+    matching_service = PatientMatchingService(db=db)
+    try:
+        merge_history = await matching_service.execute_patient_merge_async(merge_req=request)
+        return PatientMergeResponse.model_validate(merge_history)
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=str(exc),
+        )
+
+
+# ── 4. Get Patient by ID ─────────────────────────────────────────────────────
+@router.get(
+    "/{patient_id}",
+    response_model=PatientRead,
+    status_code=status.HTTP_200_OK,
+    summary="Get patient profile details",
+    description="Retrieves a patient profile by UUID with nested identifiers, addresses, contact info, emergency contacts, and insurance policies.",
+)
+async def get_patient(
+    patient_id: uuid.UUID,
+    db: Annotated[AsyncSession, Depends(get_db)],
+    user: Annotated[dict, Depends(RequirePermission("patient", "read"))],
+) -> PatientRead:
+    """Retrieve single patient record by UUID."""
+    stmt = select(Patient).options(*_get_patient_options()).where(Patient.id == patient_id)
+    res = await db.scalars(stmt)
+    patient = res.first()
+    if not patient or patient.is_deleted:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Patient {patient_id} not found.",
+        )
+    return PatientRead.model_validate(patient)
+
+
+# ── 5. Update Patient ────────────────────────────────────────────────────────
+@router.put(
+    "/{patient_id}",
+    response_model=PatientRead,
+    status_code=status.HTTP_200_OK,
+    summary="Update patient profile",
+    description="Updates patient demographic, contact, and address attributes.",
+)
+async def update_patient(
+    patient_id: uuid.UUID,
+    request: PatientUpdate,
+    db: Annotated[AsyncSession, Depends(get_db)],
+    user: Annotated[dict, Depends(RequirePermission("patient", "update"))],
+) -> PatientRead:
+    """Update patient demographic profile."""
+    stmt = select(Patient).options(*_get_patient_options()).where(Patient.id == patient_id)
+    res = await db.scalars(stmt)
+    patient = res.first()
+    if not patient or patient.is_deleted:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Patient {patient_id} not found.",
+        )
+
+    update_data = request.model_dump(exclude_unset=True)
+    for field, val in update_data.items():
+        setattr(patient, field, val)
+
+    patient.updated_at = datetime.now(timezone.utc)
+    await db.commit()
+    await db.refresh(patient)
+
+    acting_user_id = uuid.UUID(user["id"]) if isinstance(user.get("id"), str) else user.get("id")
+    await log_audit_event(
+        db=db,
+        action="patient.update",
+        resource_type="patient",
+        resource_id=patient.id,
+        user_id=acting_user_id,
+        module="core",
+        new_values=update_data,
+    )
+
+    return PatientRead.model_validate(patient)
+
+
+# ── 6. Delete Patient (Soft Delete) ──────────────────────────────────────────
+@router.delete(
+    "/{patient_id}",
+    status_code=status.HTTP_200_OK,
+    summary="Soft delete patient profile",
+    description="Marks a patient profile as soft-deleted (`is_deleted=True`) without deleting database records.",
+)
+async def delete_patient(
+    patient_id: uuid.UUID,
+    db: Annotated[AsyncSession, Depends(get_db)],
+    user: Annotated[dict, Depends(RequirePermission("patient", "delete"))],
+) -> dict[str, str]:
+    """Soft delete a patient profile."""
+    stmt = select(Patient).where(Patient.id == patient_id)
+    res = await db.scalars(stmt)
+    patient = res.first()
+    if not patient or patient.is_deleted:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Patient {patient_id} not found.",
+        )
+
+    patient.is_deleted = True
+    patient.deleted_at = datetime.now(timezone.utc)
+    await db.commit()
+
+    acting_user_id = uuid.UUID(user["id"]) if isinstance(user.get("id"), str) else user.get("id")
+    await log_audit_event(
+        db=db,
+        action="patient.delete",
+        resource_type="patient",
+        resource_id=patient.id,
+        user_id=acting_user_id,
+        module="core",
+        new_values={"is_deleted": True, "deleted_at": str(patient.deleted_at)},
+    )
+
+    return {"message": f"Patient {patient_id} successfully deleted."}
+
+
+# ── 7. Patient Identifiers Endpoints ─────────────────────────────────────────
+@router.post(
+    "/{patient_id}/identifiers",
+    response_model=PatientIdentifierRead,
+    status_code=status.HTTP_201_CREATED,
+    summary="Add patient identifier",
+    description="Adds a new identifier (e.g. MRN, SSN, Passport) to a patient profile.",
+)
+async def add_patient_identifier(
+    patient_id: uuid.UUID,
+    request: PatientIdentifierCreate,
+    db: Annotated[AsyncSession, Depends(get_db)],
+    user: Annotated[dict, Depends(RequirePermission("patient", "update"))],
+) -> PatientIdentifierRead:
+    """Add a new identifier to a patient profile."""
+    stmt = select(Patient).where(Patient.id == patient_id)
+    res = await db.scalars(stmt)
+    patient = res.first()
+    if not patient or patient.is_deleted:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"Patient {patient_id} not found.")
+
+    data = request.model_dump(exclude_unset=True)
+    data["patient_id"] = patient_id
+    if not data.get("mpi_id") and patient.mpi_id:
+        data["mpi_id"] = patient.mpi_id
+    if not data.get("hospital_id") and patient.hospital_id:
+        data["hospital_id"] = patient.hospital_id
+
+    identifier = PatientIdentifier(**data)
+    db.add(identifier)
+    await db.commit()
+    await db.refresh(identifier)
+
+    return PatientIdentifierRead.model_validate(identifier)
+
+
+@router.get(
+    "/{patient_id}/identifiers",
+    response_model=list[PatientIdentifierRead],
+    status_code=status.HTTP_200_OK,
+    summary="List patient identifiers",
+    description="Retrieves all active identifiers associated with a patient profile.",
+)
+async def list_patient_identifiers(
+    patient_id: uuid.UUID,
+    db: Annotated[AsyncSession, Depends(get_db)],
+    user: Annotated[dict, Depends(RequirePermission("patient", "read"))],
+) -> list[PatientIdentifierRead]:
+    """Fetch patient identifiers."""
+    stmt = select(PatientIdentifier).where(
+        PatientIdentifier.patient_id == patient_id,
+        PatientIdentifier.is_deleted == False,  # noqa: E712
+    )
+    res = await db.scalars(stmt)
+    identifiers = res.all()
+    return [PatientIdentifierRead.model_validate(i) for i in identifiers]
+
+
+@router.delete(
+    "/{patient_id}/identifiers/{identifier_id}",
+    status_code=status.HTTP_200_OK,
+    summary="Remove patient identifier",
+    description="Soft deletes a patient identifier by UUID.",
+)
+async def delete_patient_identifier(
+    patient_id: uuid.UUID,
+    identifier_id: uuid.UUID,
+    db: Annotated[AsyncSession, Depends(get_db)],
+    user: Annotated[dict, Depends(RequirePermission("patient", "update"))],
+) -> dict[str, str]:
+    """Soft delete patient identifier."""
+    stmt = select(PatientIdentifier).where(
+        PatientIdentifier.id == identifier_id,
+        PatientIdentifier.patient_id == patient_id,
+    )
+    res = await db.scalars(stmt)
+    identifier = res.first()
+    if not identifier or identifier.is_deleted:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"Identifier {identifier_id} not found.")
+
+    identifier.is_deleted = True
+    identifier.deleted_at = datetime.now(timezone.utc)
+    await db.commit()
+
+    return {"message": f"Identifier {identifier_id} successfully deleted."}
+
+
+# ── 8. Emergency Contacts Endpoints ──────────────────────────────────────────
+@router.post(
+    "/{patient_id}/emergency-contacts",
+    response_model=PatientEmergencyContactRead,
+    status_code=status.HTTP_201_CREATED,
+    summary="Add emergency contact",
+    description="Adds a new emergency contact record to a patient profile.",
+)
+async def add_emergency_contact(
+    patient_id: uuid.UUID,
+    request: PatientEmergencyContactCreate,
+    db: Annotated[AsyncSession, Depends(get_db)],
+    user: Annotated[dict, Depends(RequirePermission("patient", "update"))],
+) -> PatientEmergencyContactRead:
+    """Create a new emergency contact for a patient."""
+    stmt = select(Patient).where(Patient.id == patient_id)
+    res = await db.scalars(stmt)
+    patient = res.first()
+    if not patient or patient.is_deleted:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"Patient {patient_id} not found.")
+
+    data = request.model_dump(exclude_unset=True)
+    data["patient_id"] = patient_id
+    contact = PatientEmergencyContact(**data)
+    db.add(contact)
+    await db.commit()
+    await db.refresh(contact)
+
+    return PatientEmergencyContactRead.model_validate(contact)
+
+
+@router.get(
+    "/{patient_id}/emergency-contacts",
+    response_model=list[PatientEmergencyContactRead],
+    status_code=status.HTTP_200_OK,
+    summary="List emergency contacts",
+    description="Retrieves all active emergency contacts for a patient profile.",
+)
+async def list_emergency_contacts(
+    patient_id: uuid.UUID,
+    db: Annotated[AsyncSession, Depends(get_db)],
+    user: Annotated[dict, Depends(RequirePermission("patient", "read"))],
+) -> list[PatientEmergencyContactRead]:
+    """Fetch emergency contacts."""
+    stmt = select(PatientEmergencyContact).where(
+        PatientEmergencyContact.patient_id == patient_id,
+        PatientEmergencyContact.is_deleted == False,  # noqa: E712
+    )
+    res = await db.scalars(stmt)
+    contacts = res.all()
+    return [PatientEmergencyContactRead.model_validate(c) for c in contacts]
+
+
+@router.put(
+    "/{patient_id}/emergency-contacts/{contact_id}",
+    response_model=PatientEmergencyContactRead,
+    status_code=status.HTTP_200_OK,
+    summary="Update emergency contact",
+    description="Updates emergency contact details.",
+)
+async def update_emergency_contact(
+    patient_id: uuid.UUID,
+    contact_id: uuid.UUID,
+    request: PatientEmergencyContactUpdate,
+    db: Annotated[AsyncSession, Depends(get_db)],
+    user: Annotated[dict, Depends(RequirePermission("patient", "update"))],
+) -> PatientEmergencyContactRead:
+    """Update an existing emergency contact."""
+    stmt = select(PatientEmergencyContact).where(
+        PatientEmergencyContact.id == contact_id,
+        PatientEmergencyContact.patient_id == patient_id,
+    )
+    res = await db.scalars(stmt)
+    contact = res.first()
+    if not contact or contact.is_deleted:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"Emergency contact {contact_id} not found.")
+
+    update_data = request.model_dump(exclude_unset=True)
+    for field, val in update_data.items():
+        setattr(contact, field, val)
+
+    contact.updated_at = datetime.now(timezone.utc)
+    await db.commit()
+    await db.refresh(contact)
+
+    return PatientEmergencyContactRead.model_validate(contact)
+
+
+@router.delete(
+    "/{patient_id}/emergency-contacts/{contact_id}",
+    status_code=status.HTTP_200_OK,
+    summary="Remove emergency contact",
+    description="Soft deletes an emergency contact record.",
+)
+async def delete_emergency_contact(
+    patient_id: uuid.UUID,
+    contact_id: uuid.UUID,
+    db: Annotated[AsyncSession, Depends(get_db)],
+    user: Annotated[dict, Depends(RequirePermission("patient", "update"))],
+) -> dict[str, str]:
+    """Soft delete emergency contact."""
+    stmt = select(PatientEmergencyContact).where(
+        PatientEmergencyContact.id == contact_id,
+        PatientEmergencyContact.patient_id == patient_id,
+    )
+    res = await db.scalars(stmt)
+    contact = res.first()
+    if not contact or contact.is_deleted:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"Emergency contact {contact_id} not found.")
+
+    contact.is_deleted = True
+    contact.deleted_at = datetime.now(timezone.utc)
+    await db.commit()
+
+    return {"message": f"Emergency contact {contact_id} successfully deleted."}
+
+
+# ── 9. Patient Insurance Endpoints ───────────────────────────────────────────
+@router.post(
+    "/{patient_id}/insurance",
+    response_model=PatientInsuranceRead,
+    status_code=status.HTTP_201_CREATED,
+    summary="Add insurance policy",
+    description="Adds a new health insurance policy record to a patient profile.",
+)
+async def add_patient_insurance(
+    patient_id: uuid.UUID,
+    request: PatientInsuranceCreate,
+    db: Annotated[AsyncSession, Depends(get_db)],
+    user: Annotated[dict, Depends(RequirePermission("patient", "update"))],
+) -> PatientInsuranceRead:
+    """Create a new insurance policy for a patient."""
+    stmt = select(Patient).where(Patient.id == patient_id)
+    res = await db.scalars(stmt)
+    patient = res.first()
+    if not patient or patient.is_deleted:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"Patient {patient_id} not found.")
+
+    data = request.model_dump(exclude_unset=True)
+    data["patient_id"] = patient_id
+    policy = PatientInsurance(**data)
+    db.add(policy)
+    await db.commit()
+    await db.refresh(policy)
+
+    return PatientInsuranceRead.model_validate(policy)
+
+
+@router.get(
+    "/{patient_id}/insurance",
+    response_model=list[PatientInsuranceRead],
+    status_code=status.HTTP_200_OK,
+    summary="List patient insurance policies",
+    description="Retrieves all active insurance policies associated with a patient profile.",
+)
+async def list_patient_insurance(
+    patient_id: uuid.UUID,
+    db: Annotated[AsyncSession, Depends(get_db)],
+    user: Annotated[dict, Depends(RequirePermission("patient", "read"))],
+) -> list[PatientInsuranceRead]:
+    """Fetch patient insurance policies."""
+    stmt = select(PatientInsurance).where(
+        PatientInsurance.patient_id == patient_id,
+        PatientInsurance.is_deleted == False,  # noqa: E712
+    )
+    res = await db.scalars(stmt)
+    policies = res.all()
+    return [PatientInsuranceRead.model_validate(p) for p in policies]
+
+
+@router.put(
+    "/{patient_id}/insurance/{policy_id}",
+    response_model=PatientInsuranceRead,
+    status_code=status.HTTP_200_OK,
+    summary="Update insurance policy",
+    description="Updates an existing patient insurance policy record.",
+)
+async def update_patient_insurance(
+    patient_id: uuid.UUID,
+    policy_id: uuid.UUID,
+    request: PatientInsuranceUpdate,
+    db: Annotated[AsyncSession, Depends(get_db)],
+    user: Annotated[dict, Depends(RequirePermission("patient", "update"))],
+) -> PatientInsuranceRead:
+    """Update patient insurance policy."""
+    stmt = select(PatientInsurance).where(
+        PatientInsurance.id == policy_id,
+        PatientInsurance.patient_id == patient_id,
+    )
+    res = await db.scalars(stmt)
+    policy = res.first()
+    if not policy or policy.is_deleted:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"Insurance policy {policy_id} not found.")
+
+    update_data = request.model_dump(exclude_unset=True)
+    for field, val in update_data.items():
+        setattr(policy, field, val)
+
+    policy.updated_at = datetime.now(timezone.utc)
+    await db.commit()
+    await db.refresh(policy)
+
+    return PatientInsuranceRead.model_validate(policy)
+
+
+@router.delete(
+    "/{patient_id}/insurance/{policy_id}",
+    status_code=status.HTTP_200_OK,
+    summary="Remove insurance policy",
+    description="Soft deletes a patient insurance policy record.",
+)
+async def delete_patient_insurance(
+    patient_id: uuid.UUID,
+    policy_id: uuid.UUID,
+    db: Annotated[AsyncSession, Depends(get_db)],
+    user: Annotated[dict, Depends(RequirePermission("patient", "update"))],
+) -> dict[str, str]:
+    """Soft delete patient insurance policy."""
+    stmt = select(PatientInsurance).where(
+        PatientInsurance.id == policy_id,
+        PatientInsurance.patient_id == patient_id,
+    )
+    res = await db.scalars(stmt)
+    policy = res.first()
+    if not policy or policy.is_deleted:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"Insurance policy {policy_id} not found.")
+
+    policy.is_deleted = True
+    policy.deleted_at = datetime.now(timezone.utc)
+    await db.commit()
+
+    return {"message": f"Insurance policy {policy_id} successfully deleted."}
