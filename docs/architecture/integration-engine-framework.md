@@ -20,19 +20,23 @@ The framework adheres to the five core SOLID principles:
    - `ConnectorLifecycleManager`: State transitions and lifecycle hooks.
    - `ConnectorHealthChecker`: Health check diagnostic evaluation.
    - `ReadOnlyQueryValidator`: AST/Regex validation enforcing read-only SQL queries.
-   - `IncrementalSyncManager`: High-watermark cursor state and query parameterization.
+   - `EncodingDetector`: Character encoding inspection (BOM and fallback decoding).
+   - `SchemaDetector`: Column type, nullability, and sample value inference.
+   - `DuplicateDetector`: SHA-256 hash and business composite key deduplication.
+   - `ImportHistoryTracker`: Real-time batch import metrics and progress notifications.
 
 2. **Open/Closed Principle (OCP)**:
-   - The engine is **open for extension** (adding new connector types like REST, PostgreSQL, MySQL, SQL Server, Oracle, FHIR R4, HL7 v2) but **closed for modification** (the engine core, factory, registry, and lifecycle manager remain untouched).
+   - The engine is **open for extension** (adding new connector types like REST, PostgreSQL, MySQL, SQL Server, Oracle, CSV, Excel, JSON, XML, FHIR R4, HL7 v2) but **closed for modification** (the engine core, factory, registry, and lifecycle manager remain untouched).
 
 3. **Liskov Substitution Principle (LSP)**:
-   - Any concrete subclass of `BaseConnector` (e.g., `DatabaseConnector`, `RestApiConnector`) can be transparently interchanged by the engine without breaking expectations or behavior.
+   - Any concrete subclass of `BaseConnector` (e.g., `DatabaseConnector`, `FileConnector`, `RestApiConnector`) can be transparently interchanged by the engine without breaking expectations or behavior.
 
 4. **Interface Segregation Principle (ISP)**:
    - The connector contract is concise, focused exclusively on initialization, connection management, data extraction, and connectivity diagnostics.
 
 5. **Dependency Inversion Principle (DIP)**:
    - High-level orchestration services depend on the `BaseConnector` abstraction rather than concrete connection implementations.
+   - Reusable parser interfaces (`BaseFileParser`) decouple file parsing logic from connector orchestration.
 
 ---
 
@@ -63,11 +67,18 @@ Located in [`app/services/integration/connectors/db/`](file:///d:/ai-centralized
 
 Supports direct database integrations for **PostgreSQL (`postgres_db`)**, **MySQL (`mysql_db`)**, **SQL Server (`mssql_db`)**, and **Oracle (`oracle_db`)**.
 
-#### Core Security & Architecture Features:
-- **Strict Read-Only Guardrails (`ReadOnlyQueryValidator`)**: Comment stripping and AST/regex inspection enforcing only `SELECT` or `WITH ... SELECT` operations. Statements containing `INSERT`, `UPDATE`, `DELETE`, `DROP`, `TRUNCATE`, `ALTER`, `CREATE`, `EXEC`, `MERGE`, `GRANT`, or multi-statement semicolons `;` raise `ReadOnlyViolationError`.
-- **SQL Dialect Strategies (`DatabaseDialectStrategy`)**: Dialect-specific parameter binding (`$1`, `%s`, `:1`), ping queries (`SELECT 1 FROM DUAL`), identifier quoting, and incremental query wrapping.
-- **Connection Pooling (`DatabaseConnectionPool`)**: Abstract connection pool manager handling pre-allocated handles, acquire/release lifecycle, active/idle connection counters, max capacity limits, and health checks.
-- **Incremental Synchronization (`IncrementalSyncManager`)**: Automatic cursor/watermark column filtering (`updated_at > :watermark ORDER BY updated_at ASC LIMIT :batch_limit`) and automatic high-watermark updates.
+### 3.5 File Connectors Package (`app/services/integration/connectors/file`)
+Located in [`app/services/integration/connectors/file/`](file:///d:/ai-centralized-healthcare-platform/backend/app/services/integration/connectors/file/).
+
+Supports tabular and structured file ingestion for **CSV (`csv_import`)**, **Excel (`excel_import`)**, **JSON (`json_import`)**, and **XML (`xml_import`)**.
+
+#### Core Features:
+- **Reusable Parser Strategy Interfaces (`BaseFileParser`)**: Reusable parsers for CSV/DSV delimiter auto-detection, JSON/NDJSON arrays, XML element tree repeating tags, and Excel workbooks.
+- **Automatic Character Encoding Detection (`EncodingDetector`)**: Byte Order Mark (BOM) inspection (UTF-8-SIG, UTF-16, UTF-32) and fallback decoders.
+- **Automatic Schema Detection (`SchemaDetector`)**: Inferred data types (integer, float, boolean, datetime, uuid, string), column counts, nullability, and sample values.
+- **Batch Processing & Stream Parsing**: Chunked batch generation of size `batch_size`.
+- **Duplicate Record Detection (`DuplicateDetector`)**: Content hash (SHA-256) and business key deduplication (`skip`, `flag`, `fail`).
+- **Import Progress & History Tracking (`ImportHistoryTracker`)**: Real-time batch metrics and subscriber progress callbacks.
 
 ---
 
@@ -85,39 +96,31 @@ The framework supports five primary integration categories:
 
 ---
 
-## 5. Implementation Guide: Using Database Connectors
+## 5. Implementation Guide: Using File Connectors
 
 ```python
-from app.services.integration.connectors import ConnectorConfig, DatabaseConnector
+from app.services.integration.connectors import ConnectorConfig, FileConnector
 
 config = ConnectorConfig(
     connector_id=uuid.uuid4(),
     hospital_id=uuid.uuid4(),
-    connector_type="postgres_db",
-    name="St. Jude Hospital EHR Database",
+    connector_type="csv_import",
+    name="Patient Registry Batch Import",
     connection_config={
-        "dialect": "postgres_db",
-        "host": "db.stjude.org",
-        "port": 5432,
-        "database_name": "ehr",
-        "username": "readonly_app",
-        "password": "secret_password",
-        "read_only": True,
-        "incremental_sync": {
-            "enabled": True,
-            "watermark_column": "updated_at",
-            "last_watermark_value": "2026-08-01T00:00:00Z",
-            "batch_limit": 1000,
-        },
+        "file_format": "csv",
+        "has_header": True,
+        "batch_config": {"batch_size": 500},
+        "duplicate_config": {"enabled": True, "strategy": "hash", "action": "skip"},
     },
 )
 
-connector = DatabaseConnector(config)
+connector = FileConnector(config)
 await connector.initialize()
 await connector.connect()
 
-# Safely extract data incrementally
-records = await connector.fetch_data({"table_name": "patients"})
-health = await connector.test_connection()
+# Extract and deduplicate records from uploaded file stream
+records = await connector.fetch_data({"file_content": raw_csv_bytes})
+print(f"Ingested {len(records)} records")
+
 await connector.disconnect()
 ```

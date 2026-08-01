@@ -2,7 +2,7 @@
 Hospital Integration Engine Connector Framework package.
 
 Provides modular abstractions, registry, factory, config loader, lifecycle manager,
-health checker, and REST API connector implementations.
+health checker, REST API, Database, and File connector implementations.
 """
 
 from app.services.integration.connectors.base import (
@@ -41,6 +41,33 @@ from app.services.integration.connectors.db import (
     get_dialect_strategy,
 )
 from app.services.integration.connectors.factory import ConnectorFactory
+from app.services.integration.connectors.file import (
+    BaseFileParser,
+    BatchImportConfig,
+    CsvFileParser,
+    CsvImportConnector,
+    DetectedSchema,
+    DuplicateDetectionConfig,
+    DuplicateDetector,
+    DuplicateStrategy,
+    EncodingDetector,
+    EncodingType,
+    ExcelFileParser,
+    ExcelImportConnector,
+    FileConnector,
+    FileConnectorConfig,
+    FileFormat,
+    ImportHistoryTracker,
+    ImportJobProgress,
+    ImportStatus,
+    JsonFileParser,
+    JsonImportConnector,
+    SchemaDetector,
+    SchemaField,
+    XmlFileParser,
+    XmlImportConnector,
+    get_parser_for_format,
+)
 from app.services.integration.connectors.health import ConnectorHealthChecker
 from app.services.integration.connectors.lifecycle import ConnectorLifecycleManager
 from app.services.integration.connectors.registry import (
@@ -78,7 +105,9 @@ __all__ = [
     "AbstractConfigLoader",
     "ApiKeyStrategy",
     "BaseConnector",
+    "BaseFileParser",
     "BasicAuthStrategy",
+    "BatchImportConfig",
     "BearerTokenStrategy",
     "BuiltinConnectorType",
     "ConnectionHealth",
@@ -91,6 +120,8 @@ __all__ = [
     "ConnectorLifecycleManager",
     "ConnectorRegistry",
     "ConnectorStatus",
+    "CsvFileParser",
+    "CsvImportConnector",
     "CursorPagination",
     "DatabaseConnectionHandle",
     "DatabaseConnectionPool",
@@ -98,9 +129,25 @@ __all__ = [
     "DatabaseConnectorConfig",
     "DatabaseDialect",
     "DatabaseDialectStrategy",
+    "DetectedSchema",
+    "DuplicateDetectionConfig",
+    "DuplicateDetector",
+    "DuplicateStrategy",
+    "EncodingDetector",
+    "EncodingType",
+    "ExcelFileParser",
+    "ExcelImportConnector",
+    "FileConnector",
+    "FileConnectorConfig",
+    "FileFormat",
     "HealthStatus",
+    "ImportHistoryTracker",
+    "ImportJobProgress",
+    "ImportStatus",
     "IncrementalSyncConfig",
     "IncrementalSyncManager",
+    "JsonFileParser",
+    "JsonImportConnector",
     "MockDatabaseConnectionHandle",
     "MockDatabaseConnectionPool",
     "MssqlDatabaseConnector",
@@ -125,10 +172,15 @@ __all__ = [
     "RestAuthType",
     "RestConnectorConfig",
     "RestEndpointConfig",
+    "SchemaDetector",
+    "SchemaField",
     "WebhookEvent",
     "WebhookReceiver",
+    "XmlFileParser",
+    "XmlImportConnector",
     "create_auth_strategy",
     "create_pagination_strategy",
     "get_dialect_strategy",
+    "get_parser_for_format",
     "register_connector",
 ]
