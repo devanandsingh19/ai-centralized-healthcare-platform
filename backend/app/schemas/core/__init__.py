@@ -2,6 +2,18 @@
 Core schema Pydantic DTOs package.
 """
 
+from app.schemas.core.allergy import (
+    AllergyBase,
+    AllergyCreate,
+    AllergyRead,
+    AllergyUpdate,
+)
+from app.schemas.core.allergy_reaction import (
+    AllergyReactionBase,
+    AllergyReactionCreate,
+    AllergyReactionRead,
+    AllergyReactionUpdate,
+)
 from app.schemas.core.assessment import (
     AssessmentBase,
     AssessmentCreate,
@@ -66,6 +78,17 @@ from app.schemas.core.history_of_present_illness import (
     HistoryOfPresentIllnessCreate,
     HistoryOfPresentIllnessRead,
     HistoryOfPresentIllnessUpdate,
+)
+from app.schemas.core.immunization import (
+    ImmunizationBase,
+    ImmunizationCreate,
+    ImmunizationRead,
+    ImmunizationUpdate,
+)
+from app.schemas.core.immunization_history import (
+    ImmunizationHistoryBase,
+    ImmunizationHistoryCreate,
+    ImmunizationHistoryRead,
 )
 from app.schemas.core.master_patient_index import (
     MasterPatientIndexBase,
@@ -161,6 +184,12 @@ from app.schemas.core.social_history import (
     SocialHistoryRead,
     SocialHistoryUpdate,
 )
+from app.schemas.core.vaccine import (
+    VaccineBase,
+    VaccineCreate,
+    VaccineRead,
+    VaccineUpdate,
+)
 from app.schemas.core.visit import (
     VisitBase,
     VisitCreate,
@@ -175,6 +204,14 @@ from app.schemas.core.visit_type import (
 )
 
 __all__ = [
+    "AllergyBase",
+    "AllergyCreate",
+    "AllergyRead",
+    "AllergyReactionBase",
+    "AllergyReactionCreate",
+    "AllergyReactionRead",
+    "AllergyReactionUpdate",
+    "AllergyUpdate",
     "AssessmentBase",
     "AssessmentCreate",
     "AssessmentRead",
@@ -220,6 +257,13 @@ __all__ = [
     "HistoryOfPresentIllnessCreate",
     "HistoryOfPresentIllnessRead",
     "HistoryOfPresentIllnessUpdate",
+    "ImmunizationBase",
+    "ImmunizationCreate",
+    "ImmunizationHistoryBase",
+    "ImmunizationHistoryCreate",
+    "ImmunizationHistoryRead",
+    "ImmunizationRead",
+    "ImmunizationUpdate",
     "MasterPatientIndexBase",
     "MasterPatientIndexCreate",
     "MasterPatientIndexRead",
@@ -280,6 +324,10 @@ __all__ = [
     "SocialHistoryCreate",
     "SocialHistoryRead",
     "SocialHistoryUpdate",
+    "VaccineBase",
+    "VaccineCreate",
+    "VaccineRead",
+    "VaccineUpdate",
     "VisitBase",
     "VisitCreate",
     "VisitRead",

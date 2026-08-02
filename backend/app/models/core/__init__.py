@@ -2,6 +2,8 @@
 Core schema domain models package.
 """
 
+from app.models.core.allergy import Allergy
+from app.models.core.allergy_reaction import AllergyReaction
 from app.models.core.assessment import Assessment
 from app.models.core.chief_complaint import ChiefComplaint
 from app.models.core.clinical_note import ClinicalNote
@@ -13,6 +15,8 @@ from app.models.core.encounter_participant import EncounterParticipant
 from app.models.core.encounter_status import EncounterStatus
 from app.models.core.family_history import FamilyHistory
 from app.models.core.history_of_present_illness import HistoryOfPresentIllness
+from app.models.core.immunization import Immunization
+from app.models.core.immunization_history import ImmunizationHistory
 from app.models.core.insurance_provider import InsuranceProvider
 from app.models.core.master_patient_index import MasterPatientIndex
 from app.models.core.medical_record import MedicalRecord
@@ -31,10 +35,13 @@ from app.models.core.plan import Plan
 from app.models.core.problem_list import ProblemList
 from app.models.core.soap_note import SOAPNote
 from app.models.core.social_history import SocialHistory
+from app.models.core.vaccine import Vaccine
 from app.models.core.visit import Visit
 from app.models.core.visit_type import VisitType
 
 __all__ = [
+    "Allergy",
+    "AllergyReaction",
     "Assessment",
     "ChiefComplaint",
     "ClinicalNote",
@@ -46,6 +53,8 @@ __all__ = [
     "EncounterStatus",
     "FamilyHistory",
     "HistoryOfPresentIllness",
+    "Immunization",
+    "ImmunizationHistory",
     "InsuranceProvider",
     "MasterPatientIndex",
     "MedicalRecord",
@@ -64,6 +73,7 @@ __all__ = [
     "ProblemList",
     "SOAPNote",
     "SocialHistory",
+    "Vaccine",
     "Visit",
     "VisitType",
 ]

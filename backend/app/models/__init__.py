@@ -4,10 +4,12 @@ Database models package.
 Contains SQLAlchemy ORM models organized by schema:
 - security/ — User, Role, Permission, UserRole, RolePermission, RefreshToken, UserProfile, AuditLog
 - integration/ — Organization (Hospital), Department, ConnectorType, OrganizationSettings, Connector, SyncJob
-- core/ — Patient, MasterPatientIndex, PatientIdentifier, PatientAlias, PatientMergeHistory, PatientAddress, PatientContactInfo, PatientGuardian, PatientDemographicMetadata, Encounter, Visit, VisitType, EncounterParticipant, EncounterStatus, MedicalRecord, ClinicalNote, SOAPNote, ChiefComplaint, HistoryOfPresentIllness, PastMedicalHistory, FamilyHistory, SocialHistory, Assessment, Plan, DiagnosisCategory, Diagnosis, ProblemList, DiagnosisHistory
+- core/ — Patient, MasterPatientIndex, PatientIdentifier, PatientAlias, PatientMergeHistory, PatientAddress, PatientContactInfo, PatientGuardian, PatientDemographicMetadata, Encounter, Visit, VisitType, EncounterParticipant, EncounterStatus, MedicalRecord, ClinicalNote, SOAPNote, ChiefComplaint, HistoryOfPresentIllness, PastMedicalHistory, FamilyHistory, SocialHistory, Assessment, Plan, DiagnosisCategory, Diagnosis, ProblemList, DiagnosisHistory, Allergy, AllergyReaction, Vaccine, Immunization, ImmunizationHistory
 """
 
 from app.models.core import (
+    Allergy,
+    AllergyReaction,
     Assessment,
     ChiefComplaint,
     ClinicalNote,
@@ -19,6 +21,8 @@ from app.models.core import (
     EncounterStatus,
     FamilyHistory,
     HistoryOfPresentIllness,
+    Immunization,
+    ImmunizationHistory,
     MasterPatientIndex,
     MedicalRecord,
     PastMedicalHistory,
@@ -34,6 +38,7 @@ from app.models.core import (
     ProblemList,
     SOAPNote,
     SocialHistory,
+    Vaccine,
     Visit,
     VisitType,
 )
@@ -59,6 +64,8 @@ from app.models.security import (
 )
 
 __all__ = [
+    "Allergy",
+    "AllergyReaction",
     "Assessment",
     "AuditLog",
     "ChiefComplaint",
@@ -75,6 +82,8 @@ __all__ = [
     "FamilyHistory",
     "HistoryOfPresentIllness",
     "Hospital",
+    "Immunization",
+    "ImmunizationHistory",
     "MasterPatientIndex",
     "MedicalRecord",
     "Organization",
@@ -101,6 +110,7 @@ __all__ = [
     "User",
     "UserProfile",
     "UserRole",
+    "Vaccine",
     "Visit",
     "VisitType",
 ]

@@ -17,6 +17,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.database.base import BaseModel
 
 if TYPE_CHECKING:
+    from app.models.core.allergy import Allergy
     from app.models.core.assessment import Assessment
     from app.models.core.chief_complaint import ChiefComplaint
     from app.models.core.clinical_note import ClinicalNote
@@ -24,6 +25,7 @@ if TYPE_CHECKING:
     from app.models.core.encounter_participant import EncounterParticipant
     from app.models.core.encounter_status import EncounterStatus
     from app.models.core.history_of_present_illness import HistoryOfPresentIllness
+    from app.models.core.immunization import Immunization
     from app.models.core.medical_record import MedicalRecord
     from app.models.core.patient import Patient
     from app.models.core.plan import Plan
@@ -229,4 +231,12 @@ class Encounter(BaseModel):
         "Diagnosis",
         back_populates="encounter",
         cascade="all, delete-orphan",
+    )
+    allergies: Mapped[list[Allergy]] = relationship(
+        "Allergy",
+        back_populates="encounter",
+    )
+    immunizations: Mapped[list[Immunization]] = relationship(
+        "Immunization",
+        back_populates="encounter",
     )
