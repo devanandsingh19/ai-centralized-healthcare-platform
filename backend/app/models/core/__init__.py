@@ -2,11 +2,18 @@
 Core schema domain models package.
 """
 
+from app.models.core.assessment import Assessment
+from app.models.core.chief_complaint import ChiefComplaint
+from app.models.core.clinical_note import ClinicalNote
 from app.models.core.encounter import Encounter
 from app.models.core.encounter_participant import EncounterParticipant
 from app.models.core.encounter_status import EncounterStatus
+from app.models.core.family_history import FamilyHistory
+from app.models.core.history_of_present_illness import HistoryOfPresentIllness
 from app.models.core.insurance_provider import InsuranceProvider
 from app.models.core.master_patient_index import MasterPatientIndex
+from app.models.core.medical_record import MedicalRecord
+from app.models.core.past_medical_history import PastMedicalHistory
 from app.models.core.patient import Patient
 from app.models.core.patient_address import PatientAddress
 from app.models.core.patient_alias import PatientAlias
@@ -17,15 +24,25 @@ from app.models.core.patient_guardian import PatientGuardian
 from app.models.core.patient_identifier import PatientIdentifier
 from app.models.core.patient_insurance import PatientInsurance
 from app.models.core.patient_merge_history import PatientMergeHistory
+from app.models.core.plan import Plan
+from app.models.core.soap_note import SOAPNote
+from app.models.core.social_history import SocialHistory
 from app.models.core.visit import Visit
 from app.models.core.visit_type import VisitType
 
 __all__ = [
+    "Assessment",
+    "ChiefComplaint",
+    "ClinicalNote",
     "Encounter",
     "EncounterParticipant",
     "EncounterStatus",
+    "FamilyHistory",
+    "HistoryOfPresentIllness",
     "InsuranceProvider",
     "MasterPatientIndex",
+    "MedicalRecord",
+    "PastMedicalHistory",
     "Patient",
     "PatientAddress",
     "PatientAlias",
@@ -36,6 +53,9 @@ __all__ = [
     "PatientIdentifier",
     "PatientInsurance",
     "PatientMergeHistory",
+    "Plan",
+    "SOAPNote",
+    "SocialHistory",
     "Visit",
     "VisitType",
 ]

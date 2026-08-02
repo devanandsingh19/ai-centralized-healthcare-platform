@@ -2,6 +2,24 @@
 Core schema Pydantic DTOs package.
 """
 
+from app.schemas.core.assessment import (
+    AssessmentBase,
+    AssessmentCreate,
+    AssessmentRead,
+    AssessmentUpdate,
+)
+from app.schemas.core.chief_complaint import (
+    ChiefComplaintBase,
+    ChiefComplaintCreate,
+    ChiefComplaintRead,
+    ChiefComplaintUpdate,
+)
+from app.schemas.core.clinical_note import (
+    ClinicalNoteBase,
+    ClinicalNoteCreate,
+    ClinicalNoteRead,
+    ClinicalNoteUpdate,
+)
 from app.schemas.core.encounter import (
     EncounterBase,
     EncounterCreate,
@@ -20,10 +38,34 @@ from app.schemas.core.encounter_status import (
     EncounterStatusRead,
     EncounterStatusUpdate,
 )
+from app.schemas.core.family_history import (
+    FamilyHistoryBase,
+    FamilyHistoryCreate,
+    FamilyHistoryRead,
+    FamilyHistoryUpdate,
+)
+from app.schemas.core.history_of_present_illness import (
+    HistoryOfPresentIllnessBase,
+    HistoryOfPresentIllnessCreate,
+    HistoryOfPresentIllnessRead,
+    HistoryOfPresentIllnessUpdate,
+)
 from app.schemas.core.master_patient_index import (
     MasterPatientIndexBase,
     MasterPatientIndexCreate,
     MasterPatientIndexRead,
+)
+from app.schemas.core.medical_record import (
+    MedicalRecordBase,
+    MedicalRecordCreate,
+    MedicalRecordRead,
+    MedicalRecordUpdate,
+)
+from app.schemas.core.past_medical_history import (
+    PastMedicalHistoryBase,
+    PastMedicalHistoryCreate,
+    PastMedicalHistoryRead,
+    PastMedicalHistoryUpdate,
 )
 from app.schemas.core.patient import (
     PatientBase,
@@ -78,6 +120,24 @@ from app.schemas.core.patient_merge_history import (
     PatientMergeHistoryCreate,
     PatientMergeHistoryRead,
 )
+from app.schemas.core.plan import (
+    PlanBase,
+    PlanCreate,
+    PlanRead,
+    PlanUpdate,
+)
+from app.schemas.core.soap_note import (
+    SOAPNoteBase,
+    SOAPNoteCreate,
+    SOAPNoteRead,
+    SOAPNoteUpdate,
+)
+from app.schemas.core.social_history import (
+    SocialHistoryBase,
+    SocialHistoryCreate,
+    SocialHistoryRead,
+    SocialHistoryUpdate,
+)
 from app.schemas.core.visit import (
     VisitBase,
     VisitCreate,
@@ -92,7 +152,19 @@ from app.schemas.core.visit_type import (
 )
 
 __all__ = [
+    "AssessmentBase",
+    "AssessmentCreate",
+    "AssessmentRead",
+    "AssessmentUpdate",
     "CandidateMatch",
+    "ChiefComplaintBase",
+    "ChiefComplaintCreate",
+    "ChiefComplaintRead",
+    "ChiefComplaintUpdate",
+    "ClinicalNoteBase",
+    "ClinicalNoteCreate",
+    "ClinicalNoteRead",
+    "ClinicalNoteUpdate",
     "DemographicQuery",
     "EncounterBase",
     "EncounterCreate",
@@ -106,12 +178,28 @@ __all__ = [
     "EncounterStatusRead",
     "EncounterStatusUpdate",
     "EncounterUpdate",
+    "FamilyHistoryBase",
+    "FamilyHistoryCreate",
+    "FamilyHistoryRead",
+    "FamilyHistoryUpdate",
+    "HistoryOfPresentIllnessBase",
+    "HistoryOfPresentIllnessCreate",
+    "HistoryOfPresentIllnessRead",
+    "HistoryOfPresentIllnessUpdate",
     "MasterPatientIndexBase",
     "MasterPatientIndexCreate",
     "MasterPatientIndexRead",
     "MatchClassification",
     "MatchingRuleConfig",
     "MatchScoreBreakdown",
+    "MedicalRecordBase",
+    "MedicalRecordCreate",
+    "MedicalRecordRead",
+    "MedicalRecordUpdate",
+    "PastMedicalHistoryBase",
+    "PastMedicalHistoryCreate",
+    "PastMedicalHistoryRead",
+    "PastMedicalHistoryUpdate",
     "PatientAddressBase",
     "PatientAddressCreate",
     "PatientAddressRead",
@@ -142,6 +230,18 @@ __all__ = [
     "PatientPaginatedResponse",
     "PatientRead",
     "PatientUpdate",
+    "PlanBase",
+    "PlanCreate",
+    "PlanRead",
+    "PlanUpdate",
+    "SOAPNoteBase",
+    "SOAPNoteCreate",
+    "SOAPNoteRead",
+    "SOAPNoteUpdate",
+    "SocialHistoryBase",
+    "SocialHistoryCreate",
+    "SocialHistoryRead",
+    "SocialHistoryUpdate",
     "VisitBase",
     "VisitCreate",
     "VisitRead",

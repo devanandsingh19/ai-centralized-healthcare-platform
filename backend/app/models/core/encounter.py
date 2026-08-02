@@ -17,9 +17,16 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.database.base import BaseModel
 
 if TYPE_CHECKING:
+    from app.models.core.assessment import Assessment
+    from app.models.core.chief_complaint import ChiefComplaint
+    from app.models.core.clinical_note import ClinicalNote
     from app.models.core.encounter_participant import EncounterParticipant
     from app.models.core.encounter_status import EncounterStatus
+    from app.models.core.history_of_present_illness import HistoryOfPresentIllness
+    from app.models.core.medical_record import MedicalRecord
     from app.models.core.patient import Patient
+    from app.models.core.plan import Plan
+    from app.models.core.soap_note import SOAPNote
     from app.models.core.visit import Visit
     from app.models.core.visit_type import VisitType
     from app.models.integration.department import Department
@@ -180,6 +187,40 @@ class Encounter(BaseModel):
     )
     participants: Mapped[list[EncounterParticipant]] = relationship(
         "EncounterParticipant",
+        back_populates="encounter",
+        cascade="all, delete-orphan",
+    )
+    medical_records: Mapped[list[MedicalRecord]] = relationship(
+        "MedicalRecord",
+        back_populates="encounter",
+    )
+    clinical_notes: Mapped[list[ClinicalNote]] = relationship(
+        "ClinicalNote",
+        back_populates="encounter",
+        cascade="all, delete-orphan",
+    )
+    soap_notes: Mapped[list[SOAPNote]] = relationship(
+        "SOAPNote",
+        back_populates="encounter",
+        cascade="all, delete-orphan",
+    )
+    chief_complaints: Mapped[list[ChiefComplaint]] = relationship(
+        "ChiefComplaint",
+        back_populates="encounter",
+        cascade="all, delete-orphan",
+    )
+    history_present_illnesses: Mapped[list[HistoryOfPresentIllness]] = relationship(
+        "HistoryOfPresentIllness",
+        back_populates="encounter",
+        cascade="all, delete-orphan",
+    )
+    assessments: Mapped[list[Assessment]] = relationship(
+        "Assessment",
+        back_populates="encounter",
+        cascade="all, delete-orphan",
+    )
+    plans: Mapped[list[Plan]] = relationship(
+        "Plan",
         back_populates="encounter",
         cascade="all, delete-orphan",
     )

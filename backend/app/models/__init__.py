@@ -4,14 +4,21 @@ Database models package.
 Contains SQLAlchemy ORM models organized by schema:
 - security/ — User, Role, Permission, UserRole, RolePermission, RefreshToken, UserProfile, AuditLog
 - integration/ — Organization (Hospital), Department, ConnectorType, OrganizationSettings, Connector, SyncJob
-- core/ — Patient, MasterPatientIndex, PatientIdentifier, PatientAlias, PatientMergeHistory, PatientAddress, PatientContactInfo, PatientGuardian, PatientDemographicMetadata, Encounter, Visit, VisitType, EncounterParticipant, EncounterStatus
+- core/ — Patient, MasterPatientIndex, PatientIdentifier, PatientAlias, PatientMergeHistory, PatientAddress, PatientContactInfo, PatientGuardian, PatientDemographicMetadata, Encounter, Visit, VisitType, EncounterParticipant, EncounterStatus, MedicalRecord, ClinicalNote, SOAPNote, ChiefComplaint, HistoryOfPresentIllness, PastMedicalHistory, FamilyHistory, SocialHistory, Assessment, Plan
 """
 
 from app.models.core import (
+    Assessment,
+    ChiefComplaint,
+    ClinicalNote,
     Encounter,
     EncounterParticipant,
     EncounterStatus,
+    FamilyHistory,
+    HistoryOfPresentIllness,
     MasterPatientIndex,
+    MedicalRecord,
+    PastMedicalHistory,
     Patient,
     PatientAddress,
     PatientAlias,
@@ -20,6 +27,9 @@ from app.models.core import (
     PatientGuardian,
     PatientIdentifier,
     PatientMergeHistory,
+    Plan,
+    SOAPNote,
+    SocialHistory,
     Visit,
     VisitType,
 )
@@ -45,18 +55,25 @@ from app.models.security import (
 )
 
 __all__ = [
+    "Assessment",
     "AuditLog",
+    "ChiefComplaint",
+    "ClinicalNote",
     "Connector",
     "ConnectorType",
     "Department",
     "Encounter",
     "EncounterParticipant",
     "EncounterStatus",
+    "FamilyHistory",
+    "HistoryOfPresentIllness",
     "Hospital",
     "MasterPatientIndex",
+    "MedicalRecord",
     "Organization",
     "OrganizationSettings",
     "PasswordHistory",
+    "PastMedicalHistory",
     "Patient",
     "PatientAddress",
     "PatientAlias",
@@ -66,9 +83,12 @@ __all__ = [
     "PatientIdentifier",
     "PatientMergeHistory",
     "Permission",
+    "Plan",
     "RefreshToken",
     "Role",
     "RolePermission",
+    "SOAPNote",
+    "SocialHistory",
     "SyncJob",
     "User",
     "UserProfile",
