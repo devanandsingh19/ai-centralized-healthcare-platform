@@ -20,6 +20,7 @@ if TYPE_CHECKING:
     from app.models.core.assessment import Assessment
     from app.models.core.chief_complaint import ChiefComplaint
     from app.models.core.clinical_note import ClinicalNote
+    from app.models.core.diagnosis import Diagnosis
     from app.models.core.encounter import Encounter
     from app.models.core.family_history import FamilyHistory
     from app.models.core.history_of_present_illness import HistoryOfPresentIllness
@@ -35,6 +36,7 @@ if TYPE_CHECKING:
     from app.models.core.patient_identifier import PatientIdentifier
     from app.models.core.patient_insurance import PatientInsurance
     from app.models.core.plan import Plan
+    from app.models.core.problem_list import ProblemList
     from app.models.core.soap_note import SOAPNote
     from app.models.core.social_history import SocialHistory
     from app.models.core.visit import Visit
@@ -295,6 +297,18 @@ class Patient(BaseModel):
 
     plans: Mapped[list[Plan]] = relationship(
         "Plan",
+        back_populates="patient",
+        cascade="all, delete-orphan",
+    )
+
+    diagnoses: Mapped[list[Diagnosis]] = relationship(
+        "Diagnosis",
+        back_populates="patient",
+        cascade="all, delete-orphan",
+    )
+
+    problem_list_entries: Mapped[list[ProblemList]] = relationship(
+        "ProblemList",
         back_populates="patient",
         cascade="all, delete-orphan",
     )

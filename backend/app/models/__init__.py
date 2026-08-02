@@ -4,13 +4,16 @@ Database models package.
 Contains SQLAlchemy ORM models organized by schema:
 - security/ — User, Role, Permission, UserRole, RolePermission, RefreshToken, UserProfile, AuditLog
 - integration/ — Organization (Hospital), Department, ConnectorType, OrganizationSettings, Connector, SyncJob
-- core/ — Patient, MasterPatientIndex, PatientIdentifier, PatientAlias, PatientMergeHistory, PatientAddress, PatientContactInfo, PatientGuardian, PatientDemographicMetadata, Encounter, Visit, VisitType, EncounterParticipant, EncounterStatus, MedicalRecord, ClinicalNote, SOAPNote, ChiefComplaint, HistoryOfPresentIllness, PastMedicalHistory, FamilyHistory, SocialHistory, Assessment, Plan
+- core/ — Patient, MasterPatientIndex, PatientIdentifier, PatientAlias, PatientMergeHistory, PatientAddress, PatientContactInfo, PatientGuardian, PatientDemographicMetadata, Encounter, Visit, VisitType, EncounterParticipant, EncounterStatus, MedicalRecord, ClinicalNote, SOAPNote, ChiefComplaint, HistoryOfPresentIllness, PastMedicalHistory, FamilyHistory, SocialHistory, Assessment, Plan, DiagnosisCategory, Diagnosis, ProblemList, DiagnosisHistory
 """
 
 from app.models.core import (
     Assessment,
     ChiefComplaint,
     ClinicalNote,
+    Diagnosis,
+    DiagnosisCategory,
+    DiagnosisHistory,
     Encounter,
     EncounterParticipant,
     EncounterStatus,
@@ -28,6 +31,7 @@ from app.models.core import (
     PatientIdentifier,
     PatientMergeHistory,
     Plan,
+    ProblemList,
     SOAPNote,
     SocialHistory,
     Visit,
@@ -62,6 +66,9 @@ __all__ = [
     "Connector",
     "ConnectorType",
     "Department",
+    "Diagnosis",
+    "DiagnosisCategory",
+    "DiagnosisHistory",
     "Encounter",
     "EncounterParticipant",
     "EncounterStatus",
@@ -84,6 +91,7 @@ __all__ = [
     "PatientMergeHistory",
     "Permission",
     "Plan",
+    "ProblemList",
     "RefreshToken",
     "Role",
     "RolePermission",

@@ -20,6 +20,23 @@ from app.schemas.core.clinical_note import (
     ClinicalNoteRead,
     ClinicalNoteUpdate,
 )
+from app.schemas.core.diagnosis import (
+    DiagnosisBase,
+    DiagnosisCreate,
+    DiagnosisRead,
+    DiagnosisUpdate,
+)
+from app.schemas.core.diagnosis_category import (
+    DiagnosisCategoryBase,
+    DiagnosisCategoryCreate,
+    DiagnosisCategoryRead,
+    DiagnosisCategoryUpdate,
+)
+from app.schemas.core.diagnosis_history import (
+    DiagnosisHistoryBase,
+    DiagnosisHistoryCreate,
+    DiagnosisHistoryRead,
+)
 from app.schemas.core.encounter import (
     EncounterBase,
     EncounterCreate,
@@ -126,6 +143,12 @@ from app.schemas.core.plan import (
     PlanRead,
     PlanUpdate,
 )
+from app.schemas.core.problem_list import (
+    ProblemListBase,
+    ProblemListCreate,
+    ProblemListRead,
+    ProblemListUpdate,
+)
 from app.schemas.core.soap_note import (
     SOAPNoteBase,
     SOAPNoteCreate,
@@ -166,6 +189,17 @@ __all__ = [
     "ClinicalNoteRead",
     "ClinicalNoteUpdate",
     "DemographicQuery",
+    "DiagnosisBase",
+    "DiagnosisCategoryBase",
+    "DiagnosisCategoryCreate",
+    "DiagnosisCategoryRead",
+    "DiagnosisCategoryUpdate",
+    "DiagnosisCreate",
+    "DiagnosisHistoryBase",
+    "DiagnosisHistoryCreate",
+    "DiagnosisHistoryRead",
+    "DiagnosisRead",
+    "DiagnosisUpdate",
     "EncounterBase",
     "EncounterCreate",
     "EncounterParticipantBase",
@@ -234,6 +268,10 @@ __all__ = [
     "PlanCreate",
     "PlanRead",
     "PlanUpdate",
+    "ProblemListBase",
+    "ProblemListCreate",
+    "ProblemListRead",
+    "ProblemListUpdate",
     "SOAPNoteBase",
     "SOAPNoteCreate",
     "SOAPNoteRead",

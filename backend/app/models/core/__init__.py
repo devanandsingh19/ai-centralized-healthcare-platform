@@ -5,6 +5,9 @@ Core schema domain models package.
 from app.models.core.assessment import Assessment
 from app.models.core.chief_complaint import ChiefComplaint
 from app.models.core.clinical_note import ClinicalNote
+from app.models.core.diagnosis import Diagnosis
+from app.models.core.diagnosis_category import DiagnosisCategory
+from app.models.core.diagnosis_history import DiagnosisHistory
 from app.models.core.encounter import Encounter
 from app.models.core.encounter_participant import EncounterParticipant
 from app.models.core.encounter_status import EncounterStatus
@@ -25,6 +28,7 @@ from app.models.core.patient_identifier import PatientIdentifier
 from app.models.core.patient_insurance import PatientInsurance
 from app.models.core.patient_merge_history import PatientMergeHistory
 from app.models.core.plan import Plan
+from app.models.core.problem_list import ProblemList
 from app.models.core.soap_note import SOAPNote
 from app.models.core.social_history import SocialHistory
 from app.models.core.visit import Visit
@@ -34,6 +38,9 @@ __all__ = [
     "Assessment",
     "ChiefComplaint",
     "ClinicalNote",
+    "Diagnosis",
+    "DiagnosisCategory",
+    "DiagnosisHistory",
     "Encounter",
     "EncounterParticipant",
     "EncounterStatus",
@@ -54,6 +61,7 @@ __all__ = [
     "PatientInsurance",
     "PatientMergeHistory",
     "Plan",
+    "ProblemList",
     "SOAPNote",
     "SocialHistory",
     "Visit",

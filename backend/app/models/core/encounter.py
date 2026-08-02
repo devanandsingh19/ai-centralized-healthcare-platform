@@ -20,6 +20,7 @@ if TYPE_CHECKING:
     from app.models.core.assessment import Assessment
     from app.models.core.chief_complaint import ChiefComplaint
     from app.models.core.clinical_note import ClinicalNote
+    from app.models.core.diagnosis import Diagnosis
     from app.models.core.encounter_participant import EncounterParticipant
     from app.models.core.encounter_status import EncounterStatus
     from app.models.core.history_of_present_illness import HistoryOfPresentIllness
@@ -221,6 +222,11 @@ class Encounter(BaseModel):
     )
     plans: Mapped[list[Plan]] = relationship(
         "Plan",
+        back_populates="encounter",
+        cascade="all, delete-orphan",
+    )
+    diagnoses: Mapped[list[Diagnosis]] = relationship(
+        "Diagnosis",
         back_populates="encounter",
         cascade="all, delete-orphan",
     )
