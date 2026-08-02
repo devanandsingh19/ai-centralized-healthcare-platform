@@ -16,6 +16,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.database.base import BaseModel
 
 if TYPE_CHECKING:
+    from app.models.core.lab_result import LabResult
     from app.models.core.laboratory_department import LaboratoryDepartment
     from app.models.core.laboratory_order import LaboratoryOrder
     from app.models.core.laboratory_test import LaboratoryTest
@@ -108,5 +109,9 @@ class Laboratory(BaseModel):
     )
     orders: Mapped[list[LaboratoryOrder]] = relationship(
         "LaboratoryOrder",
+        back_populates="laboratory",
+    )
+    results: Mapped[list[LabResult]] = relationship(
+        "LabResult",
         back_populates="laboratory",
     )

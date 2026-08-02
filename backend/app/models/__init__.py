@@ -4,7 +4,7 @@ Database models package.
 Contains SQLAlchemy ORM models organized by schema:
 - security/ — User, Role, Permission, UserRole, RolePermission, RefreshToken, UserProfile, AuditLog
 - integration/ — Organization (Hospital), Department, ConnectorType, OrganizationSettings, Connector, SyncJob
-- core/ — Patient, MasterPatientIndex, PatientIdentifier, PatientAlias, PatientMergeHistory, PatientAddress, PatientContactInfo, PatientGuardian, PatientDemographicMetadata, Encounter, Visit, VisitType, EncounterParticipant, EncounterStatus, MedicalRecord, ClinicalNote, SOAPNote, ChiefComplaint, HistoryOfPresentIllness, PastMedicalHistory, FamilyHistory, SocialHistory, Assessment, Plan, DiagnosisCategory, Diagnosis, ProblemList, DiagnosisHistory, Allergy, AllergyReaction, Vaccine, Immunization, ImmunizationHistory, ObservationCategory, ObservationReferenceRange, VitalSigns, Observation, AppointmentType, AppointmentStatus, Appointment, AppointmentReminder
+- core/ — Patient, MasterPatientIndex, PatientIdentifier, PatientAlias, PatientMergeHistory, PatientAddress, PatientContactInfo, PatientGuardian, PatientDemographicMetadata, Encounter, Visit, VisitType, EncounterParticipant, EncounterStatus, MedicalRecord, ClinicalNote, SOAPNote, ChiefComplaint, HistoryOfPresentIllness, PastMedicalHistory, FamilyHistory, SocialHistory, Assessment, Plan, DiagnosisCategory, Diagnosis, ProblemList, DiagnosisHistory, Allergy, AllergyReaction, Vaccine, Immunization, ImmunizationHistory, ObservationCategory, ObservationReferenceRange, VitalSigns, Observation, AppointmentType, AppointmentStatus, Appointment, AppointmentReminder, Laboratory, LaboratoryDepartment, LaboratoryCategory, LaboratoryTest, LaboratoryOrder, LaboratoryOrderItem, LabResult, LabResultItem, ReferenceRange, ResultAttachment, CriticalValue, ResultVerification
 """
 
 from app.models.core import (
@@ -17,6 +17,7 @@ from app.models.core import (
     Assessment,
     ChiefComplaint,
     ClinicalNote,
+    CriticalValue,
     Diagnosis,
     DiagnosisCategory,
     DiagnosisHistory,
@@ -27,6 +28,8 @@ from app.models.core import (
     HistoryOfPresentIllness,
     Immunization,
     ImmunizationHistory,
+    LabResult,
+    LabResultItem,
     Laboratory,
     LaboratoryCategory,
     LaboratoryDepartment,
@@ -49,6 +52,9 @@ from app.models.core import (
     PatientMergeHistory,
     Plan,
     ProblemList,
+    ReferenceRange,
+    ResultAttachment,
+    ResultVerification,
     SOAPNote,
     SocialHistory,
     Vaccine,
@@ -90,6 +96,7 @@ __all__ = [
     "ClinicalNote",
     "Connector",
     "ConnectorType",
+    "CriticalValue",
     "Department",
     "Diagnosis",
     "DiagnosisCategory",
@@ -102,6 +109,8 @@ __all__ = [
     "Hospital",
     "Immunization",
     "ImmunizationHistory",
+    "LabResult",
+    "LabResultItem",
     "Laboratory",
     "LaboratoryCategory",
     "LaboratoryDepartment",
@@ -128,7 +137,10 @@ __all__ = [
     "Permission",
     "Plan",
     "ProblemList",
+    "ReferenceRange",
     "RefreshToken",
+    "ResultAttachment",
+    "ResultVerification",
     "Role",
     "RolePermission",
     "SOAPNote",

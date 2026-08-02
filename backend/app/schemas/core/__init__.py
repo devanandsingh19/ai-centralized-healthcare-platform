@@ -58,6 +58,12 @@ from app.schemas.core.clinical_note import (
     ClinicalNoteRead,
     ClinicalNoteUpdate,
 )
+from app.schemas.core.critical_value import (
+    CriticalValueBase,
+    CriticalValueCreate,
+    CriticalValueRead,
+    CriticalValueUpdate,
+)
 from app.schemas.core.diagnosis import (
     DiagnosisBase,
     DiagnosisCreate,
@@ -118,6 +124,19 @@ from app.schemas.core.immunization_history import (
     ImmunizationHistoryBase,
     ImmunizationHistoryCreate,
     ImmunizationHistoryRead,
+)
+from app.schemas.core.lab_result import (
+    LabResultBase,
+    LabResultCreate,
+    LabResultPaginatedResponse,
+    LabResultRead,
+    LabResultUpdate,
+)
+from app.schemas.core.lab_result_item import (
+    LabResultItemBase,
+    LabResultItemCreate,
+    LabResultItemRead,
+    LabResultItemUpdate,
 )
 from app.schemas.core.laboratory import (
     LaboratoryBase,
@@ -263,6 +282,24 @@ from app.schemas.core.problem_list import (
     ProblemListRead,
     ProblemListUpdate,
 )
+from app.schemas.core.reference_range import (
+    ReferenceRangeBase,
+    ReferenceRangeCreate,
+    ReferenceRangeRead,
+    ReferenceRangeUpdate,
+)
+from app.schemas.core.result_attachment import (
+    ResultAttachmentBase,
+    ResultAttachmentCreate,
+    ResultAttachmentRead,
+    ResultAttachmentUpdate,
+)
+from app.schemas.core.result_verification import (
+    ResultVerificationBase,
+    ResultVerificationCreate,
+    ResultVerificationRead,
+    ResultVerificationUpdate,
+)
 from app.schemas.core.soap_note import (
     SOAPNoteBase,
     SOAPNoteCreate,
@@ -341,6 +378,10 @@ __all__ = [
     "ClinicalNoteCreate",
     "ClinicalNoteRead",
     "ClinicalNoteUpdate",
+    "CriticalValueBase",
+    "CriticalValueCreate",
+    "CriticalValueRead",
+    "CriticalValueUpdate",
     "DemographicQuery",
     "DiagnosisBase",
     "DiagnosisCategoryBase",
@@ -383,6 +424,15 @@ __all__ = [
     "ImmunizationPaginatedResponse",
     "ImmunizationRead",
     "ImmunizationUpdate",
+    "LabResultBase",
+    "LabResultCreate",
+    "LabResultItemBase",
+    "LabResultItemCreate",
+    "LabResultItemRead",
+    "LabResultItemUpdate",
+    "LabResultPaginatedResponse",
+    "LabResultRead",
+    "LabResultUpdate",
     "LaboratoryBase",
     "LaboratoryCategoryBase",
     "LaboratoryCategoryCreate",
@@ -479,6 +529,18 @@ __all__ = [
     "ProblemListPaginatedResponse",
     "ProblemListRead",
     "ProblemListUpdate",
+    "ReferenceRangeBase",
+    "ReferenceRangeCreate",
+    "ReferenceRangeRead",
+    "ReferenceRangeUpdate",
+    "ResultAttachmentBase",
+    "ResultAttachmentCreate",
+    "ResultAttachmentRead",
+    "ResultAttachmentUpdate",
+    "ResultVerificationBase",
+    "ResultVerificationCreate",
+    "ResultVerificationRead",
+    "ResultVerificationUpdate",
     "SOAPNoteBase",
     "SOAPNoteCreate",
     "SOAPNoteRead",

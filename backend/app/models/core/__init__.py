@@ -11,6 +11,7 @@ from app.models.core.appointment_type import AppointmentType
 from app.models.core.assessment import Assessment
 from app.models.core.chief_complaint import ChiefComplaint
 from app.models.core.clinical_note import ClinicalNote
+from app.models.core.critical_value import CriticalValue
 from app.models.core.diagnosis import Diagnosis
 from app.models.core.diagnosis_category import DiagnosisCategory
 from app.models.core.diagnosis_history import DiagnosisHistory
@@ -22,6 +23,8 @@ from app.models.core.history_of_present_illness import HistoryOfPresentIllness
 from app.models.core.immunization import Immunization
 from app.models.core.immunization_history import ImmunizationHistory
 from app.models.core.insurance_provider import InsuranceProvider
+from app.models.core.lab_result import LabResult
+from app.models.core.lab_result_item import LabResultItem
 from app.models.core.laboratory import Laboratory
 from app.models.core.laboratory_category import LaboratoryCategory
 from app.models.core.laboratory_department import LaboratoryDepartment
@@ -46,6 +49,9 @@ from app.models.core.patient_insurance import PatientInsurance
 from app.models.core.patient_merge_history import PatientMergeHistory
 from app.models.core.plan import Plan
 from app.models.core.problem_list import ProblemList
+from app.models.core.reference_range import ReferenceRange
+from app.models.core.result_attachment import ResultAttachment
+from app.models.core.result_verification import ResultVerification
 from app.models.core.soap_note import SOAPNote
 from app.models.core.social_history import SocialHistory
 from app.models.core.vaccine import Vaccine
@@ -63,6 +69,7 @@ __all__ = [
     "Assessment",
     "ChiefComplaint",
     "ClinicalNote",
+    "CriticalValue",
     "Diagnosis",
     "DiagnosisCategory",
     "DiagnosisHistory",
@@ -74,6 +81,8 @@ __all__ = [
     "Immunization",
     "ImmunizationHistory",
     "InsuranceProvider",
+    "LabResult",
+    "LabResultItem",
     "Laboratory",
     "LaboratoryCategory",
     "LaboratoryDepartment",
@@ -98,6 +107,9 @@ __all__ = [
     "PatientMergeHistory",
     "Plan",
     "ProblemList",
+    "ReferenceRange",
+    "ResultAttachment",
+    "ResultVerification",
     "SOAPNote",
     "SocialHistory",
     "Vaccine",

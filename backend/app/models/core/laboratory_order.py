@@ -18,6 +18,7 @@ from app.database.base import BaseModel
 
 if TYPE_CHECKING:
     from app.models.core.encounter import Encounter
+    from app.models.core.lab_result import LabResult
     from app.models.core.laboratory import Laboratory
     from app.models.core.laboratory_order_item import LaboratoryOrderItem
     from app.models.core.patient import Patient
@@ -157,6 +158,11 @@ class LaboratoryOrder(BaseModel):
     )
     items: Mapped[list[LaboratoryOrderItem]] = relationship(
         "LaboratoryOrderItem",
+        back_populates="order",
+        cascade="all, delete-orphan",
+    )
+    results: Mapped[list[LabResult]] = relationship(
+        "LabResult",
         back_populates="order",
         cascade="all, delete-orphan",
     )
