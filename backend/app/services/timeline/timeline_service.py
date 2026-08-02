@@ -10,7 +10,10 @@ from __future__ import annotations
 import asyncio
 import logging
 import math
-from typing import Optional, Sequence
+from typing import TYPE_CHECKING, Optional, Sequence
+
+if TYPE_CHECKING:
+    from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.schemas.core.patient_timeline import (
     PatientTimelineResponse,
@@ -48,7 +51,11 @@ class PatientTimelineService:
         """Return list of active registered providers."""
         return list(self._providers.values())
 
-    async def get_patient_timeline(self, filter_params: TimelineFilter) -> PatientTimelineResponse:
+    async def get_patient_timeline(
+        self,
+        filter_params: TimelineFilter,
+        db: Optional[AsyncSession] = None,
+    ) -> PatientTimelineResponse:
         """
         Aggregate, filter, sort chronologically, and paginate patient timeline events.
         """
@@ -72,7 +79,7 @@ class PatientTimelineService:
                 events=[],
             )
 
-        tasks = [provider.fetch_events(filter_params) for provider in active_providers]
+        tasks = [provider.fetch_events(filter_params, db=db) for provider in active_providers]
         results = await asyncio.gather(*tasks, return_exceptions=True)
 
         merged_events: list[TimelineEvent] = []
@@ -82,19 +89,55 @@ class PatientTimelineService:
                 continue
             merged_events.extend(res)
 
-        # Post-filter by date range & search query if provided
+        # Post-filter by date range, hospital, doctor & search query if provided
         filtered_events: list[TimelineEvent] = []
         for event in merged_events:
+            meta = event.metadata or {}
+
+            # Date Range Filter
             if filter_params.start_date and event.timestamp < filter_params.start_date:
                 continue
             if filter_params.end_date and event.timestamp > filter_params.end_date:
                 continue
+
+            # Hospital Filter (by UUID or string match)
+            if filter_params.hospital_id:
+                event_h_id = meta.get("hospital_id")
+                if not event_h_id or str(event_h_id) != str(filter_params.hospital_id):
+                    continue
+
+            if filter_params.hospital:
+                h_str = filter_params.hospital.lower()
+                event_h_name = str(meta.get("hospital_name", "")).lower()
+                event_h_id = str(meta.get("hospital_id", "")).lower()
+                desc_match = h_str in (event.description or "").lower()
+                title_match = h_str in event.title.lower()
+                if not (h_str in event_h_name or h_str in event_h_id or title_match or desc_match):
+                    continue
+
+            # Doctor Filter (by UUID or string match)
+            if filter_params.doctor_id:
+                event_d_id = meta.get("doctor_id") or meta.get("administered_by")
+                if not event_d_id or str(event_d_id) != str(filter_params.doctor_id):
+                    continue
+
+            if filter_params.doctor:
+                doc_str = filter_params.doctor.lower()
+                event_d_name = str(meta.get("provider_name", "") or meta.get("doctor_name", "")).lower()
+                event_d_id = str(meta.get("doctor_id", "") or meta.get("administered_by", "")).lower()
+                desc_match = doc_str in (event.description or "").lower()
+                title_match = doc_str in event.title.lower()
+                if not (doc_str in event_d_name or doc_str in event_d_id or title_match or desc_match):
+                    continue
+
+            # Search Query Filter
             if filter_params.search_query:
                 q = filter_params.search_query.lower()
                 title_match = q in event.title.lower()
                 desc_match = event.description and q in event.description.lower()
                 if not (title_match or desc_match):
                     continue
+
             filtered_events.append(event)
 
         # Chronological sorting (ASC or DESC)

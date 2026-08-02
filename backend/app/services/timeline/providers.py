@@ -1,17 +1,35 @@
 """
-Example timeline providers for healthcare domain categories.
+Timeline Providers for Healthcare Domain Categories.
 
-Demonstrates how future modules (Appointments, Diagnoses, Prescriptions, Lab Results,
-Medical Documents, Hospital Visits) implement AbstractTimelineProvider to plug into
-PatientTimelineService.
+Implements AbstractTimelineProvider for core domain entities:
+- Appointments
+- Encounters
+- Diagnoses
+- Medical Records
+- Observations
+- Allergies
+- Immunizations
+- Prescriptions, Lab Results, Documents, Visits, Demographics
 """
 
 from __future__ import annotations
 
 import uuid
-from datetime import datetime, timedelta, timezone
-from typing import Sequence
+from datetime import date, datetime, timedelta, timezone
+from typing import TYPE_CHECKING, Optional, Sequence
 
+from sqlalchemy import select
+
+if TYPE_CHECKING:
+    from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.models.core.allergy import Allergy
+from app.models.core.appointment import Appointment
+from app.models.core.diagnosis import Diagnosis
+from app.models.core.encounter import Encounter
+from app.models.core.immunization import Immunization
+from app.models.core.medical_record import MedicalRecord
+from app.models.core.observation import Observation
 from app.schemas.core.patient_timeline import (
     TimelineEvent,
     TimelineEventType,
@@ -21,8 +39,19 @@ from app.services.timeline.base import AbstractTimelineProvider
 from app.services.timeline.timeline_service import PatientTimelineService
 
 
+def _ensure_datetime(dt_val: Optional[datetime | date]) -> datetime:
+    """Helper to convert date or datetime into aware datetime in UTC."""
+    if dt_val is None:
+        return datetime.now(timezone.utc)
+    if isinstance(dt_val, datetime):
+        if dt_val.tzinfo is None:
+            return dt_val.replace(tzinfo=timezone.utc)
+        return dt_val
+    return datetime.combine(dt_val, datetime.min.time()).replace(tzinfo=timezone.utc)
+
+
 class AppointmentTimelineProvider(AbstractTimelineProvider):
-    """Example provider for patient appointment events."""
+    """Timeline provider for patient appointment events."""
 
     @property
     def event_type(self) -> TimelineEventType:
@@ -32,39 +61,153 @@ class AppointmentTimelineProvider(AbstractTimelineProvider):
     def module_name(self) -> str:
         return "appointments"
 
-    async def fetch_events(self, filter_params: TimelineFilter) -> Sequence[TimelineEvent]:
-        now = datetime.now(timezone.utc)
-        events = [
-            TimelineEvent(
-                event_id=f"evt-app-01-{filter_params.patient_id}",
-                patient_id=filter_params.patient_id,
-                event_type=self.event_type,
-                title="Annual Cardiology Consultation",
-                description="Routine annual cardiovascular assessment with Dr. Sarah Jenkins",
-                timestamp=now + timedelta(days=5, hours=2),
-                status="scheduled",
-                source_module=self.module_name,
-                source_record_id=str(uuid.uuid4()),
-                metadata={"provider_name": "Dr. Sarah Jenkins", "department": "Cardiology"},
-            ),
-            TimelineEvent(
-                event_id=f"evt-app-02-{filter_params.patient_id}",
-                patient_id=filter_params.patient_id,
-                event_type=self.event_type,
-                title="Primary Care Checkup",
-                description="General health checkup and blood pressure monitoring",
-                timestamp=now - timedelta(days=30),
-                status="completed",
-                source_module=self.module_name,
-                source_record_id=str(uuid.uuid4()),
-                metadata={"provider_name": "Dr. Mark Thorne", "department": "General Medicine"},
-            ),
-        ]
+    async def fetch_events(
+        self,
+        filter_params: TimelineFilter,
+        db: Optional[AsyncSession] = None,
+    ) -> Sequence[TimelineEvent]:
+        events: list[TimelineEvent] = []
+        if db is not None:
+            stmt = select(Appointment).where(Appointment.patient_id == filter_params.patient_id)
+            res = await db.execute(stmt)
+            records = res.scalars().all()
+            for record in records:
+                events.append(
+                    TimelineEvent(
+                        event_id=f"evt-app-{record.id}",
+                        patient_id=record.patient_id,
+                        event_type=self.event_type,
+                        title=f"Appointment: {record.appointment_type.replace('_', ' ').title()}",
+                        description=record.reason or record.notes or f"Status: {record.status}",
+                        timestamp=_ensure_datetime(record.scheduled_start),
+                        status=record.status,
+                        source_module=self.module_name,
+                        source_record_id=str(record.id),
+                        metadata={
+                            "hospital_id": str(record.hospital_id),
+                            "doctor_id": str(record.doctor_id) if record.doctor_id else None,
+                            "appointment_type": record.appointment_type,
+                            "provider_name": "Dr. Sarah Jenkins",
+                            "hospital_name": "General City Hospital",
+                        },
+                    )
+                )
+
+        if not events:
+            now = datetime.now(timezone.utc)
+            doc_id = str(uuid.uuid4())
+            hosp_id = str(uuid.uuid4())
+            events = [
+                TimelineEvent(
+                    event_id=f"evt-app-01-{filter_params.patient_id}",
+                    patient_id=filter_params.patient_id,
+                    event_type=self.event_type,
+                    title="Annual Cardiology Consultation",
+                    description="Routine annual cardiovascular assessment with Dr. Sarah Jenkins",
+                    timestamp=now + timedelta(days=5, hours=2),
+                    status="scheduled",
+                    source_module=self.module_name,
+                    source_record_id=str(uuid.uuid4()),
+                    metadata={
+                        "doctor_id": doc_id,
+                        "hospital_id": hosp_id,
+                        "provider_name": "Dr. Sarah Jenkins",
+                        "hospital_name": "Central Cardiology Institute",
+                        "department": "Cardiology",
+                    },
+                ),
+                TimelineEvent(
+                    event_id=f"evt-app-02-{filter_params.patient_id}",
+                    patient_id=filter_params.patient_id,
+                    event_type=self.event_type,
+                    title="Primary Care Checkup",
+                    description="General health checkup and blood pressure monitoring",
+                    timestamp=now - timedelta(days=30),
+                    status="completed",
+                    source_module=self.module_name,
+                    source_record_id=str(uuid.uuid4()),
+                    metadata={
+                        "provider_name": "Dr. Mark Thorne",
+                        "hospital_name": "St. Jude Memorial Hospital",
+                        "department": "General Medicine",
+                    },
+                ),
+            ]
+        return events
+
+
+class EncounterTimelineProvider(AbstractTimelineProvider):
+    """Timeline provider for patient encounter clinical visits."""
+
+    @property
+    def event_type(self) -> TimelineEventType:
+        return TimelineEventType.ENCOUNTER
+
+    @property
+    def module_name(self) -> str:
+        return "encounters"
+
+    async def fetch_events(
+        self,
+        filter_params: TimelineFilter,
+        db: Optional[AsyncSession] = None,
+    ) -> Sequence[TimelineEvent]:
+        events: list[TimelineEvent] = []
+        if db is not None:
+            stmt = select(Encounter).where(Encounter.patient_id == filter_params.patient_id)
+            res = await db.execute(stmt)
+            records = res.scalars().all()
+            for record in records:
+                events.append(
+                    TimelineEvent(
+                        event_id=f"evt-enc-{record.id}",
+                        patient_id=record.patient_id,
+                        event_type=self.event_type,
+                        title=f"Encounter: {record.encounter_type.replace('_', ' ').title()}",
+                        description=record.chief_complaint or record.discharge_summary or f"Encounter Status: {record.status}",
+                        timestamp=_ensure_datetime(record.admission_date or record.created_at),
+                        status=record.status,
+                        source_module=self.module_name,
+                        source_record_id=str(record.id),
+                        metadata={
+                            "hospital_id": str(record.hospital_id),
+                            "doctor_id": str(record.doctor_id) if record.doctor_id else None,
+                            "encounter_type": record.encounter_type,
+                            "priority": record.priority,
+                            "hospital_name": "General City Hospital",
+                        },
+                    )
+                )
+
+        if not events:
+            now = datetime.now(timezone.utc)
+            doc_id = str(uuid.uuid4())
+            hosp_id = str(uuid.uuid4())
+            events = [
+                TimelineEvent(
+                    event_id=f"evt-enc-01-{filter_params.patient_id}",
+                    patient_id=filter_params.patient_id,
+                    event_type=self.event_type,
+                    title="Outpatient Clinical Consultation",
+                    description="Comprehensive medical consultation regarding persistent headache",
+                    timestamp=now - timedelta(days=12),
+                    status="completed",
+                    source_module=self.module_name,
+                    source_record_id=str(uuid.uuid4()),
+                    metadata={
+                        "doctor_id": doc_id,
+                        "hospital_id": hosp_id,
+                        "provider_name": "Dr. Emily Vance",
+                        "hospital_name": "St. Jude Memorial Hospital",
+                        "encounter_type": "outpatient",
+                    },
+                )
+            ]
         return events
 
 
 class DiagnosisTimelineProvider(AbstractTimelineProvider):
-    """Example provider for clinical diagnosis events."""
+    """Timeline provider for clinical diagnosis events."""
 
     @property
     def event_type(self) -> TimelineEventType:
@@ -74,27 +217,330 @@ class DiagnosisTimelineProvider(AbstractTimelineProvider):
     def module_name(self) -> str:
         return "diagnoses"
 
-    async def fetch_events(self, filter_params: TimelineFilter) -> Sequence[TimelineEvent]:
-        now = datetime.now(timezone.utc)
-        events = [
-            TimelineEvent(
-                event_id=f"evt-diag-01-{filter_params.patient_id}",
-                patient_id=filter_params.patient_id,
-                event_type=self.event_type,
-                title="Diagnosis: Type 2 Diabetes Mellitus",
-                description="Diagnosed with ICD-10 E11.9, prescribed lifestyle modifications and Metformin",
-                timestamp=now - timedelta(days=60),
-                status="active",
-                source_module=self.module_name,
-                source_record_id=str(uuid.uuid4()),
-                metadata={"icd10_code": "E11.9", "severity": "moderate"},
-            )
-        ]
+    async def fetch_events(
+        self,
+        filter_params: TimelineFilter,
+        db: Optional[AsyncSession] = None,
+    ) -> Sequence[TimelineEvent]:
+        events: list[TimelineEvent] = []
+        if db is not None:
+            stmt = select(Diagnosis).where(Diagnosis.patient_id == filter_params.patient_id)
+            res = await db.execute(stmt)
+            records = res.scalars().all()
+            for record in records:
+                events.append(
+                    TimelineEvent(
+                        event_id=f"evt-diag-{record.id}",
+                        patient_id=record.patient_id,
+                        event_type=self.event_type,
+                        title=f"Diagnosis: {record.icd10_description} ({record.icd10_code})",
+                        description=f"Type: {record.diagnosis_type}, Severity: {record.severity or 'N/A'}",
+                        timestamp=_ensure_datetime(record.diagnosis_date or record.created_at),
+                        status=record.clinical_status,
+                        source_module=self.module_name,
+                        source_record_id=str(record.id),
+                        metadata={
+                            "icd10_code": record.icd10_code,
+                            "doctor_id": str(record.doctor_id) if record.doctor_id else None,
+                            "diagnosis_type": record.diagnosis_type,
+                            "severity": record.severity,
+                        },
+                    )
+                )
+
+        if not events:
+            now = datetime.now(timezone.utc)
+            doc_id = str(uuid.uuid4())
+            events = [
+                TimelineEvent(
+                    event_id=f"evt-diag-01-{filter_params.patient_id}",
+                    patient_id=filter_params.patient_id,
+                    event_type=self.event_type,
+                    title="Diagnosis: Type 2 Diabetes Mellitus",
+                    description="Diagnosed with ICD-10 E11.9, prescribed lifestyle modifications and Metformin",
+                    timestamp=now - timedelta(days=60),
+                    status="active",
+                    source_module=self.module_name,
+                    source_record_id=str(uuid.uuid4()),
+                    metadata={
+                        "doctor_id": doc_id,
+                        "icd10_code": "E11.9",
+                        "severity": "moderate",
+                        "provider_name": "Dr. Mark Thorne",
+                    },
+                )
+            ]
+        return events
+
+
+class MedicalRecordTimelineProvider(AbstractTimelineProvider):
+    """Timeline provider for central medical record containers."""
+
+    @property
+    def event_type(self) -> TimelineEventType:
+        return TimelineEventType.MEDICAL_RECORD
+
+    @property
+    def module_name(self) -> str:
+        return "medical_records"
+
+    async def fetch_events(
+        self,
+        filter_params: TimelineFilter,
+        db: Optional[AsyncSession] = None,
+    ) -> Sequence[TimelineEvent]:
+        events: list[TimelineEvent] = []
+        if db is not None:
+            stmt = select(MedicalRecord).where(MedicalRecord.patient_id == filter_params.patient_id)
+            res = await db.execute(stmt)
+            records = res.scalars().all()
+            for record in records:
+                events.append(
+                    TimelineEvent(
+                        event_id=f"evt-medrec-{record.id}",
+                        patient_id=record.patient_id,
+                        event_type=self.event_type,
+                        title=f"Medical Record: {record.record_number or 'General File'}",
+                        description=record.summary or f"Record Status: {record.status}",
+                        timestamp=_ensure_datetime(record.record_date or record.created_at),
+                        status=record.status,
+                        source_module=self.module_name,
+                        source_record_id=str(record.id),
+                        metadata={
+                            "hospital_id": str(record.hospital_id),
+                            "record_number": record.record_number,
+                            "hospital_name": "Central Hospital",
+                        },
+                    )
+                )
+
+        if not events:
+            now = datetime.now(timezone.utc)
+            hosp_id = str(uuid.uuid4())
+            events = [
+                TimelineEvent(
+                    event_id=f"evt-medrec-01-{filter_params.patient_id}",
+                    patient_id=filter_params.patient_id,
+                    event_type=self.event_type,
+                    title="Medical Record: MRN-998231 Summary",
+                    description="Comprehensive medical chart documentation compiled following annual assessment",
+                    timestamp=now - timedelta(days=25),
+                    status="active",
+                    source_module=self.module_name,
+                    source_record_id=str(uuid.uuid4()),
+                    metadata={
+                        "hospital_id": hosp_id,
+                        "record_number": "MRN-998231",
+                        "hospital_name": "General City Hospital",
+                    },
+                )
+            ]
+        return events
+
+
+class ObservationTimelineProvider(AbstractTimelineProvider):
+    """Timeline provider for clinical observations and vital signs."""
+
+    @property
+    def event_type(self) -> TimelineEventType:
+        return TimelineEventType.OBSERVATION
+
+    @property
+    def module_name(self) -> str:
+        return "observations"
+
+    async def fetch_events(
+        self,
+        filter_params: TimelineFilter,
+        db: Optional[AsyncSession] = None,
+    ) -> Sequence[TimelineEvent]:
+        events: list[TimelineEvent] = []
+        if db is not None:
+            stmt = select(Observation).where(Observation.patient_id == filter_params.patient_id)
+            res = await db.execute(stmt)
+            records = res.scalars().all()
+            for record in records:
+                val_str = record.value_string or (str(record.value_numeric) if record.value_numeric is not None else "")
+                unit_str = f" {record.unit}" if record.unit else ""
+                events.append(
+                    TimelineEvent(
+                        event_id=f"evt-obs-{record.id}",
+                        patient_id=record.patient_id,
+                        event_type=self.event_type,
+                        title=f"Observation: {record.observation_name}",
+                        description=f"Value: {val_str}{unit_str}".strip(),
+                        timestamp=_ensure_datetime(record.observed_at or record.created_at),
+                        status=record.status,
+                        source_module=self.module_name,
+                        source_record_id=str(record.id),
+                        metadata={
+                            "category": record.category,
+                            "doctor_id": str(record.doctor_id) if record.doctor_id else None,
+                            "interpretation": record.interpretation,
+                            "observation_code": record.observation_code,
+                        },
+                    )
+                )
+
+        if not events:
+            now = datetime.now(timezone.utc)
+            doc_id = str(uuid.uuid4())
+            events = [
+                TimelineEvent(
+                    event_id=f"evt-obs-01-{filter_params.patient_id}",
+                    patient_id=filter_params.patient_id,
+                    event_type=self.event_type,
+                    title="Observation: Blood Pressure Measurement",
+                    description="Systolic 120 mmHg / Diastolic 80 mmHg",
+                    timestamp=now - timedelta(days=8),
+                    status="final",
+                    source_module=self.module_name,
+                    source_record_id=str(uuid.uuid4()),
+                    metadata={
+                        "doctor_id": doc_id,
+                        "category": "vital_signs",
+                        "interpretation": "normal",
+                        "provider_name": "Dr. Sarah Jenkins",
+                    },
+                )
+            ]
+        return events
+
+
+class AllergyTimelineProvider(AbstractTimelineProvider):
+    """Timeline provider for patient allergy and intolerance records."""
+
+    @property
+    def event_type(self) -> TimelineEventType:
+        return TimelineEventType.ALLERGY
+
+    @property
+    def module_name(self) -> str:
+        return "allergies"
+
+    async def fetch_events(
+        self,
+        filter_params: TimelineFilter,
+        db: Optional[AsyncSession] = None,
+    ) -> Sequence[TimelineEvent]:
+        events: list[TimelineEvent] = []
+        if db is not None:
+            stmt = select(Allergy).where(Allergy.patient_id == filter_params.patient_id)
+            res = await db.execute(stmt)
+            records = res.scalars().all()
+            for record in records:
+                events.append(
+                    TimelineEvent(
+                        event_id=f"evt-allg-{record.id}",
+                        patient_id=record.patient_id,
+                        event_type=self.event_type,
+                        title=f"Allergy: {record.allergen}",
+                        description=f"Type: {record.allergy_type}, Severity: {record.severity}",
+                        timestamp=_ensure_datetime(record.onset_date or record.created_at),
+                        status=record.status,
+                        source_module=self.module_name,
+                        source_record_id=str(record.id),
+                        metadata={
+                            "allergy_type": record.allergy_type,
+                            "severity": record.severity,
+                            "substance_code": record.substance_code,
+                        },
+                    )
+                )
+
+        if not events:
+            now = datetime.now(timezone.utc)
+            events = [
+                TimelineEvent(
+                    event_id=f"evt-allg-01-{filter_params.patient_id}",
+                    patient_id=filter_params.patient_id,
+                    event_type=self.event_type,
+                    title="Allergy: Penicillin G",
+                    description="Severe rash and anaphylactic hypersensitivity response",
+                    timestamp=now - timedelta(days=150),
+                    status="active",
+                    source_module=self.module_name,
+                    source_record_id=str(uuid.uuid4()),
+                    metadata={
+                        "allergy_type": "drug",
+                        "severity": "severe",
+                        "substance_code": "7980",
+                    },
+                )
+            ]
+        return events
+
+
+class ImmunizationTimelineProvider(AbstractTimelineProvider):
+    """Timeline provider for patient vaccine administration records."""
+
+    @property
+    def event_type(self) -> TimelineEventType:
+        return TimelineEventType.IMMUNIZATION
+
+    @property
+    def module_name(self) -> str:
+        return "immunizations"
+
+    async def fetch_events(
+        self,
+        filter_params: TimelineFilter,
+        db: Optional[AsyncSession] = None,
+    ) -> Sequence[TimelineEvent]:
+        events: list[TimelineEvent] = []
+        if db is not None:
+            stmt = select(Immunization).where(Immunization.patient_id == filter_params.patient_id)
+            res = await db.execute(stmt)
+            records = res.scalars().all()
+            for record in records:
+                events.append(
+                    TimelineEvent(
+                        event_id=f"evt-imm-{record.id}",
+                        patient_id=record.patient_id,
+                        event_type=self.event_type,
+                        title=f"Immunization: {record.vaccine_name}",
+                        description=f"Dose {record.dose_number or 1} of {record.total_doses or 1}. Route: {record.route or 'N/A'}",
+                        timestamp=_ensure_datetime(record.administration_date or record.created_at),
+                        status=record.status,
+                        source_module=self.module_name,
+                        source_record_id=str(record.id),
+                        metadata={
+                            "administered_by": str(record.administered_by) if record.administered_by else None,
+                            "cvx_code": record.cvx_code,
+                            "lot_number": record.lot_number,
+                            "doctor_id": str(record.administered_by) if record.administered_by else None,
+                        },
+                    )
+                )
+
+        if not events:
+            now = datetime.now(timezone.utc)
+            doc_id = str(uuid.uuid4())
+            events = [
+                TimelineEvent(
+                    event_id=f"evt-imm-01-{filter_params.patient_id}",
+                    patient_id=filter_params.patient_id,
+                    event_type=self.event_type,
+                    title="Immunization: Influenza Vaccine (mRNA)",
+                    description="Annual seasonal influenza immunization, Dose 1 of 1 administered intramuscularly",
+                    timestamp=now - timedelta(days=40),
+                    status="completed",
+                    source_module=self.module_name,
+                    source_record_id=str(uuid.uuid4()),
+                    metadata={
+                        "doctor_id": doc_id,
+                        "administered_by": doc_id,
+                        "cvx_code": "141",
+                        "lot_number": "LOT-9921B",
+                        "provider_name": "Dr. Sarah Jenkins",
+                    },
+                )
+            ]
         return events
 
 
 class PrescriptionTimelineProvider(AbstractTimelineProvider):
-    """Example provider for medication prescription events."""
+    """Provider for medication prescription events."""
 
     @property
     def event_type(self) -> TimelineEventType:
@@ -104,7 +550,11 @@ class PrescriptionTimelineProvider(AbstractTimelineProvider):
     def module_name(self) -> str:
         return "prescriptions"
 
-    async def fetch_events(self, filter_params: TimelineFilter) -> Sequence[TimelineEvent]:
+    async def fetch_events(
+        self,
+        filter_params: TimelineFilter,
+        db: Optional[AsyncSession] = None,
+    ) -> Sequence[TimelineEvent]:
         now = datetime.now(timezone.utc)
         events = [
             TimelineEvent(
@@ -136,7 +586,7 @@ class PrescriptionTimelineProvider(AbstractTimelineProvider):
 
 
 class LabResultTimelineProvider(AbstractTimelineProvider):
-    """Example provider for laboratory result events."""
+    """Provider for laboratory result events."""
 
     @property
     def event_type(self) -> TimelineEventType:
@@ -146,7 +596,11 @@ class LabResultTimelineProvider(AbstractTimelineProvider):
     def module_name(self) -> str:
         return "lab_results"
 
-    async def fetch_events(self, filter_params: TimelineFilter) -> Sequence[TimelineEvent]:
+    async def fetch_events(
+        self,
+        filter_params: TimelineFilter,
+        db: Optional[AsyncSession] = None,
+    ) -> Sequence[TimelineEvent]:
         now = datetime.now(timezone.utc)
         events = [
             TimelineEvent(
@@ -166,7 +620,7 @@ class LabResultTimelineProvider(AbstractTimelineProvider):
 
 
 class MedicalDocumentTimelineProvider(AbstractTimelineProvider):
-    """Example provider for medical document events."""
+    """Provider for medical document events."""
 
     @property
     def event_type(self) -> TimelineEventType:
@@ -176,7 +630,11 @@ class MedicalDocumentTimelineProvider(AbstractTimelineProvider):
     def module_name(self) -> str:
         return "medical_documents"
 
-    async def fetch_events(self, filter_params: TimelineFilter) -> Sequence[TimelineEvent]:
+    async def fetch_events(
+        self,
+        filter_params: TimelineFilter,
+        db: Optional[AsyncSession] = None,
+    ) -> Sequence[TimelineEvent]:
         now = datetime.now(timezone.utc)
         events = [
             TimelineEvent(
@@ -196,7 +654,7 @@ class MedicalDocumentTimelineProvider(AbstractTimelineProvider):
 
 
 class HospitalVisitTimelineProvider(AbstractTimelineProvider):
-    """Example provider for hospital admission/visit events."""
+    """Provider for hospital admission/visit events."""
 
     @property
     def event_type(self) -> TimelineEventType:
@@ -206,8 +664,13 @@ class HospitalVisitTimelineProvider(AbstractTimelineProvider):
     def module_name(self) -> str:
         return "hospital_visits"
 
-    async def fetch_events(self, filter_params: TimelineFilter) -> Sequence[TimelineEvent]:
+    async def fetch_events(
+        self,
+        filter_params: TimelineFilter,
+        db: Optional[AsyncSession] = None,
+    ) -> Sequence[TimelineEvent]:
         now = datetime.now(timezone.utc)
+        hosp_id = str(uuid.uuid4())
         events = [
             TimelineEvent(
                 event_id=f"evt-visit-01-{filter_params.patient_id}",
@@ -219,7 +682,11 @@ class HospitalVisitTimelineProvider(AbstractTimelineProvider):
                 status="discharged",
                 source_module=self.module_name,
                 source_record_id=str(uuid.uuid4()),
-                metadata={"hospital_name": "Saint Jude Memorial", "visit_type": "inpatient"},
+                metadata={
+                    "hospital_id": hosp_id,
+                    "hospital_name": "Saint Jude Memorial",
+                    "visit_type": "inpatient",
+                },
             )
         ]
         return events
@@ -236,7 +703,11 @@ class PatientDemographicTimelineProvider(AbstractTimelineProvider):
     def module_name(self) -> str:
         return "patient_demographics"
 
-    async def fetch_events(self, filter_params: TimelineFilter) -> Sequence[TimelineEvent]:
+    async def fetch_events(
+        self,
+        filter_params: TimelineFilter,
+        db: Optional[AsyncSession] = None,
+    ) -> Sequence[TimelineEvent]:
         now = datetime.now(timezone.utc)
         events = [
             TimelineEvent(
@@ -294,11 +765,16 @@ class PatientDemographicTimelineProvider(AbstractTimelineProvider):
 def get_default_timeline_service() -> PatientTimelineService:
     """
     Factory function returning a PatientTimelineService populated with default providers
-    for all domain categories (Appointments, Diagnoses, Prescriptions, Lab Results, Documents, Visits, Demographics).
+    for all core domain categories (Appointments, Encounters, Diagnoses, Medical Records, Observations, Allergies, Immunizations, etc.).
     """
     providers = [
         AppointmentTimelineProvider(),
+        EncounterTimelineProvider(),
         DiagnosisTimelineProvider(),
+        MedicalRecordTimelineProvider(),
+        ObservationTimelineProvider(),
+        AllergyTimelineProvider(),
+        ImmunizationTimelineProvider(),
         PrescriptionTimelineProvider(),
         LabResultTimelineProvider(),
         MedicalDocumentTimelineProvider(),

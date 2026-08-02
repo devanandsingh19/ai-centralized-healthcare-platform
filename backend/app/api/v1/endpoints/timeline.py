@@ -12,7 +12,9 @@ from datetime import datetime
 from typing import Annotated, Optional
 
 from fastapi import APIRouter, Depends, Query, status
+from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.database.session import get_db
 from app.schemas.core.patient_timeline import (
     PatientTimelineResponse,
     TimelineEventType,
@@ -32,14 +34,19 @@ router = APIRouter(prefix="/patients", tags=["Patient Timeline"])
     response_model=PatientTimelineResponse,
     status_code=status.HTTP_200_OK,
     summary="Get patient unified timeline",
-    description="Retrieves unified chronologically ordered events across Appointments, Diagnoses, Prescriptions, Lab Results, Documents, and Visits.",
+    description="Retrieves unified chronologically ordered events across Appointments, Encounters, Diagnoses, Medical Records, Observations, Allergies, and Immunizations.",
 )
 async def get_patient_timeline(
     patient_id: uuid.UUID,
     user: Annotated[dict, Depends(RequirePermission("patient", "read"))],
+    db: Annotated[AsyncSession, Depends(get_db)],
     event_types: Annotated[Optional[list[TimelineEventType]], Query(description="Filter by event types")] = None,
     start_date: Annotated[Optional[datetime], Query(description="Start timestamp filter")] = None,
     end_date: Annotated[Optional[datetime], Query(description="End timestamp filter")] = None,
+    hospital_id: Annotated[Optional[uuid.UUID], Query(description="Filter by Hospital ID")] = None,
+    doctor_id: Annotated[Optional[uuid.UUID], Query(description="Filter by Doctor / Practitioner User ID")] = None,
+    hospital: Annotated[Optional[str], Query(description="Filter by Hospital name or ID string")] = None,
+    doctor: Annotated[Optional[str], Query(description="Filter by Doctor name or ID string")] = None,
     source_modules: Annotated[Optional[list[str]], Query(description="Filter by originating modules")] = None,
     search_query: Annotated[Optional[str], Query(description="Search keyword in title/description")] = None,
     sort_order: Annotated[TimelineSortOrder, Query(description="Sort direction ('desc' for newest first, 'asc' for chronological)")] = TimelineSortOrder.DESC,
@@ -52,6 +59,10 @@ async def get_patient_timeline(
         event_types=event_types,
         start_date=start_date,
         end_date=end_date,
+        hospital_id=hospital_id,
+        doctor_id=doctor_id,
+        hospital=hospital,
+        doctor=doctor,
         source_modules=source_modules,
         search_query=search_query,
         sort_order=sort_order,
@@ -59,4 +70,4 @@ async def get_patient_timeline(
         page_size=page_size,
     )
     timeline_service = get_default_timeline_service()
-    return await timeline_service.get_patient_timeline(filter_params)
+    return await timeline_service.get_patient_timeline(filter_params, db=db)

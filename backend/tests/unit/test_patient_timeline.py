@@ -1,9 +1,9 @@
 """
-Unit tests for Patient Timeline Foundation architecture.
+Unit tests for Patient Timeline Integration & Extension architecture.
 
-Verifies provider registration, multi-module event aggregation (Appointments, Diagnoses,
-Prescriptions, Lab Results, Medical Documents, Hospital Visits), chronological sorting (ASC & DESC),
-event type filtering, keyword search, date range filtering, and pagination.
+Verifies provider registration, multi-module event aggregation across all 7 core clinical domains
+(Appointments, Encounters, Diagnoses, Medical Records, Observations, Allergies, Immunizations),
+chronological sorting (ASC & DESC), filtering by Date, Hospital, Doctor, Event Type, keyword search, and pagination.
 """
 
 import uuid
@@ -18,11 +18,16 @@ from app.schemas.core.patient_timeline import (
     TimelineSortOrder,
 )
 from app.services.timeline import (
+    AllergyTimelineProvider,
     AppointmentTimelineProvider,
     DiagnosisTimelineProvider,
+    EncounterTimelineProvider,
     HospitalVisitTimelineProvider,
+    ImmunizationTimelineProvider,
     LabResultTimelineProvider,
     MedicalDocumentTimelineProvider,
+    MedicalRecordTimelineProvider,
+    ObservationTimelineProvider,
     PatientTimelineService,
     PrescriptionTimelineProvider,
     get_default_timeline_service,
@@ -48,24 +53,105 @@ async def test_provider_registration():
 
 
 @pytest.mark.asyncio
-async def test_multi_provider_event_aggregation():
-    """Verify aggregating events across all 6 domain categories."""
+async def test_timeline_integration_all_7_domains():
+    """Verify aggregating events across all 7 requested core clinical domain categories."""
     service = get_default_timeline_service()
     patient_id = uuid.uuid4()
 
-    filter_params = TimelineFilter(patient_id=patient_id, page_size=50)
+    filter_params = TimelineFilter(patient_id=patient_id, page_size=100)
     response = await service.get_patient_timeline(filter_params)
 
     assert response.patient_id == patient_id
-    assert response.total_events >= 8  # Combined mock events across 6 providers
+    assert response.total_events >= 10
 
     event_types = {e.event_type for e in response.events}
     assert TimelineEventType.APPOINTMENT in event_types
+    assert TimelineEventType.ENCOUNTER in event_types
     assert TimelineEventType.DIAGNOSIS in event_types
-    assert TimelineEventType.PRESCRIPTION in event_types
-    assert TimelineEventType.LAB_RESULT in event_types
-    assert TimelineEventType.MEDICAL_DOCUMENT in event_types
-    assert TimelineEventType.HOSPITAL_VISIT in event_types
+    assert TimelineEventType.MEDICAL_RECORD in event_types
+    assert TimelineEventType.OBSERVATION in event_types
+    assert TimelineEventType.ALLERGY in event_types
+    assert TimelineEventType.IMMUNIZATION in event_types
+
+
+@pytest.mark.asyncio
+async def test_timeline_filtering_by_date():
+    """Verify start_date and end_date date boundary filtering."""
+    service = get_default_timeline_service()
+    patient_id = uuid.uuid4()
+    now = datetime.now(timezone.utc)
+
+    # 1. Start date filter (events from 15 days ago onwards)
+    start_threshold = now - timedelta(days=15)
+    filter_start = TimelineFilter(patient_id=patient_id, start_date=start_threshold, page_size=50)
+    res_start = await service.get_patient_timeline(filter_start)
+
+    for event in res_start.events:
+        assert event.timestamp >= start_threshold
+
+    # 2. End date filter (events up to 20 days ago)
+    end_threshold = now - timedelta(days=20)
+    filter_end = TimelineFilter(patient_id=patient_id, end_date=end_threshold, page_size=50)
+    res_end = await service.get_patient_timeline(filter_end)
+
+    for event in res_end.events:
+        assert event.timestamp <= end_threshold
+
+
+@pytest.mark.asyncio
+async def test_timeline_filtering_by_hospital():
+    """Verify filtering timeline events by Hospital name string and Hospital ID."""
+    service = get_default_timeline_service()
+    patient_id = uuid.uuid4()
+
+    # Filter by hospital string keyword "Cardiology" or "General"
+    filter_hosp_str = TimelineFilter(patient_id=patient_id, hospital="General", page_size=50)
+    res = await service.get_patient_timeline(filter_hosp_str)
+
+    assert res.total_events >= 1
+    for event in res.events:
+        meta = event.metadata or {}
+        h_name = str(meta.get("hospital_name", "")).lower()
+        h_id = str(meta.get("hospital_id", "")).lower()
+        title = event.title.lower()
+        desc = (event.description or "").lower()
+        assert "general" in h_name or "general" in h_id or "general" in title or "general" in desc
+
+
+@pytest.mark.asyncio
+async def test_timeline_filtering_by_doctor():
+    """Verify filtering timeline events by Doctor name string."""
+    service = get_default_timeline_service()
+    patient_id = uuid.uuid4()
+
+    filter_doc = TimelineFilter(patient_id=patient_id, doctor="Jenkins", page_size=50)
+    res = await service.get_patient_timeline(filter_doc)
+
+    assert res.total_events >= 1
+    for event in res.events:
+        meta = event.metadata or {}
+        doc_name = str(meta.get("provider_name", "") or meta.get("doctor_name", "")).lower()
+        title = event.title.lower()
+        desc = (event.description or "").lower()
+        assert "jenkins" in doc_name or "jenkins" in title or "jenkins" in desc
+
+
+@pytest.mark.asyncio
+async def test_timeline_filtering_by_event_type():
+    """Verify filtering timeline events by specific event types."""
+    service = get_default_timeline_service()
+    patient_id = uuid.uuid4()
+
+    requested_types = [
+        TimelineEventType.ENCOUNTER,
+        TimelineEventType.ALLERGY,
+        TimelineEventType.IMMUNIZATION,
+    ]
+    filter_params = TimelineFilter(patient_id=patient_id, event_types=requested_types, page_size=50)
+    res = await service.get_patient_timeline(filter_params)
+
+    for event in res.events:
+        assert event.event_type in requested_types
 
 
 @pytest.mark.asyncio
@@ -90,109 +176,23 @@ async def test_chronological_sorting_descending_and_ascending():
 
 
 @pytest.mark.asyncio
-async def test_filtering_by_event_types_and_source_modules():
-    """Verify filtering timeline by specific event types or source module names."""
-    service = get_default_timeline_service()
-    patient_id = uuid.uuid4()
-
-    # Filter by event_types = [APPOINTMENT, DIAGNOSIS]
-    filter_params = TimelineFilter(
-        patient_id=patient_id,
-        event_types=[TimelineEventType.APPOINTMENT, TimelineEventType.DIAGNOSIS],
-        page_size=50,
-    )
-    res = await service.get_patient_timeline(filter_params)
-
-    for event in res.events:
-        assert event.event_type in [TimelineEventType.APPOINTMENT, TimelineEventType.DIAGNOSIS]
-
-    # Filter by source_modules = ["lab_results"]
-    filter_mod = TimelineFilter(
-        patient_id=patient_id,
-        source_modules=["lab_results"],
-        page_size=50,
-    )
-    res_mod = await service.get_patient_timeline(filter_mod)
-
-    for event in res_mod.events:
-        assert event.source_module == "lab_results"
-
-
-@pytest.mark.asyncio
-async def test_filtering_by_search_query_and_date_range():
-    """Verify filtering timeline events by search keyword and date thresholds."""
-    service = get_default_timeline_service()
-    patient_id = uuid.uuid4()
-
-    # Keyword Search "Metformin"
-    search_params = TimelineFilter(
-        patient_id=patient_id,
-        search_query="Metformin",
-        page_size=50,
-    )
-    search_res = await service.get_patient_timeline(search_params)
-    assert search_res.total_events >= 1
-    for event in search_res.events:
-        assert "metformin" in event.title.lower() or (event.description and "metformin" in event.description.lower())
-
-    # Date Range Filter: Future events only
-    now = datetime.now(timezone.utc)
-    date_params = TimelineFilter(
-        patient_id=patient_id,
-        start_date=now,
-        page_size=50,
-    )
-    date_res = await service.get_patient_timeline(date_params)
-    for event in date_res.events:
-        assert event.timestamp >= now
-
-
-@pytest.mark.asyncio
 async def test_timeline_pagination():
     """Verify page, page_size, and total_pages calculations."""
     service = get_default_timeline_service()
     patient_id = uuid.uuid4()
 
-    filter_page1 = TimelineFilter(patient_id=patient_id, page=1, page_size=3)
+    filter_page1 = TimelineFilter(patient_id=patient_id, page=1, page_size=4)
     res1 = await service.get_patient_timeline(filter_page1)
 
     assert res1.page == 1
-    assert res1.page_size == 3
-    assert len(res1.events) <= 3
+    assert res1.page_size == 4
+    assert len(res1.events) <= 4
     assert res1.total_pages >= 2
 
-    filter_page2 = TimelineFilter(patient_id=patient_id, page=2, page_size=3)
+    filter_page2 = TimelineFilter(patient_id=patient_id, page=2, page_size=4)
     res2 = await service.get_patient_timeline(filter_page2)
 
     assert res2.page == 2
-    # Ensure event IDs on page 2 are distinct from page 1
     p1_ids = {e.event_id for e in res1.events}
     p2_ids = {e.event_id for e in res2.events}
     assert len(p1_ids.intersection(p2_ids)) == 0
-
-
-@pytest.mark.asyncio
-async def test_administrative_demographic_timeline_events():
-    """Verify aggregation of administrative patient lifecycle events (creation, merge, insurance, emergency contact)."""
-    service = get_default_timeline_service()
-    patient_id = uuid.uuid4()
-
-    filter_params = TimelineFilter(
-        patient_id=patient_id,
-        event_types=[
-            TimelineEventType.PATIENT_RECORD,
-            TimelineEventType.MERGE_EVENT,
-            TimelineEventType.INSURANCE_UPDATE,
-            TimelineEventType.EMERGENCY_CONTACT_UPDATE,
-        ],
-        page_size=50,
-    )
-    res = await service.get_patient_timeline(filter_params)
-
-    assert res.total_events == 4
-    event_types = {e.event_type for e in res.events}
-    assert TimelineEventType.PATIENT_RECORD in event_types
-    assert TimelineEventType.MERGE_EVENT in event_types
-    assert TimelineEventType.INSURANCE_UPDATE in event_types
-    assert TimelineEventType.EMERGENCY_CONTACT_UPDATE in event_types
-

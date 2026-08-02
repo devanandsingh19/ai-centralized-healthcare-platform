@@ -8,7 +8,10 @@ Medical Documents, Hospital Visits) implement this contract to register event st
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
-from typing import Sequence
+from typing import TYPE_CHECKING, Optional, Sequence
+
+if TYPE_CHECKING:
+    from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.schemas.core.patient_timeline import (
     TimelineEvent,
@@ -35,12 +38,17 @@ class AbstractTimelineProvider(ABC):
         pass
 
     @abstractmethod
-    async def fetch_events(self, filter_params: TimelineFilter) -> Sequence[TimelineEvent]:
+    async def fetch_events(
+        self,
+        filter_params: TimelineFilter,
+        db: Optional[AsyncSession] = None,
+    ) -> Sequence[TimelineEvent]:
         """
         Fetch timeline events for a given patient matching filter parameters.
 
         Args:
             filter_params: Filtering, pagination, and date range parameters.
+            db: Optional async SQLAlchemy session for querying domain tables.
 
         Returns:
             Sequence[TimelineEvent]: Collection of normalized timeline events.

@@ -18,7 +18,12 @@ class TimelineEventType(str, Enum):
     """Supported healthcare event categories for patient timeline."""
 
     APPOINTMENT = "APPOINTMENT"
+    ENCOUNTER = "ENCOUNTER"
     DIAGNOSIS = "DIAGNOSIS"
+    MEDICAL_RECORD = "MEDICAL_RECORD"
+    OBSERVATION = "OBSERVATION"
+    ALLERGY = "ALLERGY"
+    IMMUNIZATION = "IMMUNIZATION"
     PRESCRIPTION = "PRESCRIPTION"
     LAB_RESULT = "LAB_RESULT"
     MEDICAL_DOCUMENT = "MEDICAL_DOCUMENT"
@@ -61,6 +66,10 @@ class TimelineFilter(BaseModel):
     start_date: Optional[datetime] = Field(None, description="Filter events starting at or after timestamp")
     end_date: Optional[datetime] = Field(None, description="Filter events ending at or before timestamp")
     source_modules: Optional[list[str]] = Field(None, description="Filter by source module names")
+    hospital_id: Optional[uuid.UUID] = Field(None, description="Filter by Hospital / Organization ID")
+    doctor_id: Optional[uuid.UUID] = Field(None, description="Filter by Doctor / Practitioner User ID")
+    hospital: Optional[str] = Field(None, max_length=100, description="Filter by Hospital name or ID string")
+    doctor: Optional[str] = Field(None, max_length=100, description="Filter by Doctor name or ID string")
     search_query: Optional[str] = Field(None, max_length=100, description="Keyword filter matching title/description")
     sort_order: TimelineSortOrder = Field(TimelineSortOrder.DESC, description="Chronological sort order: 'desc' (newest first) or 'asc'")
     page: int = Field(1, ge=1, description="Page index (1-based)")
