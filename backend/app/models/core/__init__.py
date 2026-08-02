@@ -33,6 +33,11 @@ from app.models.core.laboratory_order_item import LaboratoryOrderItem
 from app.models.core.laboratory_test import LaboratoryTest
 from app.models.core.master_patient_index import MasterPatientIndex
 from app.models.core.medical_record import MedicalRecord
+from app.models.core.medication import Medication
+from app.models.core.medication_category import MedicationCategory
+from app.models.core.medication_frequency import MedicationFrequency
+from app.models.core.medication_instruction import MedicationInstruction
+from app.models.core.medication_route import MedicationRoute
 from app.models.core.observation import Observation
 from app.models.core.observation_category import ObservationCategory
 from app.models.core.observation_reference_range import ObservationReferenceRange
@@ -48,6 +53,8 @@ from app.models.core.patient_identifier import PatientIdentifier
 from app.models.core.patient_insurance import PatientInsurance
 from app.models.core.patient_merge_history import PatientMergeHistory
 from app.models.core.plan import Plan
+from app.models.core.prescription import Prescription
+from app.models.core.prescription_item import PrescriptionItem
 from app.models.core.problem_list import ProblemList
 from app.models.core.reference_range import ReferenceRange
 from app.models.core.result_attachment import ResultAttachment
@@ -91,6 +98,11 @@ __all__ = [
     "LaboratoryTest",
     "MasterPatientIndex",
     "MedicalRecord",
+    "Medication",
+    "MedicationCategory",
+    "MedicationFrequency",
+    "MedicationInstruction",
+    "MedicationRoute",
     "Observation",
     "ObservationCategory",
     "ObservationReferenceRange",
@@ -106,6 +118,8 @@ __all__ = [
     "PatientInsurance",
     "PatientMergeHistory",
     "Plan",
+    "Prescription",
+    "PrescriptionItem",
     "ProblemList",
     "ReferenceRange",
     "ResultAttachment",

@@ -191,6 +191,38 @@ from app.schemas.core.medical_record import (
     MedicalRecordRead,
     MedicalRecordUpdate,
 )
+from app.schemas.core.medication import (
+    MedicationBase,
+    MedicationCreate,
+    MedicationPaginatedResponse,
+    MedicationRead,
+    MedicationUpdate,
+)
+from app.schemas.core.medication_category import (
+    MedicationCategoryBase,
+    MedicationCategoryCreate,
+    MedicationCategoryPaginatedResponse,
+    MedicationCategoryRead,
+    MedicationCategoryUpdate,
+)
+from app.schemas.core.medication_frequency import (
+    MedicationFrequencyBase,
+    MedicationFrequencyCreate,
+    MedicationFrequencyRead,
+    MedicationFrequencyUpdate,
+)
+from app.schemas.core.medication_instruction import (
+    MedicationInstructionBase,
+    MedicationInstructionCreate,
+    MedicationInstructionRead,
+    MedicationInstructionUpdate,
+)
+from app.schemas.core.medication_route import (
+    MedicationRouteBase,
+    MedicationRouteCreate,
+    MedicationRouteRead,
+    MedicationRouteUpdate,
+)
 from app.schemas.core.observation import (
     ObservationBase,
     ObservationCreate,
@@ -274,6 +306,19 @@ from app.schemas.core.plan import (
     PlanCreate,
     PlanRead,
     PlanUpdate,
+)
+from app.schemas.core.prescription import (
+    PrescriptionBase,
+    PrescriptionCreate,
+    PrescriptionPaginatedResponse,
+    PrescriptionRead,
+    PrescriptionUpdate,
+)
+from app.schemas.core.prescription_item import (
+    PrescriptionItemBase,
+    PrescriptionItemCreate,
+    PrescriptionItemRead,
+    PrescriptionItemUpdate,
 )
 from app.schemas.core.problem_list import (
     ProblemListBase,
@@ -473,6 +518,28 @@ __all__ = [
     "MedicalRecordPaginatedResponse",
     "MedicalRecordRead",
     "MedicalRecordUpdate",
+    "MedicationBase",
+    "MedicationCategoryBase",
+    "MedicationCategoryCreate",
+    "MedicationCategoryPaginatedResponse",
+    "MedicationCategoryRead",
+    "MedicationCategoryUpdate",
+    "MedicationCreate",
+    "MedicationFrequencyBase",
+    "MedicationFrequencyCreate",
+    "MedicationFrequencyRead",
+    "MedicationFrequencyUpdate",
+    "MedicationInstructionBase",
+    "MedicationInstructionCreate",
+    "MedicationInstructionRead",
+    "MedicationInstructionUpdate",
+    "MedicationPaginatedResponse",
+    "MedicationRead",
+    "MedicationRouteBase",
+    "MedicationRouteCreate",
+    "MedicationRouteRead",
+    "MedicationRouteUpdate",
+    "MedicationUpdate",
     "ObservationBase",
     "ObservationCategoryBase",
     "ObservationCategoryCreate",
@@ -524,6 +591,15 @@ __all__ = [
     "PlanCreate",
     "PlanRead",
     "PlanUpdate",
+    "PrescriptionBase",
+    "PrescriptionCreate",
+    "PrescriptionItemBase",
+    "PrescriptionItemCreate",
+    "PrescriptionItemRead",
+    "PrescriptionItemUpdate",
+    "PrescriptionPaginatedResponse",
+    "PrescriptionRead",
+    "PrescriptionUpdate",
     "ProblemListBase",
     "ProblemListCreate",
     "ProblemListPaginatedResponse",

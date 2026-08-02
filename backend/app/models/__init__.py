@@ -4,7 +4,7 @@ Database models package.
 Contains SQLAlchemy ORM models organized by schema:
 - security/ — User, Role, Permission, UserRole, RolePermission, RefreshToken, UserProfile, AuditLog
 - integration/ — Organization (Hospital), Department, ConnectorType, OrganizationSettings, Connector, SyncJob
-- core/ — Patient, MasterPatientIndex, PatientIdentifier, PatientAlias, PatientMergeHistory, PatientAddress, PatientContactInfo, PatientGuardian, PatientDemographicMetadata, Encounter, Visit, VisitType, EncounterParticipant, EncounterStatus, MedicalRecord, ClinicalNote, SOAPNote, ChiefComplaint, HistoryOfPresentIllness, PastMedicalHistory, FamilyHistory, SocialHistory, Assessment, Plan, DiagnosisCategory, Diagnosis, ProblemList, DiagnosisHistory, Allergy, AllergyReaction, Vaccine, Immunization, ImmunizationHistory, ObservationCategory, ObservationReferenceRange, VitalSigns, Observation, AppointmentType, AppointmentStatus, Appointment, AppointmentReminder, Laboratory, LaboratoryDepartment, LaboratoryCategory, LaboratoryTest, LaboratoryOrder, LaboratoryOrderItem, LabResult, LabResultItem, ReferenceRange, ResultAttachment, CriticalValue, ResultVerification
+- core/ — Patient, MasterPatientIndex, PatientIdentifier, PatientAlias, PatientMergeHistory, PatientAddress, PatientContactInfo, PatientGuardian, PatientDemographicMetadata, Encounter, Visit, VisitType, EncounterParticipant, EncounterStatus, MedicalRecord, ClinicalNote, SOAPNote, ChiefComplaint, HistoryOfPresentIllness, PastMedicalHistory, FamilyHistory, SocialHistory, Assessment, Plan, DiagnosisCategory, Diagnosis, ProblemList, DiagnosisHistory, Allergy, AllergyReaction, Vaccine, Immunization, ImmunizationHistory, ObservationCategory, ObservationReferenceRange, VitalSigns, Observation, AppointmentType, AppointmentStatus, Appointment, AppointmentReminder, Laboratory, LaboratoryDepartment, LaboratoryCategory, LaboratoryTest, LaboratoryOrder, LaboratoryOrderItem, LabResult, LabResultItem, ReferenceRange, ResultAttachment, CriticalValue, ResultVerification, Medication, MedicationCategory, MedicationRoute, MedicationFrequency, MedicationInstruction, Prescription, PrescriptionItem
 """
 
 from app.models.core import (
@@ -38,6 +38,11 @@ from app.models.core import (
     LaboratoryTest,
     MasterPatientIndex,
     MedicalRecord,
+    Medication,
+    MedicationCategory,
+    MedicationFrequency,
+    MedicationInstruction,
+    MedicationRoute,
     Observation,
     ObservationCategory,
     ObservationReferenceRange,
@@ -49,8 +54,11 @@ from app.models.core import (
     PatientDemographicMetadata,
     PatientGuardian,
     PatientIdentifier,
+    PatientInsurance,
     PatientMergeHistory,
     Plan,
+    Prescription,
+    PrescriptionItem,
     ProblemList,
     ReferenceRange,
     ResultAttachment,
@@ -119,6 +127,11 @@ __all__ = [
     "LaboratoryTest",
     "MasterPatientIndex",
     "MedicalRecord",
+    "Medication",
+    "MedicationCategory",
+    "MedicationFrequency",
+    "MedicationInstruction",
+    "MedicationRoute",
     "Observation",
     "ObservationCategory",
     "ObservationReferenceRange",
@@ -133,9 +146,12 @@ __all__ = [
     "PatientDemographicMetadata",
     "PatientGuardian",
     "PatientIdentifier",
+    "PatientInsurance",
     "PatientMergeHistory",
     "Permission",
     "Plan",
+    "Prescription",
+    "PrescriptionItem",
     "ProblemList",
     "ReferenceRange",
     "RefreshToken",

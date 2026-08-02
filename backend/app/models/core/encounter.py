@@ -29,6 +29,7 @@ if TYPE_CHECKING:
     from app.models.core.immunization import Immunization
     from app.models.core.lab_result import LabResult
     from app.models.core.laboratory_order import LaboratoryOrder
+    from app.models.core.prescription import Prescription
     from app.models.core.medical_record import MedicalRecord
     from app.models.core.observation import Observation
     from app.models.core.patient import Patient
@@ -263,5 +264,9 @@ class Encounter(BaseModel):
     )
     lab_results: Mapped[list[LabResult]] = relationship(
         "LabResult",
+        back_populates="encounter",
+    )
+    prescriptions: Mapped[list[Prescription]] = relationship(
+        "Prescription",
         back_populates="encounter",
     )
