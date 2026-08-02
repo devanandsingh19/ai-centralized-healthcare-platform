@@ -75,3 +75,13 @@ class AppointmentRead(AppointmentBase):
     is_deleted: bool = False
 
     appointment_type_obj: Optional[AppointmentTypeRead] = None
+
+
+class AppointmentPaginatedResponse(BaseModel):
+    """Paginated list response for Appointments."""
+
+    items: list[AppointmentRead]
+    total: int = Field(..., description="Total count of matching appointments")
+    page: int = Field(..., description="Current page number")
+    page_size: int = Field(..., description="Page size limit")
+    total_pages: int = Field(..., description="Total number of pages")

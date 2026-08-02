@@ -54,3 +54,13 @@ class ProblemListRead(ProblemListBase):
     created_by: Optional[uuid.UUID] = None
     updated_by: Optional[uuid.UUID] = None
     is_deleted: bool = False
+
+
+class ProblemListPaginatedResponse(BaseModel):
+    """Paginated list response for Problem List."""
+
+    items: list[ProblemListRead]
+    total: int = Field(..., description="Total count of matching items")
+    page: int = Field(..., description="Current page number")
+    page_size: int = Field(..., description="Page size limit")
+    total_pages: int = Field(..., description="Total number of pages")

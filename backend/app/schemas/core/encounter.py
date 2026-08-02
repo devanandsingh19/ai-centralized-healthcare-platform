@@ -90,3 +90,13 @@ class EncounterRead(EncounterBase):
     visit_type_ref: Optional[VisitTypeRead] = None
     status_ref: Optional[EncounterStatusRead] = None
     participants: list[EncounterParticipantRead] = Field(default_factory=list)
+
+
+class EncounterPaginatedResponse(BaseModel):
+    """Paginated list response for Encounters."""
+
+    items: list[EncounterRead]
+    total: int = Field(..., description="Total count of matching encounters")
+    page: int = Field(..., description="Current page number")
+    page_size: int = Field(..., description="Page size limit")
+    total_pages: int = Field(..., description="Total number of pages")

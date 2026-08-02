@@ -70,3 +70,13 @@ class VitalSignsRead(VitalSignsBase):
     created_by: Optional[uuid.UUID] = None
     updated_by: Optional[uuid.UUID] = None
     is_deleted: bool = False
+
+
+class VitalSignsPaginatedResponse(BaseModel):
+    """Paginated list response for Vital Signs."""
+
+    items: list[VitalSignsRead]
+    total: int = Field(..., description="Total count of matching vital sign entries")
+    page: int = Field(..., description="Current page number")
+    page_size: int = Field(..., description="Page size limit")
+    total_pages: int = Field(..., description="Total number of pages")

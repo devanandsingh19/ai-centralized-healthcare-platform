@@ -5,6 +5,7 @@ Core schema Pydantic DTOs package.
 from app.schemas.core.allergy import (
     AllergyBase,
     AllergyCreate,
+    AllergyPaginatedResponse,
     AllergyRead,
     AllergyUpdate,
 )
@@ -17,6 +18,7 @@ from app.schemas.core.allergy_reaction import (
 from app.schemas.core.appointment import (
     AppointmentBase,
     AppointmentCreate,
+    AppointmentPaginatedResponse,
     AppointmentRead,
     AppointmentUpdate,
 )
@@ -59,6 +61,7 @@ from app.schemas.core.clinical_note import (
 from app.schemas.core.diagnosis import (
     DiagnosisBase,
     DiagnosisCreate,
+    DiagnosisPaginatedResponse,
     DiagnosisRead,
     DiagnosisUpdate,
 )
@@ -76,6 +79,7 @@ from app.schemas.core.diagnosis_history import (
 from app.schemas.core.encounter import (
     EncounterBase,
     EncounterCreate,
+    EncounterPaginatedResponse,
     EncounterRead,
     EncounterUpdate,
 )
@@ -106,6 +110,7 @@ from app.schemas.core.history_of_present_illness import (
 from app.schemas.core.immunization import (
     ImmunizationBase,
     ImmunizationCreate,
+    ImmunizationPaginatedResponse,
     ImmunizationRead,
     ImmunizationUpdate,
 )
@@ -122,12 +127,14 @@ from app.schemas.core.master_patient_index import (
 from app.schemas.core.medical_record import (
     MedicalRecordBase,
     MedicalRecordCreate,
+    MedicalRecordPaginatedResponse,
     MedicalRecordRead,
     MedicalRecordUpdate,
 )
 from app.schemas.core.observation import (
     ObservationBase,
     ObservationCreate,
+    ObservationPaginatedResponse,
     ObservationRead,
     ObservationUpdate,
 )
@@ -211,6 +218,7 @@ from app.schemas.core.plan import (
 from app.schemas.core.problem_list import (
     ProblemListBase,
     ProblemListCreate,
+    ProblemListPaginatedResponse,
     ProblemListRead,
     ProblemListUpdate,
 )
@@ -247,6 +255,7 @@ from app.schemas.core.visit_type import (
 from app.schemas.core.vital_signs import (
     VitalSignsBase,
     VitalSignsCreate,
+    VitalSignsPaginatedResponse,
     VitalSignsRead,
     VitalSignsUpdate,
 )
@@ -254,6 +263,7 @@ from app.schemas.core.vital_signs import (
 __all__ = [
     "AllergyBase",
     "AllergyCreate",
+    "AllergyPaginatedResponse",
     "AllergyRead",
     "AllergyReactionBase",
     "AllergyReactionCreate",
@@ -262,6 +272,7 @@ __all__ = [
     "AllergyUpdate",
     "AppointmentBase",
     "AppointmentCreate",
+    "AppointmentPaginatedResponse",
     "AppointmentRead",
     "AppointmentReminderBase",
     "AppointmentReminderCreate",
@@ -299,10 +310,12 @@ __all__ = [
     "DiagnosisHistoryBase",
     "DiagnosisHistoryCreate",
     "DiagnosisHistoryRead",
+    "DiagnosisPaginatedResponse",
     "DiagnosisRead",
     "DiagnosisUpdate",
     "EncounterBase",
     "EncounterCreate",
+    "EncounterPaginatedResponse",
     "EncounterParticipantBase",
     "EncounterParticipantCreate",
     "EncounterParticipantRead",
@@ -326,6 +339,7 @@ __all__ = [
     "ImmunizationHistoryBase",
     "ImmunizationHistoryCreate",
     "ImmunizationHistoryRead",
+    "ImmunizationPaginatedResponse",
     "ImmunizationRead",
     "ImmunizationUpdate",
     "MasterPatientIndexBase",
@@ -336,6 +350,7 @@ __all__ = [
     "MatchScoreBreakdown",
     "MedicalRecordBase",
     "MedicalRecordCreate",
+    "MedicalRecordPaginatedResponse",
     "MedicalRecordRead",
     "MedicalRecordUpdate",
     "ObservationBase",
@@ -344,6 +359,7 @@ __all__ = [
     "ObservationCategoryRead",
     "ObservationCategoryUpdate",
     "ObservationCreate",
+    "ObservationPaginatedResponse",
     "ObservationRead",
     "ObservationReferenceRangeBase",
     "ObservationReferenceRangeCreate",
@@ -390,6 +406,7 @@ __all__ = [
     "PlanUpdate",
     "ProblemListBase",
     "ProblemListCreate",
+    "ProblemListPaginatedResponse",
     "ProblemListRead",
     "ProblemListUpdate",
     "SOAPNoteBase",
@@ -414,6 +431,7 @@ __all__ = [
     "VisitUpdate",
     "VitalSignsBase",
     "VitalSignsCreate",
+    "VitalSignsPaginatedResponse",
     "VitalSignsRead",
     "VitalSignsUpdate",
 ]

@@ -7,11 +7,23 @@ under a common prefix.
 
 from fastapi import APIRouter
 
+from app.api.v1.endpoints.allergies_immunizations import (
+    router as allergies_immunizations_router,
+)
+from app.api.v1.endpoints.appointments import router as appointments_router
 from app.api.v1.endpoints.auth import router as auth_router
+from app.api.v1.endpoints.clinical_observations import (
+    router as clinical_observations_router,
+)
 from app.api.v1.endpoints.connectors import router as connectors_router
 from app.api.v1.endpoints.departments import router as departments_router
+from app.api.v1.endpoints.diagnoses import router as diagnoses_router
+from app.api.v1.endpoints.encounters import router as encounters_router
 from app.api.v1.endpoints.health import router as health_router
 from app.api.v1.endpoints.hospitals import router as hospitals_router
+from app.api.v1.endpoints.medical_records import (
+    router as medical_records_router,
+)
 from app.api.v1.endpoints.mpi import router as mpi_router
 from app.api.v1.endpoints.organizations import router as organizations_router
 from app.api.v1.endpoints.patients import router as patients_router
@@ -52,6 +64,24 @@ api_router.include_router(mpi_router, prefix="/api/v1")
 
 # ── v1 Patient Timeline endpoints (/api/v1/patients/{id}/timeline) ─
 api_router.include_router(timeline_router, prefix="/api/v1")
+
+# ── v1 Clinical Encounters endpoints (/api/v1/encounters) ────────
+api_router.include_router(encounters_router, prefix="/api/v1")
+
+# ── v1 Medical Records endpoints (/api/v1/medical-records) ──────
+api_router.include_router(medical_records_router, prefix="/api/v1")
+
+# ── v1 Diagnoses & Problem Lists endpoints (/api/v1/diagnoses, /api/v1/problem-lists) ─
+api_router.include_router(diagnoses_router, prefix="/api/v1")
+
+# ── v1 Allergies & Immunizations endpoints (/api/v1/allergies, /api/v1/immunizations) ──
+api_router.include_router(allergies_immunizations_router, prefix="/api/v1")
+
+# ── v1 Clinical Observations & Vital Signs endpoints (/api/v1/observations, /api/v1/vital-signs) ─
+api_router.include_router(clinical_observations_router, prefix="/api/v1")
+
+# ── v1 Appointments endpoints (/api/v1/appointments) ─────────────
+api_router.include_router(appointments_router, prefix="/api/v1")
 
 # ── v1 Connector Management endpoints (/api/v1/connectors) ───────
 api_router.include_router(connectors_router, prefix="/api/v1")

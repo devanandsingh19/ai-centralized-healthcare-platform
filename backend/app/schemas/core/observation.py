@@ -71,3 +71,13 @@ class ObservationRead(ObservationBase):
     is_deleted: bool = False
 
     category_obj: Optional[ObservationCategoryRead] = None
+
+
+class ObservationPaginatedResponse(BaseModel):
+    """Paginated list response for Observations."""
+
+    items: list[ObservationRead]
+    total: int = Field(..., description="Total count of matching observations")
+    page: int = Field(..., description="Current page number")
+    page_size: int = Field(..., description="Page size limit")
+    total_pages: int = Field(..., description="Total number of pages")

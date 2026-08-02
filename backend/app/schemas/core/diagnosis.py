@@ -76,3 +76,13 @@ class DiagnosisRead(DiagnosisBase):
     is_deleted: bool = False
 
     category: Optional[DiagnosisCategoryRead] = None
+
+
+class DiagnosisPaginatedResponse(BaseModel):
+    """Paginated list response for Diagnoses."""
+
+    items: list[DiagnosisRead]
+    total: int = Field(..., description="Total count of matching diagnoses")
+    page: int = Field(..., description="Current page number")
+    page_size: int = Field(..., description="Page size limit")
+    total_pages: int = Field(..., description="Total number of pages")

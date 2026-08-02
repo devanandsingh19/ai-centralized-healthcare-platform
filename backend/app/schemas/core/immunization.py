@@ -68,3 +68,13 @@ class ImmunizationRead(ImmunizationBase):
     is_deleted: bool = False
 
     vaccine: Optional[VaccineRead] = None
+
+
+class ImmunizationPaginatedResponse(BaseModel):
+    """Paginated list response for Immunizations."""
+
+    items: list[ImmunizationRead]
+    total: int = Field(..., description="Total count of matching immunizations")
+    page: int = Field(..., description="Current page number")
+    page_size: int = Field(..., description="Page size limit")
+    total_pages: int = Field(..., description="Total number of pages")

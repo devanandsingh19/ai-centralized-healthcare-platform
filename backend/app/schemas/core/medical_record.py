@@ -48,3 +48,13 @@ class MedicalRecordRead(MedicalRecordBase):
     created_by: Optional[uuid.UUID] = None
     updated_by: Optional[uuid.UUID] = None
     is_deleted: bool = False
+
+
+class MedicalRecordPaginatedResponse(BaseModel):
+    """Paginated list response for Medical Records."""
+
+    items: list[MedicalRecordRead]
+    total: int = Field(..., description="Total count of matching records")
+    page: int = Field(..., description="Current page number")
+    page_size: int = Field(..., description="Page size limit")
+    total_pages: int = Field(..., description="Total number of pages")
