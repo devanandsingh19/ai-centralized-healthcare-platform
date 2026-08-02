@@ -49,6 +49,7 @@ def test_alembic_revisions_exist():
     assert "0013_diagnosis_management" in revisions
     assert "0014_allergies_and_immunizations" in revisions
     assert "0015_clinical_observations" in revisions
+    assert "0016_appointment_management" in revisions
 
     head_rev = script_dir.get_current_head()
-    assert head_rev == "0015_clinical_observations"
+    assert head_rev == "0016_appointment_management"

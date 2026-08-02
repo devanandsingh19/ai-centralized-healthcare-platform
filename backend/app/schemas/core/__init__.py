@@ -14,6 +14,30 @@ from app.schemas.core.allergy_reaction import (
     AllergyReactionRead,
     AllergyReactionUpdate,
 )
+from app.schemas.core.appointment import (
+    AppointmentBase,
+    AppointmentCreate,
+    AppointmentRead,
+    AppointmentUpdate,
+)
+from app.schemas.core.appointment_reminder import (
+    AppointmentReminderBase,
+    AppointmentReminderCreate,
+    AppointmentReminderRead,
+    AppointmentReminderUpdate,
+)
+from app.schemas.core.appointment_status import (
+    AppointmentStatusBase,
+    AppointmentStatusCreate,
+    AppointmentStatusRead,
+    AppointmentStatusUpdate,
+)
+from app.schemas.core.appointment_type import (
+    AppointmentTypeBase,
+    AppointmentTypeCreate,
+    AppointmentTypeRead,
+    AppointmentTypeUpdate,
+)
 from app.schemas.core.assessment import (
     AssessmentBase,
     AssessmentCreate,
@@ -236,6 +260,22 @@ __all__ = [
     "AllergyReactionRead",
     "AllergyReactionUpdate",
     "AllergyUpdate",
+    "AppointmentBase",
+    "AppointmentCreate",
+    "AppointmentRead",
+    "AppointmentReminderBase",
+    "AppointmentReminderCreate",
+    "AppointmentReminderRead",
+    "AppointmentReminderUpdate",
+    "AppointmentStatusBase",
+    "AppointmentStatusCreate",
+    "AppointmentStatusRead",
+    "AppointmentStatusUpdate",
+    "AppointmentTypeBase",
+    "AppointmentTypeCreate",
+    "AppointmentTypeRead",
+    "AppointmentTypeUpdate",
+    "AppointmentUpdate",
     "AssessmentBase",
     "AssessmentCreate",
     "AssessmentRead",

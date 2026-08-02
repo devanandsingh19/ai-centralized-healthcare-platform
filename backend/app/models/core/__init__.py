@@ -4,6 +4,10 @@ Core schema domain models package.
 
 from app.models.core.allergy import Allergy
 from app.models.core.allergy_reaction import AllergyReaction
+from app.models.core.appointment import Appointment
+from app.models.core.appointment_reminder import AppointmentReminder
+from app.models.core.appointment_status import AppointmentStatus
+from app.models.core.appointment_type import AppointmentType
 from app.models.core.assessment import Assessment
 from app.models.core.chief_complaint import ChiefComplaint
 from app.models.core.clinical_note import ClinicalNote
@@ -46,6 +50,10 @@ from app.models.core.vital_signs import VitalSigns
 __all__ = [
     "Allergy",
     "AllergyReaction",
+    "Appointment",
+    "AppointmentReminder",
+    "AppointmentStatus",
+    "AppointmentType",
     "Assessment",
     "ChiefComplaint",
     "ClinicalNote",

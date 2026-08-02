@@ -18,6 +18,7 @@ from app.database.base import BaseModel
 
 if TYPE_CHECKING:
     from app.models.core.allergy import Allergy
+    from app.models.core.appointment import Appointment
     from app.models.core.assessment import Assessment
     from app.models.core.chief_complaint import ChiefComplaint
     from app.models.core.clinical_note import ClinicalNote
@@ -337,6 +338,12 @@ class Patient(BaseModel):
 
     observations: Mapped[list[Observation]] = relationship(
         "Observation",
+        back_populates="patient",
+        cascade="all, delete-orphan",
+    )
+
+    appointments: Mapped[list[Appointment]] = relationship(
+        "Appointment",
         back_populates="patient",
         cascade="all, delete-orphan",
     )

@@ -4,12 +4,16 @@ Database models package.
 Contains SQLAlchemy ORM models organized by schema:
 - security/ — User, Role, Permission, UserRole, RolePermission, RefreshToken, UserProfile, AuditLog
 - integration/ — Organization (Hospital), Department, ConnectorType, OrganizationSettings, Connector, SyncJob
-- core/ — Patient, MasterPatientIndex, PatientIdentifier, PatientAlias, PatientMergeHistory, PatientAddress, PatientContactInfo, PatientGuardian, PatientDemographicMetadata, Encounter, Visit, VisitType, EncounterParticipant, EncounterStatus, MedicalRecord, ClinicalNote, SOAPNote, ChiefComplaint, HistoryOfPresentIllness, PastMedicalHistory, FamilyHistory, SocialHistory, Assessment, Plan, DiagnosisCategory, Diagnosis, ProblemList, DiagnosisHistory, Allergy, AllergyReaction, Vaccine, Immunization, ImmunizationHistory, ObservationCategory, ObservationReferenceRange, VitalSigns, Observation
+- core/ — Patient, MasterPatientIndex, PatientIdentifier, PatientAlias, PatientMergeHistory, PatientAddress, PatientContactInfo, PatientGuardian, PatientDemographicMetadata, Encounter, Visit, VisitType, EncounterParticipant, EncounterStatus, MedicalRecord, ClinicalNote, SOAPNote, ChiefComplaint, HistoryOfPresentIllness, PastMedicalHistory, FamilyHistory, SocialHistory, Assessment, Plan, DiagnosisCategory, Diagnosis, ProblemList, DiagnosisHistory, Allergy, AllergyReaction, Vaccine, Immunization, ImmunizationHistory, ObservationCategory, ObservationReferenceRange, VitalSigns, Observation, AppointmentType, AppointmentStatus, Appointment, AppointmentReminder
 """
 
 from app.models.core import (
     Allergy,
     AllergyReaction,
+    Appointment,
+    AppointmentReminder,
+    AppointmentStatus,
+    AppointmentType,
     Assessment,
     ChiefComplaint,
     ClinicalNote,
@@ -70,6 +74,10 @@ from app.models.security import (
 __all__ = [
     "Allergy",
     "AllergyReaction",
+    "Appointment",
+    "AppointmentReminder",
+    "AppointmentStatus",
+    "AppointmentType",
     "Assessment",
     "AuditLog",
     "ChiefComplaint",
