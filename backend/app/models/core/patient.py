@@ -17,6 +17,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.database.base import BaseModel
 
 if TYPE_CHECKING:
+    from app.models.core.encounter import Encounter
     from app.models.core.master_patient_index import MasterPatientIndex
     from app.models.core.patient_address import PatientAddress
     from app.models.core.patient_alias import PatientAlias
@@ -26,6 +27,7 @@ if TYPE_CHECKING:
     from app.models.core.patient_guardian import PatientGuardian
     from app.models.core.patient_identifier import PatientIdentifier
     from app.models.core.patient_insurance import PatientInsurance
+    from app.models.core.visit import Visit
     from app.models.integration.organization import Organization
 
 
@@ -211,6 +213,18 @@ class Patient(BaseModel):
 
     insurance_policies: Mapped[list[PatientInsurance]] = relationship(
         "PatientInsurance",
+        back_populates="patient",
+        cascade="all, delete-orphan",
+    )
+
+    visits: Mapped[list[Visit]] = relationship(
+        "Visit",
+        back_populates="patient",
+        cascade="all, delete-orphan",
+    )
+
+    encounters: Mapped[list[Encounter]] = relationship(
+        "Encounter",
         back_populates="patient",
         cascade="all, delete-orphan",
     )

@@ -44,6 +44,7 @@ def test_alembic_revisions_exist():
     assert "0008_patient_management" in revisions
     assert "0009_patient_support_information" in revisions
     assert "0010_enterprise_patient_search_indexes" in revisions
+    assert "0011_encounter_visit_management" in revisions
 
     head_rev = script_dir.get_current_head()
-    assert head_rev == "0010_enterprise_patient_search_indexes"
+    assert head_rev == "0011_encounter_visit_management"

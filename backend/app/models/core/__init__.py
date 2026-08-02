@@ -2,6 +2,9 @@
 Core schema domain models package.
 """
 
+from app.models.core.encounter import Encounter
+from app.models.core.encounter_participant import EncounterParticipant
+from app.models.core.encounter_status import EncounterStatus
 from app.models.core.insurance_provider import InsuranceProvider
 from app.models.core.master_patient_index import MasterPatientIndex
 from app.models.core.patient import Patient
@@ -14,8 +17,13 @@ from app.models.core.patient_guardian import PatientGuardian
 from app.models.core.patient_identifier import PatientIdentifier
 from app.models.core.patient_insurance import PatientInsurance
 from app.models.core.patient_merge_history import PatientMergeHistory
+from app.models.core.visit import Visit
+from app.models.core.visit_type import VisitType
 
 __all__ = [
+    "Encounter",
+    "EncounterParticipant",
+    "EncounterStatus",
     "InsuranceProvider",
     "MasterPatientIndex",
     "Patient",
@@ -28,4 +36,6 @@ __all__ = [
     "PatientIdentifier",
     "PatientInsurance",
     "PatientMergeHistory",
+    "Visit",
+    "VisitType",
 ]

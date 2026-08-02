@@ -1,0 +1,185 @@
+"""
+Encounter ORM model representing `core.encounters`.
+
+FHIR Encounter equivalent representing clinical interactions (outpatient, inpatient, emergency, telemedicine, home_visit).
+"""
+
+from __future__ import annotations
+
+import uuid
+from datetime import datetime
+from typing import TYPE_CHECKING, Optional
+
+from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Index, Integer, String, Text
+from sqlalchemy.dialects.postgresql import UUID
+from sqlalchemy.orm import Mapped, mapped_column, relationship
+
+from app.database.base import BaseModel
+
+if TYPE_CHECKING:
+    from app.models.core.encounter_participant import EncounterParticipant
+    from app.models.core.encounter_status import EncounterStatus
+    from app.models.core.patient import Patient
+    from app.models.core.visit import Visit
+    from app.models.core.visit_type import VisitType
+    from app.models.integration.department import Department
+    from app.models.integration.organization import Organization
+    from app.models.security.user import User
+
+
+class Encounter(BaseModel):
+    """Encounter entity representing clinical visits in core schema."""
+
+    __tablename__ = "encounters"
+    __table_args__ = (
+        CheckConstraint(
+            "encounter_type IN ('outpatient', 'inpatient', 'emergency', 'telemedicine', 'home_visit', 'teleconsultation', 'day_case')",
+            name="ck_encounters_encounter_type",
+        ),
+        CheckConstraint(
+            "status IN ('planned', 'arrived', 'in_progress', 'on_hold', 'completed', 'cancelled', 'discharged')",
+            name="ck_encounters_status",
+        ),
+        CheckConstraint(
+            "priority IS NULL OR priority IN ('routine', 'urgent', 'emergency', 'stat')",
+            name="ck_encounters_priority",
+        ),
+        Index("idx_encounters_source", "source_hospital_id", "source_system_id"),
+        {"schema": "core"},
+    )
+
+    patient_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("core.patients.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    doctor_id: Mapped[Optional[uuid.UUID]] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("security.users.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
+    )
+    hospital_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("integration.hospitals.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    department_id: Mapped[Optional[uuid.UUID]] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("integration.departments.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
+    )
+    visit_id: Mapped[Optional[uuid.UUID]] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("core.visits.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
+    )
+    visit_type_id: Mapped[Optional[uuid.UUID]] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("core.visit_types.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
+    )
+    status_id: Mapped[Optional[uuid.UUID]] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("core.encounter_statuses.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
+    )
+    encounter_type: Mapped[str] = mapped_column(
+        String(30),
+        nullable=False,
+        default="outpatient",
+        index=True,
+        comment="Type: outpatient, inpatient, emergency, telemedicine, home_visit, teleconsultation, day_case",
+    )
+    status: Mapped[str] = mapped_column(
+        String(20),
+        nullable=False,
+        default="planned",
+        index=True,
+        comment="Status: planned, arrived, in_progress, on_hold, completed, cancelled, discharged",
+    )
+    priority: Mapped[Optional[str]] = mapped_column(
+        String(20),
+        nullable=True,
+        index=True,
+        comment="Priority: routine, urgent, emergency, stat",
+    )
+    admission_date: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True),
+        nullable=True,
+        index=True,
+    )
+    discharge_date: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True),
+        nullable=True,
+    )
+    chief_complaint: Mapped[Optional[str]] = mapped_column(
+        Text,
+        nullable=True,
+    )
+    discharge_summary: Mapped[Optional[str]] = mapped_column(
+        Text,
+        nullable=True,
+    )
+    discharge_disposition: Mapped[Optional[str]] = mapped_column(
+        String(50),
+        nullable=True,
+    )
+    length_of_stay_days: Mapped[Optional[int]] = mapped_column(
+        Integer,
+        nullable=True,
+    )
+    source_system_id: Mapped[Optional[str]] = mapped_column(
+        String(255),
+        nullable=True,
+    )
+    source_hospital_id: Mapped[Optional[uuid.UUID]] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("integration.hospitals.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+
+    # Relationships
+    patient: Mapped[Patient] = relationship(
+        "Patient",
+        back_populates="encounters",
+    )
+    hospital: Mapped[Organization] = relationship(
+        "Organization",
+        foreign_keys=[hospital_id],
+    )
+    source_hospital: Mapped[Optional[Organization]] = relationship(
+        "Organization",
+        foreign_keys=[source_hospital_id],
+    )
+    visit: Mapped[Optional[Visit]] = relationship(
+        "Visit",
+        back_populates="encounters",
+    )
+    doctor: Mapped[Optional[User]] = relationship(
+        "User",
+        foreign_keys=[doctor_id],
+    )
+    department: Mapped[Optional[Department]] = relationship(
+        "Department",
+        foreign_keys=[department_id],
+    )
+    visit_type_ref: Mapped[Optional[VisitType]] = relationship(
+        "VisitType",
+        back_populates="encounters",
+    )
+    status_ref: Mapped[Optional[EncounterStatus]] = relationship(
+        "EncounterStatus",
+        back_populates="encounters",
+    )
+    participants: Mapped[list[EncounterParticipant]] = relationship(
+        "EncounterParticipant",
+        back_populates="encounter",
+        cascade="all, delete-orphan",
+    )

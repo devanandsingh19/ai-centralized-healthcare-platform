@@ -2,6 +2,24 @@
 Core schema Pydantic DTOs package.
 """
 
+from app.schemas.core.encounter import (
+    EncounterBase,
+    EncounterCreate,
+    EncounterRead,
+    EncounterUpdate,
+)
+from app.schemas.core.encounter_participant import (
+    EncounterParticipantBase,
+    EncounterParticipantCreate,
+    EncounterParticipantRead,
+    EncounterParticipantUpdate,
+)
+from app.schemas.core.encounter_status import (
+    EncounterStatusBase,
+    EncounterStatusCreate,
+    EncounterStatusRead,
+    EncounterStatusUpdate,
+)
 from app.schemas.core.master_patient_index import (
     MasterPatientIndexBase,
     MasterPatientIndexCreate,
@@ -44,12 +62,6 @@ from app.schemas.core.patient_identifier import (
     PatientIdentifierCreate,
     PatientIdentifierRead,
 )
-from app.schemas.core.patient_merge_history import (
-    PatientMergeHistoryBase,
-    PatientMergeHistoryCreate,
-    PatientMergeHistoryRead,
-)
-
 from app.schemas.core.patient_matching import (
     CandidateMatch,
     DemographicQuery,
@@ -61,10 +73,39 @@ from app.schemas.core.patient_matching import (
     PatientMergeRequest,
     PatientMergeResponse,
 )
+from app.schemas.core.patient_merge_history import (
+    PatientMergeHistoryBase,
+    PatientMergeHistoryCreate,
+    PatientMergeHistoryRead,
+)
+from app.schemas.core.visit import (
+    VisitBase,
+    VisitCreate,
+    VisitRead,
+    VisitUpdate,
+)
+from app.schemas.core.visit_type import (
+    VisitTypeBase,
+    VisitTypeCreate,
+    VisitTypeRead,
+    VisitTypeUpdate,
+)
 
 __all__ = [
     "CandidateMatch",
     "DemographicQuery",
+    "EncounterBase",
+    "EncounterCreate",
+    "EncounterParticipantBase",
+    "EncounterParticipantCreate",
+    "EncounterParticipantRead",
+    "EncounterParticipantUpdate",
+    "EncounterRead",
+    "EncounterStatusBase",
+    "EncounterStatusCreate",
+    "EncounterStatusRead",
+    "EncounterStatusUpdate",
+    "EncounterUpdate",
     "MasterPatientIndexBase",
     "MasterPatientIndexCreate",
     "MasterPatientIndexRead",
@@ -101,4 +142,12 @@ __all__ = [
     "PatientPaginatedResponse",
     "PatientRead",
     "PatientUpdate",
+    "VisitBase",
+    "VisitCreate",
+    "VisitRead",
+    "VisitTypeBase",
+    "VisitTypeCreate",
+    "VisitTypeRead",
+    "VisitTypeUpdate",
+    "VisitUpdate",
 ]
