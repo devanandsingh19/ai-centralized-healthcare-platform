@@ -50,20 +50,11 @@ from app.schemas.core.patient_timeline import (
     TimelineFilter,
     TimelineSortOrder,
 )
-from app.security import RequirePermission, create_access_token
+from app.security import RequirePermission
 from app.security.rbac import get_current_active_user
 from app.services.timeline import (
-    AllergyTimelineProvider,
-    AppointmentTimelineProvider,
-    DiagnosisTimelineProvider,
-    EncounterTimelineProvider,
-    ImmunizationTimelineProvider,
-    MedicalRecordTimelineProvider,
-    ObservationTimelineProvider,
-    PatientTimelineService,
     get_default_timeline_service,
 )
-
 
 # ── RBAC Mock helpers ──────────────────────────────────────────
 

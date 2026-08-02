@@ -5,8 +5,6 @@ Unit tests for Clinical Observations domain models and Pydantic DTO schemas.
 import uuid
 from datetime import datetime, timezone
 
-import pytest
-
 from app.models.core import (
     Observation,
     ObservationCategory,

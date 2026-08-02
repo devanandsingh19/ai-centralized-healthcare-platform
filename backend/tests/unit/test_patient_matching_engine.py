@@ -3,7 +3,7 @@ Unit tests for Patient Matching Engine, rule configurations, scoring algorithms,
 """
 
 import uuid
-from datetime import date, datetime, timezone
+from datetime import date
 
 import pytest
 from sqlalchemy import create_engine, text
@@ -15,11 +15,9 @@ import app.models  # noqa: F401
 from app.database import Base
 from app.models.core import MasterPatientIndex, Patient, PatientIdentifier, PatientMergeHistory
 from app.schemas.core.patient_matching import (
-    CandidateMatch,
     DemographicQuery,
     MatchClassification,
     MatchingRuleConfig,
-    PatientMatchRequest,
     PatientMergeRequest,
 )
 from app.services.mpi.patient_matching_service import (

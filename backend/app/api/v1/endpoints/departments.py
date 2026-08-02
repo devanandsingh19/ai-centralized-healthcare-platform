@@ -12,7 +12,6 @@ Provides hospital department CRUD operations:
 
 from __future__ import annotations
 
-import logging
 import math
 import uuid
 from datetime import datetime, timezone
@@ -20,7 +19,6 @@ from typing import Annotated, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from sqlalchemy import distinct, func, select
-from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.database import get_db

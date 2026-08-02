@@ -7,7 +7,10 @@ import json
 import logging
 from typing import Any
 
-from app.services.integration.connectors.file.config import DuplicateDetectionConfig, DuplicateStrategy
+from app.services.integration.connectors.file.config import (
+    DuplicateDetectionConfig,
+    DuplicateStrategy,
+)
 
 logger = logging.getLogger(__name__)
 

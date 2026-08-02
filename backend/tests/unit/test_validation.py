@@ -3,31 +3,22 @@ Unit tests for input validation, Pydantic schemas, password strength scoring, an
 """
 
 import uuid
-from datetime import datetime, timezone
+
 import pytest
 from pydantic import ValidationError
 
 from app.schemas.integration import (
     DepartmentCreate,
-    DepartmentUpdate,
     OrganizationCreate,
-    OrganizationSettingsUpdate,
-    OrganizationUpdate,
 )
 from app.schemas.security import (
-    ChangePasswordRequest,
-    ForgotPasswordRequest,
     LoginRequest,
-    RefreshTokenRequest,
-    ResetPasswordRequest,
     UserCreate,
     UserRoleAssignRequest,
     UserRoleRemoveRequest,
-    UserUpdate,
 )
 from app.security.password import (
     validate_password_strength,
-    verify_password,
 )
 
 

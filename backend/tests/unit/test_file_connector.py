@@ -3,6 +3,7 @@ Unit tests for File Connectors, Encoding Detection, Schema Detection, Parsers, D
 """
 
 import uuid
+
 import pytest
 
 from app.services.integration.connectors import (
@@ -10,13 +11,10 @@ from app.services.integration.connectors import (
     ConnectorFactory,
     ConnectorRegistry,
     CsvFileParser,
-    CsvImportConnector,
     DuplicateDetectionConfig,
     DuplicateDetector,
     DuplicateStrategy,
     EncodingDetector,
-    ExcelFileParser,
-    ExcelImportConnector,
     FileConnector,
     FileConnectorConfig,
     FileFormat,
@@ -24,11 +22,8 @@ from app.services.integration.connectors import (
     ImportHistoryTracker,
     ImportStatus,
     JsonFileParser,
-    JsonImportConnector,
     SchemaDetector,
     XmlFileParser,
-    XmlImportConnector,
-    get_parser_for_format,
 )
 
 

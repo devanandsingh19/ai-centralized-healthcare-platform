@@ -10,12 +10,12 @@ from datetime import date, datetime, timezone
 
 import pytest
 from sqlalchemy import create_engine, text
-from sqlalchemy.ext.compiler import compiles
 from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.ext.compiler import compiles
 from sqlalchemy.orm import sessionmaker
 
-import app.models.core  # noqa: F401
-import app.models.integration  # noqa: F401
+import app.models.core
+import app.models.integration
 import app.models.security  # noqa: F401
 from app.database import Base
 from app.models.core import (
@@ -25,16 +25,6 @@ from app.models.core import (
     PatientEmergencyContact,
     PatientIdentifier,
     PatientInsurance,
-)
-from app.schemas.core.patient import PatientCreate, PatientUpdate
-from app.schemas.core.patient_emergency_contact import (
-    PatientEmergencyContactCreate,
-    PatientEmergencyContactUpdate,
-)
-from app.schemas.core.patient_identifier import PatientIdentifierCreate
-from app.schemas.core.patient_insurance import (
-    PatientInsuranceCreate,
-    PatientInsuranceUpdate,
 )
 
 

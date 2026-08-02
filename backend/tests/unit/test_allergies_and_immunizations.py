@@ -16,11 +16,10 @@ from app.models.core import (
 )
 from app.schemas.core import (
     AllergyCreate,
-    AllergyRead,
     AllergyReactionCreate,
     AllergyReactionRead,
+    AllergyRead,
     ImmunizationCreate,
-    ImmunizationHistoryCreate,
     ImmunizationHistoryRead,
     ImmunizationRead,
     VaccineCreate,

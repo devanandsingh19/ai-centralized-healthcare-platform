@@ -3,10 +3,10 @@ Unit tests for Database Connectors, Read-Only Guardrails, SQL Dialects, Connecti
 """
 
 import uuid
+
 import pytest
 
 from app.services.integration.connectors import (
-    BuiltinConnectorType,
     ConnectorConfig,
     ConnectorFactory,
     ConnectorRegistry,
@@ -17,10 +17,6 @@ from app.services.integration.connectors import (
     HealthStatus,
     IncrementalSyncManager,
     MockDatabaseConnectionPool,
-    MssqlDatabaseConnector,
-    MysqlDatabaseConnector,
-    OracleDatabaseConnector,
-    PostgresDatabaseConnector,
     ReadOnlyQueryValidator,
     ReadOnlyViolationError,
     get_dialect_strategy,

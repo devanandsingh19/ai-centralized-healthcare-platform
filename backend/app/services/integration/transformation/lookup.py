@@ -3,7 +3,7 @@ Lookup Tables and Vocabulary Code Mapping Engine.
 """
 
 import logging
-from typing import Any, Optional
+from typing import Any
 
 from app.services.integration.transformation.config import CodeMappingConfig, LookupTableConfig
 

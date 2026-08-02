@@ -9,10 +9,10 @@ Create Date: 2026-08-01
 from __future__ import annotations
 
 import json
+import uuid
 from collections.abc import Sequence
 from datetime import datetime, timezone
 from typing import Optional, Union
-import uuid
 
 import sqlalchemy as sa
 from alembic import op

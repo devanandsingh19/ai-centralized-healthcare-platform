@@ -7,17 +7,16 @@ from datetime import date
 
 import pytest
 from sqlalchemy import create_engine, text
-from sqlalchemy.ext.compiler import compiles
 from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.ext.compiler import compiles
 from sqlalchemy.orm import sessionmaker
 
-import app.models.core  # noqa: F401
-import app.models.integration  # noqa: F401
+import app.models.core
+import app.models.integration
 import app.models.security  # noqa: F401
 from app.database import Base
 from app.models.core import MasterPatientIndex, Patient, PatientIdentifier, PatientMergeHistory
 from app.schemas.core.patient_matching import (
-    DuplicateDetectionRequest,
     PatientMergeRequest,
     PatientUnmergeRequest,
 )

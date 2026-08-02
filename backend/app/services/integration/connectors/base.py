@@ -12,8 +12,6 @@ from typing import Any, Optional
 
 from pydantic import BaseModel, Field
 
-from app.services.integration.connectors.types import ConnectorCategory, BuiltinConnectorType
-
 
 class ConnectorStatus(str, Enum):
     """Lifecycle status of a hospital connector."""

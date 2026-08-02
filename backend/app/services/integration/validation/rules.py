@@ -4,7 +4,6 @@ Validation Rule Execution Engines for Field, Cross-Field, Business, and Schema V
 
 import re
 import uuid
-from datetime import datetime
 from typing import Any, Optional
 
 from app.services.integration.validation.config import (
@@ -212,27 +211,11 @@ class CrossFieldValidator:
 
         try:
             num1, num2 = float(val1), float(val2)
-            if op == ">" and not (num1 > num2):
-                failed = True
-            elif op == ">=" and not (num1 >= num2):
-                failed = True
-            elif op == "<" and not (num1 < num2):
-                failed = True
-            elif op == "<=" and not (num1 <= num2):
-                failed = True
-            elif op == "==" and not (num1 == num2):
-                failed = True
-            elif op == "!=" and not (num1 != num2):
+            if (op == ">" and not (num1 > num2)) or (op == ">=" and not (num1 >= num2)) or (op == "<" and not (num1 < num2)) or (op == "<=" and not (num1 <= num2)) or (op == "==" and not (num1 == num2)) or (op == "!=" and not (num1 != num2)):
                 failed = True
         except ValueError:
             str1, str2 = str(val1), str(val2)
-            if op == "==" and not (str1 == str2):
-                failed = True
-            elif op == "!=" and not (str1 != str2):
-                failed = True
-            elif op == "<=" and not (str1 <= str2):
-                failed = True
-            elif op == ">=" and not (str1 >= str2):
+            if (op == "==" and not (str1 == str2)) or (op == "!=" and not (str1 != str2)) or (op == "<=" and not (str1 <= str2)) or (op == ">=" and not (str1 >= str2)):
                 failed = True
 
         if failed:
@@ -302,7 +285,7 @@ class SchemaValidator:
 
         # Check for unlisted extra fields if strict_columns is enabled
         if rule.strict_columns:
-            for key in record.keys():
+            for key in record:
                 if key not in rule.expected_fields:
                     msg = f"Schema error: Unexpected unlisted field '{key}' found in strict schema mode."
                     issues.append(

@@ -5,8 +5,6 @@ Unit tests for Sprint 4 Master Patient Index (MPI) domain models and Pydantic DT
 import uuid
 from datetime import date, datetime, timezone
 
-import pytest
-
 from app.models.core import (
     MasterPatientIndex,
     Patient,
@@ -16,14 +14,7 @@ from app.models.core import (
 )
 from app.schemas.core import (
     MasterPatientIndexCreate,
-    MasterPatientIndexRead,
-    PatientAliasCreate,
-    PatientAliasRead,
     PatientCreate,
-    PatientIdentifierCreate,
-    PatientIdentifierRead,
-    PatientMergeHistoryCreate,
-    PatientMergeHistoryRead,
     PatientRead,
 )
 

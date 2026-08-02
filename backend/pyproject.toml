@@ -64,6 +64,7 @@ ignore = [
     "RUF012", # SQLAlchemy __table_args__ mutable class attribute convention
     "N818",   # AppException naming convention
     "E501",   # Line length handled cleanly by Black formatter
+    "E712",   # SQLAlchemy requires `== False`/`== True` for column comparisons in .where()
     "UP017",  # Preserve timezone.utc for Python 3.9/3.10/3.11+ backward compatibility
     "UP007",  # Preserve Union type annotations for Python 3.9 evaluation
     "UP045",  # Preserve Optional type annotations for Python 3.9 evaluation

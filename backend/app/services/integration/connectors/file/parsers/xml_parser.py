@@ -4,7 +4,8 @@ XML Document File Parser with Record Tag Auto-Discovery.
 
 import logging
 import xml.etree.ElementTree as ET
-from typing import Any, Generator
+from collections.abc import Generator
+from typing import Any
 
 from app.services.integration.connectors.file.config import DetectedSchema, FileConnectorConfig
 from app.services.integration.connectors.file.encoding import EncodingDetector

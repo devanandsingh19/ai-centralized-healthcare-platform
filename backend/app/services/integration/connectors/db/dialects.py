@@ -3,7 +3,7 @@ SQL Dialect Strategies for PostgreSQL, MySQL, SQL Server, and Oracle.
 """
 
 from abc import ABC, abstractmethod
-from typing import Any, Union
+from typing import Union
 
 from app.services.integration.connectors.db.config import DatabaseDialect
 

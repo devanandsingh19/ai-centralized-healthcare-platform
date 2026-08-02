@@ -15,8 +15,9 @@ Implements AbstractTimelineProvider for core domain entities:
 from __future__ import annotations
 
 import uuid
+from collections.abc import Sequence
 from datetime import date, datetime, timedelta, timezone
-from typing import TYPE_CHECKING, Optional, Sequence
+from typing import TYPE_CHECKING, Optional
 
 from sqlalchemy import select
 

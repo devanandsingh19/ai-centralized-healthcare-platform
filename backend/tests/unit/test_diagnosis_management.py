@@ -16,10 +16,8 @@ from app.models.core import (
 from app.schemas.core import (
     DiagnosisCategoryCreate,
     DiagnosisCategoryRead,
-    DiagnosisCreate,
     DiagnosisHistoryCreate,
     DiagnosisHistoryRead,
-    DiagnosisRead,
     ProblemListCreate,
     ProblemListRead,
 )

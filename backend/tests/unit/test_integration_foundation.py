@@ -16,7 +16,6 @@ from app.schemas.integration import (
     DepartmentRead,
     HospitalCreate,
     HospitalRead,
-    OrganizationCreate,
 )
 
 

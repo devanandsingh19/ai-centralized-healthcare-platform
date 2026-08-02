@@ -4,7 +4,7 @@ Transformation Pipeline Orchestrator.
 
 import logging
 import time
-from typing import Any, Optional
+from typing import Any
 
 from pydantic import BaseModel, Field
 
@@ -137,7 +137,7 @@ class TransformationPipeline:
                 res = self.transform_record(rec)
                 transformed.append(res)
             except Exception as exc:
-                msg = f"Record [{idx}] transformation error: {str(exc)}"
+                msg = f"Record [{idx}] transformation error: {exc!s}"
                 logger.error(msg)
                 errors.append(msg)
 

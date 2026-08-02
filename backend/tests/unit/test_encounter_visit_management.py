@@ -11,23 +11,14 @@ from app.models.core import (
     Encounter,
     EncounterParticipant,
     EncounterStatus,
-    Patient,
     Visit,
     VisitType,
 )
 from app.schemas.core import (
     EncounterCreate,
-    EncounterParticipantCreate,
-    EncounterParticipantRead,
     EncounterRead,
-    EncounterStatusCreate,
-    EncounterStatusRead,
-    EncounterUpdate,
     VisitCreate,
     VisitRead,
-    VisitTypeCreate,
-    VisitTypeRead,
-    VisitUpdate,
 )
 
 

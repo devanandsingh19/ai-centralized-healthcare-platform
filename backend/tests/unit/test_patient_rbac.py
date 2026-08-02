@@ -6,8 +6,9 @@ for Patient REST API endpoints.
 """
 
 import uuid
+
 import pytest
-from fastapi import FastAPI, status, Depends
+from fastapi import Depends, FastAPI, status
 from fastapi.testclient import TestClient
 
 from app.security import RequirePermission

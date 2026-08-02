@@ -5,8 +5,6 @@ Unit tests for Medical Records domain models and Pydantic DTO schemas.
 import uuid
 from datetime import date, datetime, timezone
 
-import pytest
-
 from app.models.core import (
     Assessment,
     ChiefComplaint,
@@ -20,26 +18,12 @@ from app.models.core import (
     SocialHistory,
 )
 from app.schemas.core import (
-    AssessmentCreate,
-    AssessmentRead,
-    ChiefComplaintCreate,
     ChiefComplaintRead,
     ClinicalNoteCreate,
-    ClinicalNoteRead,
-    FamilyHistoryCreate,
-    FamilyHistoryRead,
-    HistoryOfPresentIllnessCreate,
-    HistoryOfPresentIllnessRead,
     MedicalRecordCreate,
     MedicalRecordRead,
-    PastMedicalHistoryCreate,
-    PastMedicalHistoryRead,
     PlanCreate,
-    PlanRead,
     SOAPNoteCreate,
-    SOAPNoteRead,
-    SocialHistoryCreate,
-    SocialHistoryRead,
 )
 
 

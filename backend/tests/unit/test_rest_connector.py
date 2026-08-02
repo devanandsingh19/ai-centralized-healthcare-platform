@@ -1,10 +1,9 @@
 """Unit tests for REST API Connector, Authentication, Pagination, Webhooks, and Retries."""
 
-import hmac
 import hashlib
+import hmac
 import json
 import uuid
-from typing import Any
 
 import httpx
 import pytest
@@ -19,11 +18,7 @@ from app.services.integration.connectors import (
     OAuth2Strategy,
     OffsetLimitPagination,
     PageLimitPagination,
-    PaginationType,
     RestApiConnector,
-    RestAuthType,
-    RestConnectorConfig,
-    RestEndpointConfig,
     WebhookReceiver,
 )
 

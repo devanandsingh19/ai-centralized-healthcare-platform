@@ -5,8 +5,9 @@ Tests seeding routines for RBAC, Organization, OrganizationSettings, Departments
 including idempotency checks.
 """
 
-from unittest.mock import AsyncMock, MagicMock
 import uuid
+from unittest.mock import AsyncMock, MagicMock
+
 import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -20,8 +21,8 @@ from app.database.seed import (
     seed_organization_defaults,
     seed_organization_settings_defaults,
 )
-from app.models.integration import Department, Organization, OrganizationSettings
-from app.models.security import Role, User, UserRole
+from app.models.integration import Organization
+from app.models.security import Role
 
 
 @pytest.mark.asyncio

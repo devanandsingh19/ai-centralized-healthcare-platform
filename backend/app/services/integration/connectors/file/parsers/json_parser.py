@@ -4,7 +4,8 @@ JSON and Line-Delimited NDJSON File Parser.
 
 import json
 import logging
-from typing import Any, Generator
+from collections.abc import Generator
+from typing import Any
 
 from app.services.integration.connectors.file.config import DetectedSchema, FileConnectorConfig
 from app.services.integration.connectors.file.encoding import EncodingDetector

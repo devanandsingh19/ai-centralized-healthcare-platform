@@ -5,8 +5,6 @@ Unit tests for Patient Management domain models and Pydantic DTO schemas.
 import uuid
 from datetime import date, datetime, timezone
 
-import pytest
-
 from app.models.core import (
     Patient,
     PatientAddress,
@@ -16,14 +14,9 @@ from app.models.core import (
 )
 from app.schemas.core import (
     PatientAddressCreate,
-    PatientAddressRead,
     PatientContactInfoCreate,
-    PatientContactInfoRead,
-    PatientCreate,
     PatientDemographicMetadataCreate,
-    PatientDemographicMetadataRead,
     PatientGuardianCreate,
-    PatientGuardianRead,
     PatientRead,
 )
 

@@ -5,7 +5,6 @@ Connector Lifecycle Manager orchestrating lifecycle state transitions and hooks.
 from __future__ import annotations
 
 import logging
-from typing import Optional
 
 from app.services.integration.connectors.base import (
     BaseConnector,

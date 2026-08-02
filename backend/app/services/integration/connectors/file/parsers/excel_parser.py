@@ -4,7 +4,8 @@ Excel Workbook Spreadsheet Parser.
 
 import io
 import logging
-from typing import Any, Generator
+from collections.abc import Generator
+from typing import Any
 
 from app.services.integration.connectors.file.config import DetectedSchema, FileConnectorConfig
 from app.services.integration.connectors.file.parsers.base import BaseFileParser

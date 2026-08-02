@@ -3,9 +3,10 @@ Import Progress Tracking and Ingestion History.
 """
 
 import uuid
+from collections.abc import Callable
 from datetime import datetime, timezone
 from enum import Enum
-from typing import Any, Callable, Optional
+from typing import Optional
 
 from pydantic import BaseModel, Field
 

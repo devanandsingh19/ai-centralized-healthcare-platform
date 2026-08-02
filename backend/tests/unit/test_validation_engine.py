@@ -2,12 +2,10 @@
 Unit tests for Validation Engine, Severity Levels, Rule Executors, Non-Rejection Policy, and Reports.
 """
 
-import pytest
 
 from app.services.integration.validation import (
     CrossFieldValidationRule,
     FieldValidationRule,
-    SchemaValidationConfig,
     ValidationEngine,
     ValidationEngineConfig,
     ValidationSeverity,

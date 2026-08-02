@@ -8,7 +8,11 @@ from datetime import datetime, timezone
 from typing import Any, Optional
 
 from app.services.integration.connectors.base import BaseConnector
-from app.services.integration.sync.config import ConflictStrategy, SyncJobConfig, SyncJobStatus, SyncMode
+from app.services.integration.sync.config import (
+    SyncJobConfig,
+    SyncJobStatus,
+    SyncMode,
+)
 from app.services.integration.sync.conflict import ConflictResolver
 from app.services.integration.sync.delta import DeltaSyncEngine
 from app.services.integration.sync.history import SyncJobHistory, SyncMetricsTracker
@@ -135,7 +139,7 @@ class SyncEngine:
 
         except Exception as exc:
             history.status = SyncJobStatus.FAILED
-            history.error_log.append(f"Fatal sync engine exception: {str(exc)}")
+            history.error_log.append(f"Fatal sync engine exception: {exc!s}")
             logger.error("Sync job '%s' fatal failure: %s", config.job_id, exc)
 
         history.completed_at = datetime.now(timezone.utc)

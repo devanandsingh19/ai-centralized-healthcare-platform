@@ -8,7 +8,7 @@ Government ID (SSN), Hospitals, Blood Group, Gender, with sorting and pagination
 from __future__ import annotations
 
 import uuid
-from datetime import date, datetime
+from datetime import date
 from enum import Enum
 from typing import Optional
 

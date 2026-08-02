@@ -7,8 +7,6 @@ from typing import Any, Optional
 
 from pydantic import BaseModel, Field
 
-from app.services.integration.connectors.types import BuiltinConnectorType
-
 
 class DatabaseDialect(str, Enum):
     """Supported database SQL dialect types."""

@@ -22,7 +22,7 @@ from app.services.integration.connectors.base import (
 )
 from app.services.integration.connectors.registry import register_connector
 from app.services.integration.connectors.rest.auth import create_auth_strategy
-from app.services.integration.connectors.rest.config import RestConnectorConfig, RestEndpointConfig
+from app.services.integration.connectors.rest.config import RestConnectorConfig
 from app.services.integration.connectors.rest.pagination import create_pagination_strategy
 
 logger = logging.getLogger(__name__)

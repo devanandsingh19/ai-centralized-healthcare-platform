@@ -3,7 +3,8 @@ Custom Transformation Functions Registry and Execution Engine.
 """
 
 import logging
-from typing import Any, Callable
+from collections.abc import Callable
+from typing import Any
 
 from app.services.integration.transformation.config import CustomTransformConfig
 

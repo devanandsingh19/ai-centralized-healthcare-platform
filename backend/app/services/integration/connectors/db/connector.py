@@ -12,10 +12,12 @@ from app.services.integration.connectors.base import (
     ConnectorStatus,
     HealthStatus,
 )
-from app.services.integration.connectors.db.config import DatabaseConnectorConfig, DatabaseDialect
+from app.services.integration.connectors.db.config import DatabaseConnectorConfig
 from app.services.integration.connectors.db.dialects import get_dialect_strategy
 from app.services.integration.connectors.db.pool import MockDatabaseConnectionPool
-from app.services.integration.connectors.db.security import ReadOnlyQueryValidator, ReadOnlyViolationError
+from app.services.integration.connectors.db.security import (
+    ReadOnlyQueryValidator,
+)
 from app.services.integration.connectors.db.sync import IncrementalSyncManager
 from app.services.integration.connectors.registry import register_connector
 
@@ -155,7 +157,7 @@ class DatabaseConnector(BaseConnector):
             return ConnectionHealth(
                 status=HealthStatus.UNREACHABLE,
                 latency_ms=0.0,
-                message=f"Database connection error: {str(exc)}",
+                message=f"Database connection error: {exc!s}",
                 details={"error": str(exc)},
             )
 

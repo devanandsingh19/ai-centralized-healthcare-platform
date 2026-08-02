@@ -7,7 +7,8 @@ from __future__ import annotations
 import logging
 import threading
 import uuid
-from typing import Callable, Optional, Type
+from collections.abc import Callable
+from typing import Optional
 
 from app.services.integration.connectors.base import BaseConnector
 
@@ -24,7 +25,7 @@ class ConnectorRegistry:
     _lock = threading.Lock()
 
     def __init__(self) -> None:
-        self._classes: dict[str, Type[BaseConnector]] = {}
+        self._classes: dict[str, type[BaseConnector]] = {}
         self._instances: dict[uuid.UUID, BaseConnector] = {}
 
     @classmethod
@@ -36,7 +37,7 @@ class ConnectorRegistry:
                     cls._instance = cls()
         return cls._instance
 
-    def register_class(self, connector_type: str, connector_cls: Type[BaseConnector]) -> None:
+    def register_class(self, connector_type: str, connector_cls: type[BaseConnector]) -> None:
         """
         Register a BaseConnector implementation class under a connector type key.
 
@@ -59,7 +60,7 @@ class ConnectorRegistry:
                 del self._classes[key]
                 logger.info("Unregistered connector type '%s'", key)
 
-    def get_class(self, connector_type: str) -> Optional[Type[BaseConnector]]:
+    def get_class(self, connector_type: str) -> Optional[type[BaseConnector]]:
         """Retrieve registered BaseConnector subclass by connector type name."""
         key = connector_type.lower().strip()
         return self._classes.get(key)
@@ -99,7 +100,7 @@ class ConnectorRegistry:
             self._instances.clear()
 
 
-def register_connector(connector_type: str) -> Callable[[Type[BaseConnector]], Type[BaseConnector]]:
+def register_connector(connector_type: str) -> Callable[[type[BaseConnector]], type[BaseConnector]]:
     """
     Decorator for registering concrete BaseConnector classes with the global registry.
 
@@ -109,7 +110,7 @@ def register_connector(connector_type: str) -> Callable[[Type[BaseConnector]], T
             ...
     """
 
-    def decorator(cls: Type[BaseConnector]) -> Type[BaseConnector]:
+    def decorator(cls: type[BaseConnector]) -> type[BaseConnector]:
         ConnectorRegistry.get_instance().register_class(connector_type, cls)
         return cls
 

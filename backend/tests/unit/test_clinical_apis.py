@@ -15,17 +15,13 @@ from datetime import date, datetime, timedelta, timezone
 
 import pytest
 from httpx import ASGITransport, AsyncClient
-from sqlalchemy import create_engine, text
 from sqlalchemy.dialects.postgresql import ARRAY, JSONB
-from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 from sqlalchemy.ext.compiler import compiles
-from sqlalchemy.orm import sessionmaker
 
-import app.models.core  # noqa: F401
-import app.models.integration  # noqa: F401
+import app.models.core
+import app.models.integration
 import app.models.security  # noqa: F401
 from app.core.application import create_application
-from app.database import Base, get_db
 from app.models.core import (
     Allergy,
     Appointment,
@@ -34,11 +30,9 @@ from app.models.core import (
     Immunization,
     MedicalRecord,
     Observation,
-    Patient,
     ProblemList,
     VitalSigns,
 )
-from app.models.integration import Organization
 from app.security import create_access_token
 
 

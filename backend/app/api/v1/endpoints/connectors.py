@@ -46,7 +46,6 @@ from app.schemas.integration import (
     TestConnectionResult,
 )
 from app.security import RequirePermission
-from app.services.integration.connectors.factory import ConnectorFactory
 from app.services.integration.sync.config import ConflictStrategy, SyncJobConfig, SyncMode
 from app.services.integration.sync.engine import SyncEngine
 

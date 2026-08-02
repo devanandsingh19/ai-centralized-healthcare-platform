@@ -4,7 +4,7 @@ Validation Engine Orchestrator and Telemetry Reporter.
 
 import logging
 import time
-from typing import Any, Optional
+from typing import Any
 
 from app.services.integration.validation.config import ValidationEngineConfig, ValidationSeverity
 from app.services.integration.validation.report import (

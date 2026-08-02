@@ -14,12 +14,10 @@ from __future__ import annotations
 import logging
 import math
 import uuid
-from datetime import datetime, timezone
 from typing import Annotated, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from sqlalchemy import func, select
-from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -32,7 +30,6 @@ from app.schemas.integration import (
     HospitalUpdate,
 )
 from app.security import RequirePermission
-from app.services.audit import log_audit_event
 
 logger = logging.getLogger(__name__)
 

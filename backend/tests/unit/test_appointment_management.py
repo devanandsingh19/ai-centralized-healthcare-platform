@@ -5,8 +5,6 @@ Unit tests for Appointment Management domain models and Pydantic DTO schemas.
 import uuid
 from datetime import datetime, timedelta, timezone
 
-import pytest
-
 from app.models.core import (
     Appointment,
     AppointmentReminder,
@@ -22,7 +20,6 @@ from app.schemas.core import (
     AppointmentStatusRead,
     AppointmentTypeCreate,
     AppointmentTypeRead,
-    AppointmentUpdate,
 )
 
 

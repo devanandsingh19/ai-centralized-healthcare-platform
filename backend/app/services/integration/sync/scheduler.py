@@ -2,8 +2,9 @@
 Sync Job Scheduler for Recurring Integration Schedules.
 """
 
-import logging, uuid
-from typing import Any, Callable, Optional, Union
+import logging
+import uuid
+from typing import Optional, Union
 
 from pydantic import BaseModel, Field
 

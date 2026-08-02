@@ -7,7 +7,6 @@ Create Date: 2026-08-01 21:15:00.000000
 """
 
 from alembic import op
-import sqlalchemy as sa
 
 # revision identifiers, used by Alembic.
 revision = '0010_enterprise_patient_search_indexes'

@@ -3,7 +3,6 @@ Conflict Resolution Engine for Concurrent Entity Updates.
 """
 
 import logging
-from datetime import datetime
 from typing import Any
 
 from app.services.integration.sync.config import ConflictStrategy

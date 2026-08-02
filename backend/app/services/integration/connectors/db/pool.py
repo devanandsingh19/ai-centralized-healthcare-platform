@@ -8,7 +8,10 @@ import time
 from abc import ABC, abstractmethod
 from typing import Any, Optional, Union
 
-from app.services.integration.connectors.db.config import ConnectionPoolConfig, DatabaseConnectorConfig
+from app.services.integration.connectors.db.config import (
+    ConnectionPoolConfig,
+    DatabaseConnectorConfig,
+)
 from app.services.integration.connectors.db.dialects import DatabaseDialectStrategy
 
 logger = logging.getLogger(__name__)

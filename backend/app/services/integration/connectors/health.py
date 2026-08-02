@@ -5,7 +5,6 @@ Connector Health Checker evaluating connectivity diagnostics, latency, and error
 from __future__ import annotations
 
 import logging
-from typing import Optional
 
 from app.services.integration.connectors.base import (
     BaseConnector,

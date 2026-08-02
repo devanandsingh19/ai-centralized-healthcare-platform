@@ -12,9 +12,10 @@ from __future__ import annotations
 
 import re
 import uuid
+from collections.abc import Sequence
 from datetime import date, datetime, timezone
 from difflib import SequenceMatcher
-from typing import Any, Optional, Sequence, Union
+from typing import Any, Optional, Union
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -22,13 +23,11 @@ from sqlalchemy.orm import Session, joinedload
 
 from app.models.core.master_patient_index import MasterPatientIndex
 from app.models.core.patient import Patient
-from app.models.core.patient_identifier import PatientIdentifier
 from app.models.core.patient_merge_history import PatientMergeHistory
 from app.schemas.core.patient_matching import (
     CandidateMatch,
     ConflictField,
     DemographicQuery,
-    DuplicateDetectionRequest,
     DuplicateDetectionResponse,
     DuplicateSuggestion,
     MatchClassification,

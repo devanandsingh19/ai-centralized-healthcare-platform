@@ -5,7 +5,10 @@ Computed Fields and Expression Evaluation Engine.
 import logging
 from typing import Any
 
-from app.services.integration.transformation.config import ComputedExpressionType, ComputedFieldConfig
+from app.services.integration.transformation.config import (
+    ComputedExpressionType,
+    ComputedFieldConfig,
+)
 
 logger = logging.getLogger(__name__)
 

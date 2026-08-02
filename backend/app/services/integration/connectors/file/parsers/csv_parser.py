@@ -5,7 +5,8 @@ CSV / Delimiter-Separated Value File Parser.
 import csv
 import io
 import logging
-from typing import Any, Generator, Optional
+from collections.abc import Generator
+from typing import Any
 
 from app.services.integration.connectors.file.config import DetectedSchema, FileConnectorConfig
 from app.services.integration.connectors.file.encoding import EncodingDetector

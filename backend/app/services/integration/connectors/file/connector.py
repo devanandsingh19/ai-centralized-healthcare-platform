@@ -148,7 +148,7 @@ class FileConnector(BaseConnector):
             return ConnectionHealth(
                 status=HealthStatus.UNREACHABLE,
                 latency_ms=0.0,
-                message=f"File connector error: {str(exc)}",
+                message=f"File connector error: {exc!s}",
                 details={"error": str(exc)},
             )
 

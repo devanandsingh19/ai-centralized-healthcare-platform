@@ -12,24 +12,14 @@ from datetime import datetime, timedelta, timezone
 import pytest
 
 from app.schemas.core.patient_timeline import (
-    TimelineEvent,
     TimelineEventType,
     TimelineFilter,
     TimelineSortOrder,
 )
 from app.services.timeline import (
-    AllergyTimelineProvider,
     AppointmentTimelineProvider,
     DiagnosisTimelineProvider,
-    EncounterTimelineProvider,
-    HospitalVisitTimelineProvider,
-    ImmunizationTimelineProvider,
-    LabResultTimelineProvider,
-    MedicalDocumentTimelineProvider,
-    MedicalRecordTimelineProvider,
-    ObservationTimelineProvider,
     PatientTimelineService,
-    PrescriptionTimelineProvider,
     get_default_timeline_service,
 )
 

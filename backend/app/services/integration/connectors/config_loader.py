@@ -7,7 +7,7 @@ from __future__ import annotations
 import logging
 import uuid
 from abc import ABC, abstractmethod
-from typing import Any, Optional
+from typing import Any
 
 from app.services.integration.connectors.base import ConnectorConfig
 
