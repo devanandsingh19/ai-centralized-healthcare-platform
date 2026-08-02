@@ -119,6 +119,47 @@ from app.schemas.core.immunization_history import (
     ImmunizationHistoryCreate,
     ImmunizationHistoryRead,
 )
+from app.schemas.core.laboratory import (
+    LaboratoryBase,
+    LaboratoryCreate,
+    LaboratoryPaginatedResponse,
+    LaboratoryRead,
+    LaboratoryUpdate,
+)
+from app.schemas.core.laboratory_category import (
+    LaboratoryCategoryBase,
+    LaboratoryCategoryCreate,
+    LaboratoryCategoryPaginatedResponse,
+    LaboratoryCategoryRead,
+    LaboratoryCategoryUpdate,
+)
+from app.schemas.core.laboratory_department import (
+    LaboratoryDepartmentBase,
+    LaboratoryDepartmentCreate,
+    LaboratoryDepartmentPaginatedResponse,
+    LaboratoryDepartmentRead,
+    LaboratoryDepartmentUpdate,
+)
+from app.schemas.core.laboratory_order import (
+    LaboratoryOrderBase,
+    LaboratoryOrderCreate,
+    LaboratoryOrderPaginatedResponse,
+    LaboratoryOrderRead,
+    LaboratoryOrderUpdate,
+)
+from app.schemas.core.laboratory_order_item import (
+    LaboratoryOrderItemBase,
+    LaboratoryOrderItemCreate,
+    LaboratoryOrderItemRead,
+    LaboratoryOrderItemUpdate,
+)
+from app.schemas.core.laboratory_test import (
+    LaboratoryTestBase,
+    LaboratoryTestCreate,
+    LaboratoryTestPaginatedResponse,
+    LaboratoryTestRead,
+    LaboratoryTestUpdate,
+)
 from app.schemas.core.master_patient_index import (
     MasterPatientIndexBase,
     MasterPatientIndexCreate,
@@ -342,6 +383,35 @@ __all__ = [
     "ImmunizationPaginatedResponse",
     "ImmunizationRead",
     "ImmunizationUpdate",
+    "LaboratoryBase",
+    "LaboratoryCategoryBase",
+    "LaboratoryCategoryCreate",
+    "LaboratoryCategoryPaginatedResponse",
+    "LaboratoryCategoryRead",
+    "LaboratoryCategoryUpdate",
+    "LaboratoryCreate",
+    "LaboratoryDepartmentBase",
+    "LaboratoryDepartmentCreate",
+    "LaboratoryDepartmentPaginatedResponse",
+    "LaboratoryDepartmentRead",
+    "LaboratoryDepartmentUpdate",
+    "LaboratoryOrderBase",
+    "LaboratoryOrderCreate",
+    "LaboratoryOrderItemBase",
+    "LaboratoryOrderItemCreate",
+    "LaboratoryOrderItemRead",
+    "LaboratoryOrderItemUpdate",
+    "LaboratoryOrderPaginatedResponse",
+    "LaboratoryOrderRead",
+    "LaboratoryOrderUpdate",
+    "LaboratoryPaginatedResponse",
+    "LaboratoryRead",
+    "LaboratoryTestBase",
+    "LaboratoryTestCreate",
+    "LaboratoryTestPaginatedResponse",
+    "LaboratoryTestRead",
+    "LaboratoryTestUpdate",
+    "LaboratoryUpdate",
     "MasterPatientIndexBase",
     "MasterPatientIndexCreate",
     "MasterPatientIndexRead",

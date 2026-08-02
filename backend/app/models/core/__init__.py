@@ -22,6 +22,12 @@ from app.models.core.history_of_present_illness import HistoryOfPresentIllness
 from app.models.core.immunization import Immunization
 from app.models.core.immunization_history import ImmunizationHistory
 from app.models.core.insurance_provider import InsuranceProvider
+from app.models.core.laboratory import Laboratory
+from app.models.core.laboratory_category import LaboratoryCategory
+from app.models.core.laboratory_department import LaboratoryDepartment
+from app.models.core.laboratory_order import LaboratoryOrder
+from app.models.core.laboratory_order_item import LaboratoryOrderItem
+from app.models.core.laboratory_test import LaboratoryTest
 from app.models.core.master_patient_index import MasterPatientIndex
 from app.models.core.medical_record import MedicalRecord
 from app.models.core.observation import Observation
@@ -68,6 +74,12 @@ __all__ = [
     "Immunization",
     "ImmunizationHistory",
     "InsuranceProvider",
+    "Laboratory",
+    "LaboratoryCategory",
+    "LaboratoryDepartment",
+    "LaboratoryOrder",
+    "LaboratoryOrderItem",
+    "LaboratoryTest",
     "MasterPatientIndex",
     "MedicalRecord",
     "Observation",

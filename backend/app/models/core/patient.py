@@ -27,6 +27,7 @@ if TYPE_CHECKING:
     from app.models.core.family_history import FamilyHistory
     from app.models.core.history_of_present_illness import HistoryOfPresentIllness
     from app.models.core.immunization import Immunization
+    from app.models.core.laboratory_order import LaboratoryOrder
     from app.models.core.master_patient_index import MasterPatientIndex
     from app.models.core.medical_record import MedicalRecord
     from app.models.core.observation import Observation
@@ -344,6 +345,12 @@ class Patient(BaseModel):
 
     appointments: Mapped[list[Appointment]] = relationship(
         "Appointment",
+        back_populates="patient",
+        cascade="all, delete-orphan",
+    )
+
+    laboratory_orders: Mapped[list[LaboratoryOrder]] = relationship(
+        "LaboratoryOrder",
         back_populates="patient",
         cascade="all, delete-orphan",
     )
