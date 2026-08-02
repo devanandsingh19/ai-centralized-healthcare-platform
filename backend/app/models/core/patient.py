@@ -28,6 +28,7 @@ if TYPE_CHECKING:
     from app.models.core.immunization import Immunization
     from app.models.core.master_patient_index import MasterPatientIndex
     from app.models.core.medical_record import MedicalRecord
+    from app.models.core.observation import Observation
     from app.models.core.past_medical_history import PastMedicalHistory
     from app.models.core.patient_address import PatientAddress
     from app.models.core.patient_alias import PatientAlias
@@ -42,6 +43,7 @@ if TYPE_CHECKING:
     from app.models.core.soap_note import SOAPNote
     from app.models.core.social_history import SocialHistory
     from app.models.core.visit import Visit
+    from app.models.core.vital_signs import VitalSigns
     from app.models.integration.organization import Organization
 
 
@@ -323,6 +325,18 @@ class Patient(BaseModel):
 
     immunizations: Mapped[list[Immunization]] = relationship(
         "Immunization",
+        back_populates="patient",
+        cascade="all, delete-orphan",
+    )
+
+    vital_signs: Mapped[list[VitalSigns]] = relationship(
+        "VitalSigns",
+        back_populates="patient",
+        cascade="all, delete-orphan",
+    )
+
+    observations: Mapped[list[Observation]] = relationship(
+        "Observation",
         back_populates="patient",
         cascade="all, delete-orphan",
     )

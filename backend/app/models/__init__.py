@@ -4,7 +4,7 @@ Database models package.
 Contains SQLAlchemy ORM models organized by schema:
 - security/ — User, Role, Permission, UserRole, RolePermission, RefreshToken, UserProfile, AuditLog
 - integration/ — Organization (Hospital), Department, ConnectorType, OrganizationSettings, Connector, SyncJob
-- core/ — Patient, MasterPatientIndex, PatientIdentifier, PatientAlias, PatientMergeHistory, PatientAddress, PatientContactInfo, PatientGuardian, PatientDemographicMetadata, Encounter, Visit, VisitType, EncounterParticipant, EncounterStatus, MedicalRecord, ClinicalNote, SOAPNote, ChiefComplaint, HistoryOfPresentIllness, PastMedicalHistory, FamilyHistory, SocialHistory, Assessment, Plan, DiagnosisCategory, Diagnosis, ProblemList, DiagnosisHistory, Allergy, AllergyReaction, Vaccine, Immunization, ImmunizationHistory
+- core/ — Patient, MasterPatientIndex, PatientIdentifier, PatientAlias, PatientMergeHistory, PatientAddress, PatientContactInfo, PatientGuardian, PatientDemographicMetadata, Encounter, Visit, VisitType, EncounterParticipant, EncounterStatus, MedicalRecord, ClinicalNote, SOAPNote, ChiefComplaint, HistoryOfPresentIllness, PastMedicalHistory, FamilyHistory, SocialHistory, Assessment, Plan, DiagnosisCategory, Diagnosis, ProblemList, DiagnosisHistory, Allergy, AllergyReaction, Vaccine, Immunization, ImmunizationHistory, ObservationCategory, ObservationReferenceRange, VitalSigns, Observation
 """
 
 from app.models.core import (
@@ -25,6 +25,9 @@ from app.models.core import (
     ImmunizationHistory,
     MasterPatientIndex,
     MedicalRecord,
+    Observation,
+    ObservationCategory,
+    ObservationReferenceRange,
     PastMedicalHistory,
     Patient,
     PatientAddress,
@@ -41,6 +44,7 @@ from app.models.core import (
     Vaccine,
     Visit,
     VisitType,
+    VitalSigns,
 )
 from app.models.integration import (
     Connector,
@@ -86,6 +90,9 @@ __all__ = [
     "ImmunizationHistory",
     "MasterPatientIndex",
     "MedicalRecord",
+    "Observation",
+    "ObservationCategory",
+    "ObservationReferenceRange",
     "Organization",
     "OrganizationSettings",
     "PasswordHistory",
@@ -113,4 +120,5 @@ __all__ = [
     "Vaccine",
     "Visit",
     "VisitType",
+    "VitalSigns",
 ]

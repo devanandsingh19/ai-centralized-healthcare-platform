@@ -20,6 +20,9 @@ from app.models.core.immunization_history import ImmunizationHistory
 from app.models.core.insurance_provider import InsuranceProvider
 from app.models.core.master_patient_index import MasterPatientIndex
 from app.models.core.medical_record import MedicalRecord
+from app.models.core.observation import Observation
+from app.models.core.observation_category import ObservationCategory
+from app.models.core.observation_reference_range import ObservationReferenceRange
 from app.models.core.past_medical_history import PastMedicalHistory
 from app.models.core.patient import Patient
 from app.models.core.patient_address import PatientAddress
@@ -38,6 +41,7 @@ from app.models.core.social_history import SocialHistory
 from app.models.core.vaccine import Vaccine
 from app.models.core.visit import Visit
 from app.models.core.visit_type import VisitType
+from app.models.core.vital_signs import VitalSigns
 
 __all__ = [
     "Allergy",
@@ -58,6 +62,9 @@ __all__ = [
     "InsuranceProvider",
     "MasterPatientIndex",
     "MedicalRecord",
+    "Observation",
+    "ObservationCategory",
+    "ObservationReferenceRange",
     "PastMedicalHistory",
     "Patient",
     "PatientAddress",
@@ -76,4 +83,5 @@ __all__ = [
     "Vaccine",
     "Visit",
     "VisitType",
+    "VitalSigns",
 ]

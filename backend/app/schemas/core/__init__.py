@@ -101,6 +101,24 @@ from app.schemas.core.medical_record import (
     MedicalRecordRead,
     MedicalRecordUpdate,
 )
+from app.schemas.core.observation import (
+    ObservationBase,
+    ObservationCreate,
+    ObservationRead,
+    ObservationUpdate,
+)
+from app.schemas.core.observation_category import (
+    ObservationCategoryBase,
+    ObservationCategoryCreate,
+    ObservationCategoryRead,
+    ObservationCategoryUpdate,
+)
+from app.schemas.core.observation_reference_range import (
+    ObservationReferenceRangeBase,
+    ObservationReferenceRangeCreate,
+    ObservationReferenceRangeRead,
+    ObservationReferenceRangeUpdate,
+)
 from app.schemas.core.past_medical_history import (
     PastMedicalHistoryBase,
     PastMedicalHistoryCreate,
@@ -202,6 +220,12 @@ from app.schemas.core.visit_type import (
     VisitTypeRead,
     VisitTypeUpdate,
 )
+from app.schemas.core.vital_signs import (
+    VitalSignsBase,
+    VitalSignsCreate,
+    VitalSignsRead,
+    VitalSignsUpdate,
+)
 
 __all__ = [
     "AllergyBase",
@@ -274,6 +298,18 @@ __all__ = [
     "MedicalRecordCreate",
     "MedicalRecordRead",
     "MedicalRecordUpdate",
+    "ObservationBase",
+    "ObservationCategoryBase",
+    "ObservationCategoryCreate",
+    "ObservationCategoryRead",
+    "ObservationCategoryUpdate",
+    "ObservationCreate",
+    "ObservationRead",
+    "ObservationReferenceRangeBase",
+    "ObservationReferenceRangeCreate",
+    "ObservationReferenceRangeRead",
+    "ObservationReferenceRangeUpdate",
+    "ObservationUpdate",
     "PastMedicalHistoryBase",
     "PastMedicalHistoryCreate",
     "PastMedicalHistoryRead",
@@ -336,4 +372,8 @@ __all__ = [
     "VisitTypeRead",
     "VisitTypeUpdate",
     "VisitUpdate",
+    "VitalSignsBase",
+    "VitalSignsCreate",
+    "VitalSignsRead",
+    "VitalSignsUpdate",
 ]

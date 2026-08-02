@@ -27,11 +27,13 @@ if TYPE_CHECKING:
     from app.models.core.history_of_present_illness import HistoryOfPresentIllness
     from app.models.core.immunization import Immunization
     from app.models.core.medical_record import MedicalRecord
+    from app.models.core.observation import Observation
     from app.models.core.patient import Patient
     from app.models.core.plan import Plan
     from app.models.core.soap_note import SOAPNote
     from app.models.core.visit import Visit
     from app.models.core.visit_type import VisitType
+    from app.models.core.vital_signs import VitalSigns
     from app.models.integration.department import Department
     from app.models.integration.organization import Organization
     from app.models.security.user import User
@@ -238,5 +240,13 @@ class Encounter(BaseModel):
     )
     immunizations: Mapped[list[Immunization]] = relationship(
         "Immunization",
+        back_populates="encounter",
+    )
+    vital_signs: Mapped[list[VitalSigns]] = relationship(
+        "VitalSigns",
+        back_populates="encounter",
+    )
+    observations: Mapped[list[Observation]] = relationship(
+        "Observation",
         back_populates="encounter",
     )
