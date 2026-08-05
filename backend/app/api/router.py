@@ -30,6 +30,7 @@ from app.api.v1.endpoints.medical_records import (
     router as medical_records_router,
 )
 from app.api.v1.endpoints.mpi import router as mpi_router
+from app.api.v1.endpoints.ocr import router as ocr_router
 from app.api.v1.endpoints.organizations import router as organizations_router
 from app.api.v1.endpoints.patients import router as patients_router
 from app.api.v1.endpoints.pharmacy import router as pharmacy_router
@@ -107,3 +108,5 @@ api_router.include_router(medical_documents_router, prefix="/api/v1")
 # ── v1 Medical Imaging Metadata endpoints (/api/v1/imaging) ──────
 api_router.include_router(imaging_router, prefix="/api/v1")
 
+# ── v1 OCR Infrastructure endpoints (/api/v1/ocr) ────────────────
+api_router.include_router(ocr_router, prefix="/api/v1")

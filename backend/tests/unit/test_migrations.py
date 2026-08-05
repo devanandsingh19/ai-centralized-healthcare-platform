@@ -56,6 +56,7 @@ def test_alembic_revisions_exist():
     assert "0020_pharmacy_module" in revisions
     assert "0021_medical_document_management" in revisions
     assert "0022_medical_imaging_metadata" in revisions
+    assert "0023_ocr_infrastructure" in revisions
 
     head_rev = script_dir.get_current_head()
-    assert head_rev == "0022_medical_imaging_metadata"
+    assert head_rev == "0023_ocr_infrastructure"
