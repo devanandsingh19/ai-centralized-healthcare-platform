@@ -21,12 +21,18 @@ from app.api.v1.endpoints.diagnoses import router as diagnoses_router
 from app.api.v1.endpoints.encounters import router as encounters_router
 from app.api.v1.endpoints.health import router as health_router
 from app.api.v1.endpoints.hospitals import router as hospitals_router
+from app.api.v1.endpoints.imaging import router as imaging_router
+from app.api.v1.endpoints.laboratory import router as laboratory_router
+from app.api.v1.endpoints.medical_documents import (
+    router as medical_documents_router,
+)
 from app.api.v1.endpoints.medical_records import (
     router as medical_records_router,
 )
 from app.api.v1.endpoints.mpi import router as mpi_router
 from app.api.v1.endpoints.organizations import router as organizations_router
 from app.api.v1.endpoints.patients import router as patients_router
+from app.api.v1.endpoints.pharmacy import router as pharmacy_router
 from app.api.v1.endpoints.profile import router as profile_router
 from app.api.v1.endpoints.sync import router as sync_router
 from app.api.v1.endpoints.timeline import router as timeline_router
@@ -88,3 +94,16 @@ api_router.include_router(connectors_router, prefix="/api/v1")
 
 # ── v1 Synchronization Operations endpoints (/api/v1/sync) ───────
 api_router.include_router(sync_router, prefix="/api/v1")
+
+# ── v1 Laboratory Management endpoints (/api/v1/laboratory) ──────
+api_router.include_router(laboratory_router, prefix="/api/v1")
+
+# ── v1 Pharmacy & Medication endpoints (/api/v1/pharmacy) ────────
+api_router.include_router(pharmacy_router, prefix="/api/v1")
+
+# ── v1 Medical Documents endpoints (/api/v1/documents) ───────────
+api_router.include_router(medical_documents_router, prefix="/api/v1")
+
+# ── v1 Medical Imaging Metadata endpoints (/api/v1/imaging) ──────
+api_router.include_router(imaging_router, prefix="/api/v1")
+
