@@ -52,6 +52,11 @@ from app.models.core.patient_guardian import PatientGuardian
 from app.models.core.patient_identifier import PatientIdentifier
 from app.models.core.patient_insurance import PatientInsurance
 from app.models.core.patient_merge_history import PatientMergeHistory
+from app.models.core.dispense_history import DispenseHistory
+from app.models.core.inventory_reference import InventoryReference
+from app.models.core.medication_administration import MedicationAdministration
+from app.models.core.medication_dispense import MedicationDispense
+from app.models.core.pharmacy import Pharmacy
 from app.models.core.plan import Plan
 from app.models.core.prescription import Prescription
 from app.models.core.prescription_item import PrescriptionItem
@@ -80,6 +85,7 @@ __all__ = [
     "Diagnosis",
     "DiagnosisCategory",
     "DiagnosisHistory",
+    "DispenseHistory",
     "Encounter",
     "EncounterParticipant",
     "EncounterStatus",
@@ -88,6 +94,7 @@ __all__ = [
     "Immunization",
     "ImmunizationHistory",
     "InsuranceProvider",
+    "InventoryReference",
     "LabResult",
     "LabResultItem",
     "Laboratory",
@@ -99,7 +106,9 @@ __all__ = [
     "MasterPatientIndex",
     "MedicalRecord",
     "Medication",
+    "MedicationAdministration",
     "MedicationCategory",
+    "MedicationDispense",
     "MedicationFrequency",
     "MedicationInstruction",
     "MedicationRoute",
@@ -117,6 +126,7 @@ __all__ = [
     "PatientIdentifier",
     "PatientInsurance",
     "PatientMergeHistory",
+    "Pharmacy",
     "Plan",
     "Prescription",
     "PrescriptionItem",

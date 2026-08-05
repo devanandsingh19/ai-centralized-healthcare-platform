@@ -198,12 +198,39 @@ from app.schemas.core.medication import (
     MedicationRead,
     MedicationUpdate,
 )
+from app.schemas.core.dispense_history import (
+    DispenseHistoryBase,
+    DispenseHistoryCreate,
+    DispenseHistoryRead,
+)
+from app.schemas.core.inventory_reference import (
+    InventoryReferenceBase,
+    InventoryReferenceCreate,
+    InventoryReferencePaginatedResponse,
+    InventoryReferenceRead,
+    InventoryReferenceUpdate,
+)
+from app.schemas.core.medication_administration import (
+    MedicationAdministrationBase,
+    MedicationAdministrationCreate,
+    MedicationAdministrationPaginatedResponse,
+    MedicationAdministrationRead,
+    MedicationAdministrationUpdate,
+)
 from app.schemas.core.medication_category import (
     MedicationCategoryBase,
     MedicationCategoryCreate,
     MedicationCategoryPaginatedResponse,
     MedicationCategoryRead,
     MedicationCategoryUpdate,
+)
+from app.schemas.core.medication_dispense import (
+    MedicationDispenseBase,
+    MedicationDispenseCreate,
+    MedicationDispensePaginatedResponse,
+    MedicationDispenseRead,
+    MedicationDispenseStatusUpdate,
+    MedicationDispenseUpdate,
 )
 from app.schemas.core.medication_frequency import (
     MedicationFrequencyBase,
@@ -300,6 +327,13 @@ from app.schemas.core.patient_merge_history import (
     PatientMergeHistoryBase,
     PatientMergeHistoryCreate,
     PatientMergeHistoryRead,
+)
+from app.schemas.core.pharmacy import (
+    PharmacyBase,
+    PharmacyCreate,
+    PharmacyPaginatedResponse,
+    PharmacyRead,
+    PharmacyUpdate,
 )
 from app.schemas.core.plan import (
     PlanBase,
@@ -440,6 +474,9 @@ __all__ = [
     "DiagnosisPaginatedResponse",
     "DiagnosisRead",
     "DiagnosisUpdate",
+    "DispenseHistoryBase",
+    "DispenseHistoryCreate",
+    "DispenseHistoryRead",
     "EncounterBase",
     "EncounterCreate",
     "EncounterPaginatedResponse",
@@ -469,6 +506,11 @@ __all__ = [
     "ImmunizationPaginatedResponse",
     "ImmunizationRead",
     "ImmunizationUpdate",
+    "InventoryReferenceBase",
+    "InventoryReferenceCreate",
+    "InventoryReferencePaginatedResponse",
+    "InventoryReferenceRead",
+    "InventoryReferenceUpdate",
     "LabResultBase",
     "LabResultCreate",
     "LabResultItemBase",
@@ -518,6 +560,11 @@ __all__ = [
     "MedicalRecordPaginatedResponse",
     "MedicalRecordRead",
     "MedicalRecordUpdate",
+    "MedicationAdministrationBase",
+    "MedicationAdministrationCreate",
+    "MedicationAdministrationPaginatedResponse",
+    "MedicationAdministrationRead",
+    "MedicationAdministrationUpdate",
     "MedicationBase",
     "MedicationCategoryBase",
     "MedicationCategoryCreate",
@@ -525,6 +572,12 @@ __all__ = [
     "MedicationCategoryRead",
     "MedicationCategoryUpdate",
     "MedicationCreate",
+    "MedicationDispenseBase",
+    "MedicationDispenseCreate",
+    "MedicationDispensePaginatedResponse",
+    "MedicationDispenseRead",
+    "MedicationDispenseStatusUpdate",
+    "MedicationDispenseUpdate",
     "MedicationFrequencyBase",
     "MedicationFrequencyCreate",
     "MedicationFrequencyRead",
@@ -587,6 +640,11 @@ __all__ = [
     "PatientPaginatedResponse",
     "PatientRead",
     "PatientUpdate",
+    "PharmacyBase",
+    "PharmacyCreate",
+    "PharmacyPaginatedResponse",
+    "PharmacyRead",
+    "PharmacyUpdate",
     "PlanBase",
     "PlanCreate",
     "PlanRead",
