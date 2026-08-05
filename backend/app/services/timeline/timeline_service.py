@@ -131,6 +131,21 @@ class PatientTimelineService:
                 if not (doc_str in event_d_name or doc_str in event_d_id or title_match or desc_match):
                     continue
 
+            # Category Filter
+            if filter_params.category:
+                cat_str = filter_params.category.lower().strip()
+                event_type_str = event.event_type.value.lower()
+                source_mod_str = event.source_module.lower()
+                meta_cat_str = str(meta.get("category", "")).lower()
+                title_str = event.title.lower()
+                if not (
+                    cat_str in event_type_str
+                    or cat_str in source_mod_str
+                    or cat_str in meta_cat_str
+                    or cat_str in title_str
+                ):
+                    continue
+
             # Search Query Filter
             if filter_params.search_query:
                 q = filter_params.search_query.lower()

@@ -25,8 +25,11 @@ class TimelineEventType(str, Enum):
     ALLERGY = "ALLERGY"
     IMMUNIZATION = "IMMUNIZATION"
     PRESCRIPTION = "PRESCRIPTION"
+    LAB_ORDER = "LAB_ORDER"
     LAB_RESULT = "LAB_RESULT"
+    MEDICATION_ADMINISTRATION = "MEDICATION_ADMINISTRATION"
     MEDICAL_DOCUMENT = "MEDICAL_DOCUMENT"
+    IMAGING_STUDY = "IMAGING_STUDY"
     HOSPITAL_VISIT = "HOSPITAL_VISIT"
     PATIENT_RECORD = "PATIENT_RECORD"
     MERGE_EVENT = "MERGE_EVENT"
@@ -70,6 +73,7 @@ class TimelineFilter(BaseModel):
     doctor_id: Optional[uuid.UUID] = Field(None, description="Filter by Doctor / Practitioner User ID")
     hospital: Optional[str] = Field(None, max_length=100, description="Filter by Hospital name or ID string")
     doctor: Optional[str] = Field(None, max_length=100, description="Filter by Doctor name or ID string")
+    category: Optional[str] = Field(None, max_length=100, description="Filter by category name or type")
     search_query: Optional[str] = Field(None, max_length=100, description="Keyword filter matching title/description")
     sort_order: TimelineSortOrder = Field(TimelineSortOrder.DESC, description="Chronological sort order: 'desc' (newest first) or 'asc'")
     page: int = Field(1, ge=1, description="Page index (1-based)")
