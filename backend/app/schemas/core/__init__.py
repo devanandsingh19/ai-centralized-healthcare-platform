@@ -113,6 +113,34 @@ from app.schemas.core.history_of_present_illness import (
     HistoryOfPresentIllnessRead,
     HistoryOfPresentIllnessUpdate,
 )
+from app.schemas.core.imaging_instance import (
+    ImagingInstanceBase,
+    ImagingInstanceCreate,
+    ImagingInstancePaginatedResponse,
+    ImagingInstanceRead,
+    ImagingInstanceUpdate,
+)
+from app.schemas.core.imaging_report import (
+    ImagingReportBase,
+    ImagingReportCreate,
+    ImagingReportPaginatedResponse,
+    ImagingReportRead,
+    ImagingReportUpdate,
+)
+from app.schemas.core.imaging_series import (
+    ImagingSeriesBase,
+    ImagingSeriesCreate,
+    ImagingSeriesPaginatedResponse,
+    ImagingSeriesRead,
+    ImagingSeriesUpdate,
+)
+from app.schemas.core.imaging_study import (
+    ImagingStudyBase,
+    ImagingStudyCreate,
+    ImagingStudyPaginatedResponse,
+    ImagingStudyRead,
+    ImagingStudyUpdate,
+)
 from app.schemas.core.immunization import (
     ImmunizationBase,
     ImmunizationCreate,
@@ -557,6 +585,26 @@ __all__ = [
     "HistoryOfPresentIllnessCreate",
     "HistoryOfPresentIllnessRead",
     "HistoryOfPresentIllnessUpdate",
+    "ImagingInstanceBase",
+    "ImagingInstanceCreate",
+    "ImagingInstancePaginatedResponse",
+    "ImagingInstanceRead",
+    "ImagingInstanceUpdate",
+    "ImagingReportBase",
+    "ImagingReportCreate",
+    "ImagingReportPaginatedResponse",
+    "ImagingReportRead",
+    "ImagingReportUpdate",
+    "ImagingSeriesBase",
+    "ImagingSeriesCreate",
+    "ImagingSeriesPaginatedResponse",
+    "ImagingSeriesRead",
+    "ImagingSeriesUpdate",
+    "ImagingStudyBase",
+    "ImagingStudyCreate",
+    "ImagingStudyPaginatedResponse",
+    "ImagingStudyRead",
+    "ImagingStudyUpdate",
     "ImmunizationBase",
     "ImmunizationCreate",
     "ImmunizationHistoryBase",

@@ -25,6 +25,10 @@ from app.models.core.encounter_participant import EncounterParticipant
 from app.models.core.encounter_status import EncounterStatus
 from app.models.core.family_history import FamilyHistory
 from app.models.core.history_of_present_illness import HistoryOfPresentIllness
+from app.models.core.imaging_instance import ImagingInstance
+from app.models.core.imaging_report import ImagingReport
+from app.models.core.imaging_series import ImagingSeries
+from app.models.core.imaging_study import ImagingStudy
 from app.models.core.immunization import Immunization
 from app.models.core.immunization_history import ImmunizationHistory
 from app.models.core.insurance_provider import InsuranceProvider
@@ -102,6 +106,10 @@ __all__ = [
     "EncounterStatus",
     "FamilyHistory",
     "HistoryOfPresentIllness",
+    "ImagingInstance",
+    "ImagingReport",
+    "ImagingSeries",
+    "ImagingStudy",
     "Immunization",
     "ImmunizationHistory",
     "InsuranceProvider",
