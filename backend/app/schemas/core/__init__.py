@@ -191,17 +191,41 @@ from app.schemas.core.medical_record import (
     MedicalRecordRead,
     MedicalRecordUpdate,
 )
-from app.schemas.core.medication import (
-    MedicationBase,
-    MedicationCreate,
-    MedicationPaginatedResponse,
-    MedicationRead,
-    MedicationUpdate,
-)
 from app.schemas.core.dispense_history import (
     DispenseHistoryBase,
     DispenseHistoryCreate,
     DispenseHistoryRead,
+)
+from app.schemas.core.document_access import (
+    DocumentAccessBase,
+    DocumentAccessCreate,
+    DocumentAccessPaginatedResponse,
+    DocumentAccessRead,
+)
+from app.schemas.core.document_category import (
+    DocumentCategoryBase,
+    DocumentCategoryCreate,
+    DocumentCategoryPaginatedResponse,
+    DocumentCategoryRead,
+    DocumentCategoryUpdate,
+)
+from app.schemas.core.document_share import (
+    DocumentShareBase,
+    DocumentShareCreate,
+    DocumentSharePaginatedResponse,
+    DocumentShareRead,
+    DocumentShareUpdate,
+)
+from app.schemas.core.document_tag import (
+    DocumentTagBase,
+    DocumentTagCreate,
+    DocumentTagRead,
+)
+from app.schemas.core.document_version import (
+    DocumentVersionBase,
+    DocumentVersionCreate,
+    DocumentVersionPaginatedResponse,
+    DocumentVersionRead,
 )
 from app.schemas.core.inventory_reference import (
     InventoryReferenceBase,
@@ -209,6 +233,20 @@ from app.schemas.core.inventory_reference import (
     InventoryReferencePaginatedResponse,
     InventoryReferenceRead,
     InventoryReferenceUpdate,
+)
+from app.schemas.core.medical_document import (
+    MedicalDocumentBase,
+    MedicalDocumentCreate,
+    MedicalDocumentPaginatedResponse,
+    MedicalDocumentRead,
+    MedicalDocumentUpdate,
+)
+from app.schemas.core.medication import (
+    MedicationBase,
+    MedicationCreate,
+    MedicationPaginatedResponse,
+    MedicationRead,
+    MedicationUpdate,
 )
 from app.schemas.core.medication_administration import (
     MedicationAdministrationBase,
@@ -477,6 +515,27 @@ __all__ = [
     "DispenseHistoryBase",
     "DispenseHistoryCreate",
     "DispenseHistoryRead",
+    "DocumentAccessBase",
+    "DocumentAccessCreate",
+    "DocumentAccessPaginatedResponse",
+    "DocumentAccessRead",
+    "DocumentCategoryBase",
+    "DocumentCategoryCreate",
+    "DocumentCategoryPaginatedResponse",
+    "DocumentCategoryRead",
+    "DocumentCategoryUpdate",
+    "DocumentShareBase",
+    "DocumentShareCreate",
+    "DocumentSharePaginatedResponse",
+    "DocumentShareRead",
+    "DocumentShareUpdate",
+    "DocumentTagBase",
+    "DocumentTagCreate",
+    "DocumentTagRead",
+    "DocumentVersionBase",
+    "DocumentVersionCreate",
+    "DocumentVersionPaginatedResponse",
+    "DocumentVersionRead",
     "EncounterBase",
     "EncounterCreate",
     "EncounterPaginatedResponse",
@@ -555,6 +614,11 @@ __all__ = [
     "MatchClassification",
     "MatchScoreBreakdown",
     "MatchingRuleConfig",
+    "MedicalDocumentBase",
+    "MedicalDocumentCreate",
+    "MedicalDocumentPaginatedResponse",
+    "MedicalDocumentRead",
+    "MedicalDocumentUpdate",
     "MedicalRecordBase",
     "MedicalRecordCreate",
     "MedicalRecordPaginatedResponse",

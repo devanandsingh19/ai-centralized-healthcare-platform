@@ -15,6 +15,11 @@ from app.models.core.critical_value import CriticalValue
 from app.models.core.diagnosis import Diagnosis
 from app.models.core.diagnosis_category import DiagnosisCategory
 from app.models.core.diagnosis_history import DiagnosisHistory
+from app.models.core.document_access import DocumentAccess
+from app.models.core.document_category import DocumentCategory
+from app.models.core.document_share import DocumentShare
+from app.models.core.document_tag import DocumentTag
+from app.models.core.document_version import DocumentVersion
 from app.models.core.encounter import Encounter
 from app.models.core.encounter_participant import EncounterParticipant
 from app.models.core.encounter_status import EncounterStatus
@@ -32,6 +37,7 @@ from app.models.core.laboratory_order import LaboratoryOrder
 from app.models.core.laboratory_order_item import LaboratoryOrderItem
 from app.models.core.laboratory_test import LaboratoryTest
 from app.models.core.master_patient_index import MasterPatientIndex
+from app.models.core.medical_document import MedicalDocument
 from app.models.core.medical_record import MedicalRecord
 from app.models.core.medication import Medication
 from app.models.core.medication_category import MedicationCategory
@@ -86,6 +92,11 @@ __all__ = [
     "DiagnosisCategory",
     "DiagnosisHistory",
     "DispenseHistory",
+    "DocumentAccess",
+    "DocumentCategory",
+    "DocumentShare",
+    "DocumentTag",
+    "DocumentVersion",
     "Encounter",
     "EncounterParticipant",
     "EncounterStatus",
@@ -104,6 +115,7 @@ __all__ = [
     "LaboratoryOrderItem",
     "LaboratoryTest",
     "MasterPatientIndex",
+    "MedicalDocument",
     "MedicalRecord",
     "Medication",
     "MedicationAdministration",
