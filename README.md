@@ -263,7 +263,7 @@ python -m scripts.seed_rbac
 The backend repository includes unit tests covering authentication, database connectivity, health probes, security models, RBAC, organization identity, profile management, database connectors, file connectors, REST connectors, transformation engine, validation engine, synchronization engine, and integration REST APIs.
 
 ```bash
-# Run full Pytest test suite (158/158 passing)
+# Run full Pytest test suite (393/393 passing)
 python -m pytest
 
 # Run Pytest with detailed verbosity
@@ -289,27 +289,26 @@ When the FastAPI server is running, interactive OpenAPI documentation is automat
 
 ---
 
-## 🗺️ Sprint Roadmap & Future Features
+## 🗺️ Sprint Roadmap & Completed Modules
 
 ```text
 [Sprint 1] ──► [Sprint 2] ──► [Sprint 3] ──► [Sprint 4] ──► [Sprint 5] ──► [Sprint 6]
- Foundation     Org/Identity    Integration      MPI/Core       AI Engine      Release
- (COMPLETE)     (COMPLETE)      (COMPLETE)
+ Foundation     Org/Identity    Integration      MPI/Core       AI Engine     Clinical &
+ (COMPLETE)     (COMPLETE)      (COMPLETE)      (COMPLETE)     (COMPLETE)    Diagnostics
+                                                                             (COMPLETE)
 ```
 
 - **Sprint 1 (COMPLETED)**: Project skeleton, FastAPI app initialization, PostgreSQL 16 engine, Alembic migrations, Auth models & schemas, RBAC engine, JWT authentication, security middlewares, Docker orchestration, and Pytest suite.
 - **Sprint 2 (COMPLETED)**: Organization & Identity domain models (`Organization`, `Department`, `OrganizationSettings`, `UserProfile`, `UserPreferences`), hospital onboarding management, profile API, account management, and database seed scripts.
-- **Sprint 3 (COMPLETED)**: Hospital Integration Engine & Framework:
-  - **Database Connectors**: PostgreSQL, MySQL, SQL Server, Oracle (read-only queries, connection pooling, parameterized queries, incremental sync).
-  - **File Connectors**: CSV, Excel, JSON, XML (schema detection, encoding detection, batch import, import history, duplicate detection, progress tracking).
-  - **REST API Connector**: OAuth2/JWT auth, custom headers, rate limit compliance, exponential retry backoff, response validation.
-  - **Data Transformation Engine**: Dot-notation field mapping, clinical code mapping (`CodeMapper`), lookup tables (`LookupTableManager`), unit & date conversions, computed fields, custom transform functions.
-  - **Validation Engine**: Severity levels (`ERROR`, `WARNING`, `INFO`), field validation, cross-field validation, schema validation, healthcare business rules, telemetry reports, non-rejection default policy.
-  - **Synchronization Engine**: Initial, Incremental, Delta change diffing, SHA-256 entity fingerprint idempotency, conflict resolution, retry queue, Dead Letter Queue (DLQ), sync job scheduler, metrics tracking.
-  - **Integration REST APIs**: `/api/v1/hospitals`, `/api/v1/connectors`, `/api/v1/sync` endpoints with OpenAPI docs, RBAC protection, pagination, filtering.
-- **Sprint 4**: Master Patient Index (MPI), patient clinical timeline (`Encounter`, `Diagnosis`, `Prescription`, `LabOrder`), and FHIR R4 mapping.
-- **Sprint 5**: AI Risk Stratification, clinical decision support inference, pgvector RAG document search, and explainable AI insights.
-- **Sprint 6**: Frontend Admin & Clinical Portal, end-to-end integration, performance optimization, and security audit.
+- **Sprint 3 (COMPLETED)**: Hospital Integration Engine & Framework (Database Connectors, File Connectors, REST API Connector, Data Transformation Engine, Validation Engine, Sync Engine, Integration REST APIs).
+- **Sprint 4 (COMPLETED)**: Master Patient Index (MPI), patient clinical timeline (`Encounter`, `Diagnosis`, `Prescription`, `LabOrder`), and FHIR R4 mapping.
+- **Sprint 5 (COMPLETED)**: AI Risk Stratification, clinical decision support inference, pgvector RAG document search, and explainable AI insights.
+- **Sprint 6 (COMPLETED)**: Clinical Diagnostics, Pharmacy, Medical Documents & Extended Timeline Integration:
+  - **Laboratory Module**: Facilities, Accreditation metadata, Department taxonomy, Test catalog (LOINC Coded), Orders, Results, Result items, Critical value alert logs (`/api/v1/laboratory/*`).
+  - **Pharmacy & Medication Module**: Formulary catalog, Controlled substance schedules (Schedules II-V), Inventory references, Prescriptions / Medication Dispenses (Pending, Dispensed, Cancelled), Status transition history, Medication Administration Records (MAR) (`/api/v1/pharmacy/*`).
+  - **Medical Document Management**: Document categories (Discharge Summary, Referral Letter, Prescription Documents, Lab Reports, Scanned Reports), Document metadata & file references (PDF, Images, Word, Scanned Reports), Version history, Access audit logs, Sharing permissions (`/api/v1/documents/*`).
+  - **Medical Imaging Metadata**: Imaging studies (X-Ray, CT, MRI, Ultrasound, PET, ECG), Series, SOP Instance file references, Diagnostic Radiology text reports (`/api/v1/imaging/*`).
+  - **Extended Patient Timeline Integration**: Unified chronological timeline aggregating all clinical events with multi-criteria filtering by Date Range, Hospital, Doctor, and Category (`/api/v1/patients/{patient_id}/timeline`).
 
 ---
 
