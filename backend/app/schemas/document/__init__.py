@@ -1,5 +1,14 @@
 """Document DTO schemas package."""
 
+from app.schemas.document.classification import (
+    ClassificationHistoryRead,
+    ClassificationResult,
+    ClassifierEngineType,
+    ClassifyDocumentRequest,
+    DocumentCategoryEnum,
+    ExtractedHeaderMetadata,
+    RuleMatchDetail,
+)
 from app.schemas.document.ocr import (
     OCRConfig,
     OCREngineInfo,
@@ -13,6 +22,7 @@ from app.schemas.document.ocr import (
 )
 
 __all__ = [
+    # OCR
     "OCREngineType",
     "OCRStatus",
     "OCRConfig",
@@ -22,4 +32,12 @@ __all__ = [
     "OCRJobStatus",
     "OCRProcessRequest",
     "OCREngineInfo",
+    # Classification
+    "DocumentCategoryEnum",
+    "ClassifierEngineType",
+    "ExtractedHeaderMetadata",
+    "RuleMatchDetail",
+    "ClassificationResult",
+    "ClassifyDocumentRequest",
+    "ClassificationHistoryRead",
 ]

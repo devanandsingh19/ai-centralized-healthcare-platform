@@ -30,7 +30,7 @@ class EasyOCREngine(AbstractOCREngine):
     def is_available(self) -> bool:
         """Check if easyocr package is installed."""
         try:
-            import easyocr
+            import easyocr  # type: ignore[import-untyped]
             return True
         except ImportError:
             return False
@@ -47,7 +47,7 @@ class EasyOCREngine(AbstractOCREngine):
             return await self._fallback_engine.process_image_bytes(image_bytes, file_type, config)
 
         try:
-            import easyocr
+            import easyocr  # type: ignore[import-untyped]
 
             reader = easyocr.Reader(config.languages or ["en"], gpu=False)
             results = reader.readtext(image_bytes)
@@ -101,8 +101,8 @@ class EasyOCREngine(AbstractOCREngine):
             return await self._fallback_engine.process_pdf_bytes(pdf_bytes, config)
 
         try:
-            from pdf2image import convert_from_bytes
-            import easyocr
+            from pdf2image import convert_from_bytes  # type: ignore[import-untyped]
+            import easyocr  # type: ignore[import-untyped]
 
             images = convert_from_bytes(pdf_bytes, dpi=config.dpi, first_page=1, last_page=config.max_pages)
             reader = easyocr.Reader(config.languages or ["en"], gpu=False)

@@ -297,6 +297,7 @@ class TestSprint6Migrations:
         assert "0021_medical_document_management" in revisions
         assert "0022_medical_imaging_metadata" in revisions
         assert "0023_ocr_infrastructure" in revisions
+        assert "0024_document_classification" in revisions
 
         head_rev = script_dir.get_current_head()
-        assert head_rev == "0023_ocr_infrastructure"
+        assert head_rev == "0024_document_classification"

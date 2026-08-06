@@ -18,6 +18,9 @@ from app.api.v1.endpoints.clinical_observations import (
 from app.api.v1.endpoints.connectors import router as connectors_router
 from app.api.v1.endpoints.departments import router as departments_router
 from app.api.v1.endpoints.diagnoses import router as diagnoses_router
+from app.api.v1.endpoints.document_classification import (
+    router as document_classification_router,
+)
 from app.api.v1.endpoints.encounters import router as encounters_router
 from app.api.v1.endpoints.health import router as health_router
 from app.api.v1.endpoints.hospitals import router as hospitals_router
@@ -110,3 +113,6 @@ api_router.include_router(imaging_router, prefix="/api/v1")
 
 # ── v1 OCR Infrastructure endpoints (/api/v1/ocr) ────────────────
 api_router.include_router(ocr_router, prefix="/api/v1")
+
+# ── v1 Medical Document Classification endpoints (/api/v1/documents) ─
+api_router.include_router(document_classification_router, prefix="/api/v1")
