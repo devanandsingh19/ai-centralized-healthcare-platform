@@ -61,15 +61,19 @@ class DocumentProcessingPipelineService:
         await db.commit()
 
         # Launch background task for async pipeline execution
-        asyncio.create_task(
-            self._run_pipeline_background(
-                job_id=job.id,
-                raw_text=raw_text,
-                file_content=file_content,
-                filename=filename,
-                user_id=user_id,
+        try:
+            loop = asyncio.get_running_loop()
+            loop.create_task(
+                self._run_pipeline_background(
+                    job_id=job.id,
+                    raw_text=raw_text,
+                    file_content=file_content,
+                    filename=filename,
+                    user_id=user_id,
+                )
             )
-        )
+        except RuntimeError:
+            logger.warning(f"No running event loop to schedule background pipeline for job {job.id}")
 
         refetched = await self.get_job(db, job.id)
         return refetched if refetched else job

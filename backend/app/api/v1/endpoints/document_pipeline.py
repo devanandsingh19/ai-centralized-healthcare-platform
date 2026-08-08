@@ -7,6 +7,7 @@ retrying failed jobs, cancelling queued jobs, and applying clinician-approved ou
 
 from __future__ import annotations
 
+import logging
 import math
 import uuid
 from typing import Annotated, Optional
@@ -26,6 +27,8 @@ from app.schemas.ai.document_pipeline import (
 )
 from app.security import get_current_active_user
 from app.services.document_pipeline.service import get_document_pipeline_service
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/document-pipeline", tags=["Document Processing Pipeline"])
 
@@ -56,6 +59,7 @@ async def process_document_pipeline(
     except ValueError as e:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
     except Exception as e:
+        logger.error(f"Failed to initiate pipeline: {e}", exc_info=True)
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=f"Failed to initiate pipeline: {str(e)}",

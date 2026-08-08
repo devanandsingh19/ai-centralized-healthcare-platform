@@ -27,6 +27,7 @@ from unittest.mock import AsyncMock, MagicMock
 
 from app.database.session import get_db
 from app.models.document.ocr_result import OCRProcessingResult
+from app.models.security import Role, User
 from app.schemas.document.ocr import (
     OCRConfig,
     OCREngineType,
@@ -47,7 +48,7 @@ from app.services.ocr.ocr_service import OCRService, get_ocr_service
 from app.services.ocr.storage import OCRStorageService, get_ocr_storage_service
 
 
-from app.security.auth import get_current_user
+from app.security.auth import get_current_active_user, get_current_user
 
 
 @pytest.fixture
@@ -71,15 +72,27 @@ async def async_client():
         yield session
 
     async def mock_get_current_user():
-        user_mock = MagicMock()
-        user_mock.id = uuid.uuid4()
-        user_mock.email = "doctor@hospital.org"
-        user_mock.status = "active"
-        user_mock.roles = [MagicMock(name="admin"), MagicMock(name="doctor")]
+        super_admin_role = Role(
+            id=uuid.uuid4(),
+            name="super_admin",
+            display_name="Super Admin",
+            is_system_role=True,
+            is_deleted=False,
+        )
+        user_mock = User(
+            id=uuid.uuid4(),
+            email="doctor@hospital.org",
+            first_name="Doctor",
+            last_name="User",
+            status="active",
+            is_deleted=False,
+        )
+        user_mock.roles = [super_admin_role]
         return user_mock
 
     app_instance.dependency_overrides[get_db] = mock_get_db
     app_instance.dependency_overrides[get_current_user] = mock_get_current_user
+    app_instance.dependency_overrides[get_current_active_user] = mock_get_current_user
 
     async with AsyncClient(
         transport=ASGITransport(app=app_instance), base_url="http://test"
@@ -301,10 +314,29 @@ class TestOCRRESTAPIs:
 
     def test_ocr_routes_registered_in_router(self):
         routes = [route.path for route in api_router.routes]
+        assert "/api/v1/ocr/upload" in routes
         assert "/api/v1/ocr/process" in routes
+        assert "/api/v1/ocr/status/{job_id}" in routes
+        assert "/api/v1/ocr/result/{job_id}" in routes
+        assert "/api/v1/ocr/{job_id}/classification" in routes
+        assert "/api/v1/ocr/{job_id}/entities" in routes
+        assert "/api/v1/ocr/{job_id}/validation" in routes
+        assert "/api/v1/ocr/{job_id}/approve" in routes
+        assert "/api/v1/ocr/{job_id}/reject" in routes
+        assert "/api/v1/ocr/{job_id}/reprocess" in routes
         assert "/api/v1/ocr/jobs/{job_id}" in routes
         assert "/api/v1/ocr/jobs" in routes
         assert "/api/v1/ocr/engines" in routes
+
+    @pytest.mark.asyncio
+    async def test_upload_document_endpoint(self, async_client, auth_headers):
+        files = {"file": ("test_report.pdf", b"%PDF-1.4 Sample Medical Lab Test Report", "application/pdf")}
+        data = {"async_processing": "false", "engine": "mock"}
+        response = await async_client.post("/api/v1/ocr/upload", files=files, data=data, headers=auth_headers)
+        assert response.status_code == 200
+        res = response.json()
+        assert "result" in res
+        assert res["result"]["status"] == "completed"
 
     @pytest.mark.asyncio
     async def test_list_ocr_engines_endpoint(self, async_client, auth_headers):
@@ -314,6 +346,95 @@ class TestOCRRESTAPIs:
         assert isinstance(data, list)
         engine_names = [e["name"] for e in data]
         assert "mock" in engine_names
+
+    @pytest.mark.asyncio
+    async def test_ocr_jobs_paginated_list_endpoint(self, async_client, auth_headers):
+        response = await async_client.get(
+            "/api/v1/ocr/jobs?page=1&size=10&sort_by=created_at&sort_order=desc",
+            headers=auth_headers,
+        )
+        assert response.status_code == 200
+        data = response.json()
+        assert "items" in data
+        assert "total" in data
+        assert "page" in data
+        assert "size" in data
+
+    @pytest.mark.asyncio
+    async def test_ocr_classification_endpoint(self, async_client, auth_headers):
+        # First process a mock document
+        files = {"file": ("discharge_summary.pdf", b"%PDF-1.4 Patient Discharge Summary Record Diagnosis", "application/pdf")}
+        proc_res = await async_client.post("/api/v1/ocr/upload", files=files, data={"async_processing": "false"}, headers=auth_headers)
+        job_id = proc_res.json()["result"]["job_id"]
+
+        cls_res = await async_client.get(f"/api/v1/ocr/{job_id}/classification", headers=auth_headers)
+        assert cls_res.status_code == 200
+        cls_data = cls_res.json()
+        assert "document_type" in cls_data
+        assert "confidence" in cls_data
+
+    @pytest.mark.asyncio
+    async def test_ocr_entities_endpoint(self, async_client, auth_headers):
+        files = {"file": ("lab.pdf", b"%PDF-1.4 Patient: John Doe, Diagnosis: Diabetes Mellitus", "application/pdf")}
+        proc_res = await async_client.post("/api/v1/ocr/upload", files=files, data={"async_processing": "false"}, headers=auth_headers)
+        job_id = proc_res.json()["result"]["job_id"]
+
+        ent_res = await async_client.get(f"/api/v1/ocr/{job_id}/entities?sort_by=confidence&sort_order=desc", headers=auth_headers)
+        assert ent_res.status_code == 200
+        ent_data = ent_res.json()
+        assert "total_entities" in ent_data
+        assert "entities" in ent_data
+
+    @pytest.mark.asyncio
+    async def test_ocr_validation_report_endpoint(self, async_client, auth_headers):
+        files = {"file": ("report.pdf", b"%PDF-1.4 Clinical Report Data", "application/pdf")}
+        proc_res = await async_client.post("/api/v1/ocr/upload", files=files, data={"async_processing": "false"}, headers=auth_headers)
+        job_id = proc_res.json()["result"]["job_id"]
+
+        val_res = await async_client.get(f"/api/v1/ocr/{job_id}/validation", headers=auth_headers)
+        assert val_res.status_code == 200
+        val_data = val_res.json()
+        assert "validation_status" in val_data
+        assert "overall_quality_score" in val_data
+
+    @pytest.mark.asyncio
+    async def test_ocr_approve_and_reject_endpoints(self, async_client, auth_headers):
+        files = {"file": ("approve_test.pdf", b"%PDF-1.4 Content To Approve", "application/pdf")}
+        proc_res = await async_client.post("/api/v1/ocr/upload", files=files, data={"async_processing": "false"}, headers=auth_headers)
+        job_id = proc_res.json()["result"]["job_id"]
+
+        # Test Approve
+        app_res = await async_client.post(
+            f"/api/v1/ocr/{job_id}/approve",
+            json={"sync_to_patient_chart": False, "reviewer_notes": "Looks good"},
+            headers=auth_headers,
+        )
+        assert app_res.status_code == 200
+        assert app_res.json()["status"] == "approved"
+
+        # Test Reject
+        rej_res = await async_client.post(
+            f"/api/v1/ocr/{job_id}/reject",
+            json={"rejection_reason": "Low image resolution"},
+            headers=auth_headers,
+        )
+        assert rej_res.status_code == 200
+        assert rej_res.json()["status"] == "rejected"
+
+    @pytest.mark.asyncio
+    async def test_ocr_reprocess_endpoint(self, async_client, auth_headers):
+        files = {"file": ("reprocess.pdf", b"%PDF-1.4 Initial Process Content", "application/pdf")}
+        proc_res = await async_client.post("/api/v1/ocr/upload", files=files, data={"async_processing": "false"}, headers=auth_headers)
+        job_id = proc_res.json()["result"]["job_id"]
+
+        rep_res = await async_client.post(
+            f"/api/v1/ocr/{job_id}/reprocess",
+            json={"engine": "mock", "dpi": 300, "languages": ["en"]},
+            headers=auth_headers,
+        )
+        assert rep_res.status_code == 200
+        assert rep_res.json()["job_id"] == job_id
+
 
 
 class TestOCRMigrations:

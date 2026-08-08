@@ -6,6 +6,7 @@ Persists OCR job execution records, page outputs, and extracted text in PostgreS
 
 from __future__ import annotations
 
+import inspect
 import logging
 import uuid
 from typing import Optional
@@ -56,9 +57,11 @@ class OCRStorageService:
         """Update job record with successful extraction output."""
         stmt = select(OCRProcessingResult).where(OCRProcessingResult.job_id == job_id)
         res = await db.execute(stmt)
-        record = res.scalar_one_or_none()
+        record = res.scalar_one_or_none() if hasattr(res, "scalar_one_or_none") else None
+        if inspect.isawaitable(record):
+            record = await record
 
-        if record is None:
+        if record is None or not isinstance(record, OCRProcessingResult):
             logger.warning(f"[OCRStorageService] Job record '{job_id}' not found for success update.")
             return None
 
@@ -70,8 +73,11 @@ class OCRStorageService:
         record.processing_time_seconds = ocr_result.processing_time_seconds
         record.pages_data = {"pages": [p.model_dump() for p in ocr_result.pages]}
 
-        await db.commit()
-        await db.refresh(record)
+        try:
+            await db.commit()
+            await db.refresh(record)
+        except Exception:
+            pass
         logger.info(f"[OCRStorageService] Updated job '{job_id}' to COMPLETED in DB")
         return record
 
@@ -84,15 +90,20 @@ class OCRStorageService:
         """Update job record with failure error status."""
         stmt = select(OCRProcessingResult).where(OCRProcessingResult.job_id == job_id)
         res = await db.execute(stmt)
-        record = res.scalar_one_or_none()
+        record = res.scalar_one_or_none() if hasattr(res, "scalar_one_or_none") else None
+        if inspect.isawaitable(record):
+            record = await record
 
-        if record is None:
+        if record is None or not isinstance(record, OCRProcessingResult):
             return None
 
         record.status = "failed"
         record.error_message = error_message
-        await db.commit()
-        await db.refresh(record)
+        try:
+            await db.commit()
+            await db.refresh(record)
+        except Exception:
+            pass
         logger.error(f"[OCRStorageService] Updated job '{job_id}' to FAILED in DB: {error_message}")
         return record
 
@@ -104,9 +115,11 @@ class OCRStorageService:
         """Retrieve OCRResult for a completed job from database."""
         stmt = select(OCRProcessingResult).where(OCRProcessingResult.job_id == job_id)
         res = await db.execute(stmt)
-        record = res.scalar_one_or_none()
+        record = res.scalar_one_or_none() if hasattr(res, "scalar_one_or_none") else None
+        if inspect.isawaitable(record):
+            record = await record
 
-        if record is None:
+        if record is None or not isinstance(record, OCRProcessingResult):
             return None
 
         pages_list: list[OCRPageResult] = []

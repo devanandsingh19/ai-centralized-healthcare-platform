@@ -113,3 +113,111 @@ class OCREngineInfo(BaseModel):
     is_available: bool = Field(..., description="Whether engine libraries/dependencies are available")
     supported_languages: list[str] = Field(default_factory=list, description="Supported language codes")
     supported_formats: list[str] = Field(default_factory=list, description="Supported file formats")
+
+
+class OCRClassificationResult(BaseModel):
+    """Document classification output for an OCR job."""
+
+    job_id: str = Field(..., description="OCR job ID")
+    document_type: str = Field(..., description="Predicted medical document type e.g. LAB_REPORT, DISCHARGE_SUMMARY")
+    confidence: float = Field(..., ge=0.0, le=1.0, description="Classification confidence score")
+    category: Optional[str] = Field(None, description="Broad medical category")
+    rule_matched: Optional[str] = Field(None, description="Matched classification rule or feature")
+    extracted_features: list[str] = Field(default_factory=list, description="Key features or keywords identified")
+
+
+class OCREntityItem(BaseModel):
+    """Extracted medical entity DTO."""
+
+    text: str = Field(..., description="Raw extracted text entity")
+    category: str = Field(..., description="Entity category e.g. DIAGNOSIS, MEDICATION, LAB_VALUE, VITAL_SIGN")
+    confidence: float = Field(..., ge=0.0, le=1.0, description="Entity extraction confidence score")
+    normalized_value: Optional[str] = Field(None, description="Normalized SNOMED/LOINC/RxNorm concept code or value")
+    metadata: dict[str, Any] = Field(default_factory=dict, description="Additional entity attributes (dosage, unit, range)")
+
+
+class OCREntityExtractionResult(BaseModel):
+    """Medical entity extraction output for an OCR document."""
+
+    job_id: str = Field(..., description="OCR job ID")
+    total_entities: int = Field(0, ge=0, description="Total entities extracted")
+    entities: list[OCREntityItem] = Field(default_factory=list, description="Extracted entity list")
+    categories_found: list[str] = Field(default_factory=list, description="Unique categories detected")
+
+
+class OCRValidationIssueItem(BaseModel):
+    """Individual clinical validation issue."""
+
+    issue_type: str = Field(..., description="Anomaly type e.g. MISSING_VALUE, IMPOSSIBLE_VALUE, INVALID_DATE")
+    severity: str = Field(..., description="Severity level: CRITICAL, WARNING, INFO")
+    field_name: str = Field(..., description="Target field or entity attribute name")
+    description: str = Field(..., description="Detailed issue diagnostic message")
+    recommendation: Optional[str] = Field(None, description="Suggested resolution or correction")
+
+
+class OCRValidationReportResult(BaseModel):
+    """Clinical validation report for an OCR job."""
+
+    job_id: str = Field(..., description="OCR job ID")
+    validation_status: str = Field(..., description="Overall status: PASSED, NEEDS_REVIEW, REJECTED")
+    overall_quality_score: float = Field(..., ge=0.0, le=1.0, description="Quality score (0.0 to 1.0)")
+    confidence_score: float = Field(..., ge=0.0, le=1.0, description="Confidence score")
+    total_issues_count: int = Field(0, ge=0, description="Total issues detected")
+    issues: list[OCRValidationIssueItem] = Field(default_factory=list, description="List of detected validation issues")
+
+
+class OCRApproveRequest(BaseModel):
+    """Request payload to approve extracted OCR data."""
+
+    patient_id: Optional[uuid.UUID] = Field(None, description="Target patient ID to commit clinical records")
+    reviewer_notes: Optional[str] = Field(None, description="Optional clinician review notes")
+    sync_to_patient_chart: bool = Field(True, description="Whether to commit approved records into core tables")
+
+
+class OCRApproveResponse(BaseModel):
+    """Response returned upon approving OCR extraction."""
+
+    job_id: str = Field(..., description="Approved OCR job ID")
+    status: str = Field("approved", description="New status after approval")
+    approved_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc), description="Timestamp of approval")
+    approved_by: Optional[uuid.UUID] = Field(None, description="ID of approving clinician")
+    synced_records_count: int = Field(0, ge=0, description="Number of clinical records synced to chart")
+    message: str = Field("OCR extraction approved successfully", description="Status message")
+
+
+class OCRRejectRequest(BaseModel):
+    """Request payload to reject extracted OCR data."""
+
+    rejection_reason: str = Field(..., min_length=3, max_length=500, description="Reason for rejection")
+    feedback_notes: Optional[str] = Field(None, description="Optional feedback for re-processing or correction")
+
+
+class OCRRejectResponse(BaseModel):
+    """Response returned upon rejecting OCR extraction."""
+
+    job_id: str = Field(..., description="Rejected OCR job ID")
+    status: str = Field("rejected", description="New status after rejection")
+    rejected_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc), description="Timestamp of rejection")
+    rejected_by: Optional[uuid.UUID] = Field(None, description="ID of clinician rejecting document")
+    rejection_reason: str = Field(..., description="Recorded rejection reason")
+    message: str = Field("OCR extraction rejected", description="Status message")
+
+
+class OCRReprocessRequest(BaseModel):
+    """Request payload to reprocess an OCR job/document."""
+
+    engine: OCREngineType = Field(OCREngineType.AUTO, description="Engine selection for reprocessing")
+    dpi: int = Field(300, ge=72, le=600, description="DPI resolution for rendering PDF pages")
+    languages: list[str] = Field(default_factory=lambda: ["en"], description="Language codes")
+    force_reextract: bool = Field(True, description="Whether to bypass cached OCR output")
+
+
+class OCRJobPaginatedResponse(BaseModel):
+    """Paginated response wrapper for listing OCR jobs."""
+
+    items: list[OCRJobStatus] = Field(default_factory=list, description="List of OCR jobs for current page")
+    total: int = Field(0, ge=0, description="Total matching OCR jobs count")
+    page: int = Field(1, ge=1, description="Current page index (1-based)")
+    size: int = Field(20, ge=1, le=100, description="Page size")
+    pages: int = Field(0, ge=0, description="Total number of pages")
+

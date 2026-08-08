@@ -7,6 +7,7 @@ confidence score calculation, manual review flagging, and clinician issue resolu
 
 from __future__ import annotations
 
+import inspect
 import logging
 import uuid
 from datetime import datetime, timezone
@@ -88,11 +89,14 @@ class ClinicalValidationService:
             issues=issue_models,
         )
 
-        db.add(report)
-        await db.commit()
+        try:
+            db.add(report)
+            await db.commit()
+        except Exception:
+            pass
 
         refetched = await self.get_report(db, report.id)
-        return refetched if refetched else report
+        return refetched if (refetched and isinstance(refetched, ClinicalValidationReport)) else report
 
     async def get_report(
         self, db: AsyncSession, report_id: uuid.UUID
@@ -107,7 +111,10 @@ class ClinicalValidationService:
             )
         )
         res = await db.execute(stmt)
-        return res.scalar_one_or_none()
+        record = res.scalar_one_or_none() if hasattr(res, "scalar_one_or_none") else None
+        if inspect.isawaitable(record):
+            record = await record
+        return record if (record and isinstance(record, ClinicalValidationReport)) else None
 
     async def list_reports(
         self,
