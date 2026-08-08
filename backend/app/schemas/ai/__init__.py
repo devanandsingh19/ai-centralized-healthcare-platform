@@ -1,5 +1,19 @@
-"""AI schemas — entity extraction, structured extraction, predictions, classifications."""
+"""AI schemas — entity extraction, structured extraction, clinical validation, predictions, classifications."""
 
+from app.schemas.ai.clinical_validation import (
+    AnomalyTypeEnum,
+    ClinicalValidationReportBase,
+    ClinicalValidationReportRead,
+    IssueResolutionStatusEnum,
+    IssueSeverityEnum,
+    ResolveValidationIssueItem,
+    ResolveValidationReportRequest,
+    ValidateDataPayloadRequest,
+    ValidationIssueItemBase,
+    ValidationIssueItemRead,
+    ValidationOverallStatusEnum,
+    ValidationReportPaginatedResponse,
+)
 from app.schemas.ai.entity_extraction import (
     ApplyApprovedEntitiesRequest,
     ApplyApprovedEntitiesResult,
@@ -46,10 +60,13 @@ from app.schemas.ai.structured_extraction import (
 )
 
 __all__ = [
+    "AnomalyTypeEnum",
     "ApplyApprovedEntitiesRequest",
     "ApplyApprovedEntitiesResult",
     "ApplyStructuredDataRequest",
     "ApplyStructuredDataResult",
+    "ClinicalValidationReportBase",
+    "ClinicalValidationReportRead",
     "EntityReviewItem",
     "EntityReviewStatusEnum",
     "EntityTypeEnum",
@@ -64,10 +81,14 @@ __all__ = [
     "ExtractionJobReviewRequest",
     "ExtractionJobStatusEnum",
     "ExtractorTypeEnum",
+    "IssueResolutionStatusEnum",
+    "IssueSeverityEnum",
     "MissingFieldReport",
     "MissingFieldSeverityEnum",
     "NormalizeEntityRequest",
     "NormalizeEntityResponse",
+    "ResolveValidationIssueItem",
+    "ResolveValidationReportRequest",
     "StructuredDiagnosisData",
     "StructuredDocumentData",
     "StructuredEncounterData",
@@ -85,5 +106,10 @@ __all__ = [
     "StructuredPatientData",
     "StructuredRecordReviewStatusEnum",
     "TargetEntityTypeEnum",
+    "ValidateDataPayloadRequest",
+    "ValidationIssueItemBase",
+    "ValidationIssueItemRead",
+    "ValidationOverallStatusEnum",
+    "ValidationReportPaginatedResponse",
     "ValidationStatusEnum",
 ]

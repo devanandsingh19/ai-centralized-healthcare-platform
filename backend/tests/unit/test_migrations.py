@@ -60,6 +60,7 @@ def test_alembic_revisions_exist():
     assert "0024_document_classification" in revisions
     assert "0025_medical_entity_extraction" in revisions
     assert "0026_structured_medical_extraction" in revisions
+    assert "0027_ai_assisted_validation" in revisions
 
     head_rev = script_dir.get_current_head()
-    assert head_rev in ("0024_document_classification", "0025_medical_entity_extraction", "0026_structured_medical_extraction")
+    assert head_rev in ("0024_document_classification", "0025_medical_entity_extraction", "0026_structured_medical_extraction", "0027_ai_assisted_validation")

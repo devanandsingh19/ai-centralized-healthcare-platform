@@ -8,11 +8,16 @@ Contains SQLAlchemy ORM models organized by schema:
 """
 
 from app.models.ai import (
+    AnomalyTypeEnum,
+    ClinicalValidationIssue,
+    ClinicalValidationReport,
     EntityReviewStatusEnum,
     EntityTypeEnum,
     ExtractedEntity,
     ExtractionJobStatusEnum,
     ExtractorTypeEnum,
+    IssueResolutionStatusEnum,
+    IssueSeverityEnum,
     MedicalEntityExtractionJob,
     MissingFieldSeverityEnum,
     StructuredExtractionRecord,
@@ -20,6 +25,7 @@ from app.models.ai import (
     StructuredMedicalExtractionJob,
     StructuredRecordReviewStatusEnum,
     TargetEntityTypeEnum,
+    ValidationOverallStatusEnum,
     ValidationStatusEnum,
 )
 from app.models.core import (
@@ -210,6 +216,11 @@ __all__ = [
     "ResultVerification",
     "Role",
     "RolePermission",
+    "AnomalyTypeEnum",
+    "ClinicalValidationIssue",
+    "ClinicalValidationReport",
+    "IssueResolutionStatusEnum",
+    "IssueSeverityEnum",
     "MissingFieldSeverityEnum",
     "SOAPNote",
     "SocialHistory",
@@ -223,6 +234,7 @@ __all__ = [
     "UserProfile",
     "UserRole",
     "Vaccine",
+    "ValidationOverallStatusEnum",
     "ValidationStatusEnum",
     "Visit",
     "VisitType",

@@ -1,5 +1,13 @@
-"""AI models — predictions, model registry, RAG, entity extraction, structured extraction."""
+"""AI models — predictions, model registry, RAG, entity extraction, structured extraction, clinical validation."""
 
+from app.models.ai.clinical_validation import (
+    AnomalyTypeEnum,
+    ClinicalValidationIssue,
+    ClinicalValidationReport,
+    IssueResolutionStatusEnum,
+    IssueSeverityEnum,
+    ValidationOverallStatusEnum,
+)
 from app.models.ai.entity_extraction import (
     EntityReviewStatusEnum,
     EntityTypeEnum,
@@ -19,11 +27,16 @@ from app.models.ai.structured_extraction import (
 )
 
 __all__ = [
+    "AnomalyTypeEnum",
+    "ClinicalValidationIssue",
+    "ClinicalValidationReport",
     "EntityReviewStatusEnum",
     "EntityTypeEnum",
     "ExtractedEntity",
     "ExtractionJobStatusEnum",
     "ExtractorTypeEnum",
+    "IssueResolutionStatusEnum",
+    "IssueSeverityEnum",
     "MedicalEntityExtractionJob",
     "MissingFieldSeverityEnum",
     "StructuredExtractionRecord",
@@ -31,5 +44,6 @@ __all__ = [
     "StructuredMedicalExtractionJob",
     "StructuredRecordReviewStatusEnum",
     "TargetEntityTypeEnum",
+    "ValidationOverallStatusEnum",
     "ValidationStatusEnum",
 ]
