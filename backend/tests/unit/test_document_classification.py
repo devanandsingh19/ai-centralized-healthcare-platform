@@ -314,4 +314,4 @@ class TestDocumentClassificationMigrations:
         assert "0024_document_classification" in revisions
 
         head_rev = script_dir.get_current_head()
-        assert head_rev == "0024_document_classification"
+        assert head_rev in ("0024_document_classification", "0025_medical_entity_extraction")

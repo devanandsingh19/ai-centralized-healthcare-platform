@@ -7,6 +7,15 @@ Contains SQLAlchemy ORM models organized by schema:
 - core/ — Patient, MasterPatientIndex, PatientIdentifier, PatientAlias, PatientMergeHistory, PatientAddress, PatientContactInfo, PatientGuardian, PatientDemographicMetadata, Encounter, Visit, VisitType, EncounterParticipant, EncounterStatus, MedicalRecord, ClinicalNote, SOAPNote, ChiefComplaint, HistoryOfPresentIllness, PastMedicalHistory, FamilyHistory, SocialHistory, Assessment, Plan, DiagnosisCategory, Diagnosis, ProblemList, DiagnosisHistory, Allergy, AllergyReaction, Vaccine, Immunization, ImmunizationHistory, ObservationCategory, ObservationReferenceRange, VitalSigns, Observation, AppointmentType, AppointmentStatus, Appointment, AppointmentReminder, Laboratory, LaboratoryDepartment, LaboratoryCategory, LaboratoryTest, LaboratoryOrder, LaboratoryOrderItem, LabResult, LabResultItem, ReferenceRange, ResultAttachment, CriticalValue, ResultVerification, Medication, MedicationCategory, MedicationRoute, MedicationFrequency, MedicationInstruction, Prescription, PrescriptionItem
 """
 
+from app.models.ai import (
+    EntityReviewStatusEnum,
+    EntityTypeEnum,
+    ExtractedEntity,
+    ExtractionJobStatusEnum,
+    ExtractorTypeEnum,
+    MedicalEntityExtractionJob,
+    ValidationStatusEnum,
+)
 from app.models.core import (
     Allergy,
     AllergyReaction,
@@ -133,6 +142,11 @@ __all__ = [
     "Encounter",
     "EncounterParticipant",
     "EncounterStatus",
+    "EntityReviewStatusEnum",
+    "EntityTypeEnum",
+    "ExtractedEntity",
+    "ExtractionJobStatusEnum",
+    "ExtractorTypeEnum",
     "FamilyHistory",
     "HistoryOfPresentIllness",
     "Hospital",
@@ -153,6 +167,7 @@ __all__ = [
     "LaboratoryTest",
     "MasterPatientIndex",
     "MedicalDocument",
+    "MedicalEntityExtractionJob",
     "MedicalRecord",
     "Medication",
     "MedicationAdministration",
@@ -196,6 +211,7 @@ __all__ = [
     "UserProfile",
     "UserRole",
     "Vaccine",
+    "ValidationStatusEnum",
     "Visit",
     "VisitType",
     "VitalSigns",

@@ -330,4 +330,4 @@ class TestOCRMigrations:
         assert "0023_ocr_infrastructure" in revisions
 
         head_rev = script_dir.get_current_head()
-        assert head_rev in ("0023_ocr_infrastructure", "0024_document_classification")
+        assert head_rev in ("0023_ocr_infrastructure", "0024_document_classification", "0025_medical_entity_extraction")

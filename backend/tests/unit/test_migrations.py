@@ -58,6 +58,7 @@ def test_alembic_revisions_exist():
     assert "0022_medical_imaging_metadata" in revisions
     assert "0023_ocr_infrastructure" in revisions
     assert "0024_document_classification" in revisions
+    assert "0025_medical_entity_extraction" in revisions
 
     head_rev = script_dir.get_current_head()
-    assert head_rev == "0024_document_classification"
+    assert head_rev in ("0024_document_classification", "0025_medical_entity_extraction")

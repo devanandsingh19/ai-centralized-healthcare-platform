@@ -349,6 +349,26 @@ from app.schemas.integration import (
     OrganizationSettingsUpdate,
     OrganizationUpdate,
 )
+from app.schemas.ai import (
+    ApplyApprovedEntitiesRequest,
+    ApplyApprovedEntitiesResult,
+    EntityReviewItem,
+    EntityReviewStatusEnum,
+    EntityTypeEnum,
+    ExtractEntitiesRequest,
+    ExtractedEntityBase,
+    ExtractedEntityCreate,
+    ExtractedEntityRead,
+    ExtractionJobBase,
+    ExtractionJobPaginatedResponse,
+    ExtractionJobRead,
+    ExtractionJobReviewRequest,
+    ExtractionJobStatusEnum,
+    ExtractorTypeEnum,
+    NormalizeEntityRequest,
+    NormalizeEntityResponse,
+    ValidationStatusEnum,
+)
 from app.schemas.security import (
     AdminResetPasswordRequest,
     LoginRequest,

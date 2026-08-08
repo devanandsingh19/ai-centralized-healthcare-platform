@@ -1,1 +1,43 @@
-"""AI schemas — prediction, summary, chat DTOs."""
+"""AI schemas — entity extraction, predictions, classifications."""
+
+from app.schemas.ai.entity_extraction import (
+    ApplyApprovedEntitiesRequest,
+    ApplyApprovedEntitiesResult,
+    EntityReviewItem,
+    EntityReviewStatusEnum,
+    EntityTypeEnum,
+    ExtractEntitiesRequest,
+    ExtractedEntityBase,
+    ExtractedEntityCreate,
+    ExtractedEntityRead,
+    ExtractionJobBase,
+    ExtractionJobPaginatedResponse,
+    ExtractionJobRead,
+    ExtractionJobReviewRequest,
+    ExtractionJobStatusEnum,
+    ExtractorTypeEnum,
+    NormalizeEntityRequest,
+    NormalizeEntityResponse,
+    ValidationStatusEnum,
+)
+
+__all__ = [
+    "ApplyApprovedEntitiesRequest",
+    "ApplyApprovedEntitiesResult",
+    "EntityReviewItem",
+    "EntityReviewStatusEnum",
+    "EntityTypeEnum",
+    "ExtractEntitiesRequest",
+    "ExtractedEntityBase",
+    "ExtractedEntityCreate",
+    "ExtractedEntityRead",
+    "ExtractionJobBase",
+    "ExtractionJobPaginatedResponse",
+    "ExtractionJobRead",
+    "ExtractionJobReviewRequest",
+    "ExtractionJobStatusEnum",
+    "ExtractorTypeEnum",
+    "NormalizeEntityRequest",
+    "NormalizeEntityResponse",
+    "ValidationStatusEnum",
+]
