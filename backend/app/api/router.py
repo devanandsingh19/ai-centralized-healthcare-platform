@@ -26,6 +26,9 @@ from app.api.v1.endpoints.health import router as health_router
 from app.api.v1.endpoints.entity_extraction import (
     router as entity_extraction_router,
 )
+from app.api.v1.endpoints.structured_extraction import (
+    router as structured_extraction_router,
+)
 from app.api.v1.endpoints.hospitals import router as hospitals_router
 from app.api.v1.endpoints.imaging import router as imaging_router
 from app.api.v1.endpoints.laboratory import router as laboratory_router
@@ -122,4 +125,7 @@ api_router.include_router(document_classification_router, prefix="/api/v1")
 
 # ── v1 Medical Entity Extraction endpoints (/api/v1/entity-extraction) ─
 api_router.include_router(entity_extraction_router, prefix="/api/v1")
+
+# ── v1 Structured Medical Data Extraction endpoints (/api/v1/structured-extraction) ─
+api_router.include_router(structured_extraction_router, prefix="/api/v1")
 

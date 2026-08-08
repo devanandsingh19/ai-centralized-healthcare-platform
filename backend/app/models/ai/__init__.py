@@ -1,4 +1,4 @@
-"""AI models — predictions, model registry, RAG, entity extraction."""
+"""AI models — predictions, model registry, RAG, entity extraction, structured extraction."""
 
 from app.models.ai.entity_extraction import (
     EntityReviewStatusEnum,
@@ -9,6 +9,14 @@ from app.models.ai.entity_extraction import (
     MedicalEntityExtractionJob,
     ValidationStatusEnum,
 )
+from app.models.ai.structured_extraction import (
+    MissingFieldSeverityEnum,
+    StructuredExtractionRecord,
+    StructuredJobStatusEnum,
+    StructuredMedicalExtractionJob,
+    StructuredRecordReviewStatusEnum,
+    TargetEntityTypeEnum,
+)
 
 __all__ = [
     "EntityReviewStatusEnum",
@@ -17,5 +25,11 @@ __all__ = [
     "ExtractionJobStatusEnum",
     "ExtractorTypeEnum",
     "MedicalEntityExtractionJob",
+    "MissingFieldSeverityEnum",
+    "StructuredExtractionRecord",
+    "StructuredJobStatusEnum",
+    "StructuredMedicalExtractionJob",
+    "StructuredRecordReviewStatusEnum",
+    "TargetEntityTypeEnum",
     "ValidationStatusEnum",
 ]
