@@ -26,6 +26,9 @@ from app.api.v1.endpoints.health import router as health_router
 from app.api.v1.endpoints.clinical_validation import (
     router as clinical_validation_router,
 )
+from app.api.v1.endpoints.document_pipeline import (
+    router as document_pipeline_router,
+)
 from app.api.v1.endpoints.entity_extraction import (
     router as entity_extraction_router,
 )
@@ -134,4 +137,7 @@ api_router.include_router(structured_extraction_router, prefix="/api/v1")
 
 # ── v1 AI-Assisted Clinical Validation endpoints (/api/v1/clinical-validation) ─
 api_router.include_router(clinical_validation_router, prefix="/api/v1")
+
+# ── v1 Document Processing Pipeline endpoints (/api/v1/document-pipeline) ─
+api_router.include_router(document_pipeline_router, prefix="/api/v1")
 

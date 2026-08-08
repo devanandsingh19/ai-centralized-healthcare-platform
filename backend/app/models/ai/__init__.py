@@ -1,4 +1,4 @@
-"""AI models — predictions, model registry, RAG, entity extraction, structured extraction, clinical validation."""
+"""AI models — predictions, model registry, RAG, entity extraction, structured extraction, clinical validation, document pipeline."""
 
 from app.models.ai.clinical_validation import (
     AnomalyTypeEnum,
@@ -7,6 +7,13 @@ from app.models.ai.clinical_validation import (
     IssueResolutionStatusEnum,
     IssueSeverityEnum,
     ValidationOverallStatusEnum,
+)
+from app.models.ai.document_pipeline import (
+    PipelineJobStatusEnum,
+    PipelineProcessingJob,
+    PipelineStageEnum,
+    PipelineStageExecution,
+    PipelineStageStatusEnum,
 )
 from app.models.ai.entity_extraction import (
     EntityReviewStatusEnum,
@@ -39,6 +46,11 @@ __all__ = [
     "IssueSeverityEnum",
     "MedicalEntityExtractionJob",
     "MissingFieldSeverityEnum",
+    "PipelineJobStatusEnum",
+    "PipelineProcessingJob",
+    "PipelineStageEnum",
+    "PipelineStageExecution",
+    "PipelineStageStatusEnum",
     "StructuredExtractionRecord",
     "StructuredJobStatusEnum",
     "StructuredMedicalExtractionJob",

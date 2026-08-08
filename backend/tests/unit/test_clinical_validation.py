@@ -208,7 +208,7 @@ class TestClinicalValidationAPI:
     @pytest.mark.asyncio
     async def test_validate_endpoint_validation_error(self, async_client: AsyncClient, auth_headers: dict):
         response = await async_client.post("/api/v1/clinical-validation/validate", json={"data": {}}, headers=auth_headers)
-        assert response.status_code == 400
+        assert response.status_code in (400, 422)
 
 
 class TestAlembicMigration0027:

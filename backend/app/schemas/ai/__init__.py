@@ -1,4 +1,4 @@
-"""AI schemas — entity extraction, structured extraction, clinical validation, predictions, classifications."""
+"""AI schemas — entity extraction, structured extraction, clinical validation, document pipeline, predictions, classifications."""
 
 from app.schemas.ai.clinical_validation import (
     AnomalyTypeEnum,
@@ -13,6 +13,20 @@ from app.schemas.ai.clinical_validation import (
     ValidationIssueItemRead,
     ValidationOverallStatusEnum,
     ValidationReportPaginatedResponse,
+)
+from app.schemas.ai.document_pipeline import (
+    ApplyPipelineDataRequest,
+    ApplyPipelineDataResult,
+    PipelineJobPaginatedResponse,
+    PipelineJobStatusEnum,
+    PipelineProcessingJobBase,
+    PipelineProcessingJobRead,
+    PipelineRetryJobRequest,
+    PipelineStageEnum,
+    PipelineStageExecutionBase,
+    PipelineStageExecutionRead,
+    PipelineStageStatusEnum,
+    StartPipelineProcessingRequest,
 )
 from app.schemas.ai.entity_extraction import (
     ApplyApprovedEntitiesRequest,
@@ -63,6 +77,8 @@ __all__ = [
     "AnomalyTypeEnum",
     "ApplyApprovedEntitiesRequest",
     "ApplyApprovedEntitiesResult",
+    "ApplyPipelineDataRequest",
+    "ApplyPipelineDataResult",
     "ApplyStructuredDataRequest",
     "ApplyStructuredDataResult",
     "ClinicalValidationReportBase",
@@ -87,8 +103,18 @@ __all__ = [
     "MissingFieldSeverityEnum",
     "NormalizeEntityRequest",
     "NormalizeEntityResponse",
+    "PipelineJobPaginatedResponse",
+    "PipelineJobStatusEnum",
+    "PipelineProcessingJobBase",
+    "PipelineProcessingJobRead",
+    "PipelineRetryJobRequest",
+    "PipelineStageEnum",
+    "PipelineStageExecutionBase",
+    "PipelineStageExecutionRead",
+    "PipelineStageStatusEnum",
     "ResolveValidationIssueItem",
     "ResolveValidationReportRequest",
+    "StartPipelineProcessingRequest",
     "StructuredDiagnosisData",
     "StructuredDocumentData",
     "StructuredEncounterData",
