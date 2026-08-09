@@ -21,6 +21,7 @@ from app.database.session import async_session_scope
 from app.models.ai.document_pipeline import (
     PipelineJobStatusEnum,
     PipelineProcessingJob,
+    PipelineStageEnum,
 )
 from app.schemas.ai.document_pipeline import ApplyPipelineDataResult
 from app.services.document_pipeline.pipeline_manager import DocumentProcessingPipelineManager
@@ -48,13 +49,23 @@ class DocumentProcessingPipelineService:
         if not document_id and not raw_text and not file_content:
             raise ValueError("Either document_id, raw_text, or file_content must be provided to start pipeline.")
 
+        now = datetime.now(timezone.utc)
         job = PipelineProcessingJob(
+            id=uuid.uuid4(),
             document_id=document_id,
             patient_id=patient_id,
             status=PipelineJobStatusEnum.QUEUED.value,
+            current_stage=PipelineStageEnum.UPLOAD.value,
             progress_percent=0.0,
+            total_stages_count=8,
+            completed_stages_count=0,
+            retry_count=0,
+            max_retries=3,
             review_required=True,
             created_by=user_id,
+            created_at=now,
+            updated_at=now,
+            stage_executions=[],
         )
 
         db.add(job)

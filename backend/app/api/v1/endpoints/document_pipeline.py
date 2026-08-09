@@ -57,6 +57,7 @@ async def process_document_pipeline(
         )
         return PipelineProcessingJobRead.model_validate(job)
     except ValueError as e:
+        logger.error(f"ValueError in process_document_pipeline: {e}", exc_info=True)
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
     except Exception as e:
         logger.error(f"Failed to initiate pipeline: {e}", exc_info=True)

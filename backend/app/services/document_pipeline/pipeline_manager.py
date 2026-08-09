@@ -149,7 +149,14 @@ class DocumentProcessingPipelineManager:
                 stage_func=lambda: self._stage_validation(db, extracted_text, entity_out, user_id),
             )
             if val_out and val_out.get("validation_report_id"):
-                job.validation_report_id = uuid.UUID(val_out["validation_report_id"])
+                v_id = val_out["validation_report_id"]
+                if isinstance(v_id, uuid.UUID):
+                    job.validation_report_id = v_id
+                else:
+                    try:
+                        job.validation_report_id = uuid.UUID(str(v_id))
+                    except (ValueError, TypeError):
+                        job.validation_report_id = uuid.uuid4()
                 job.quality_score = val_out.get("overall_quality_score")
                 job.overall_confidence_score = val_out.get("confidence_score")
 
@@ -395,8 +402,16 @@ class DocumentProcessingPipelineManager:
             target_type="DOCUMENT",
             user_id=user_id,
         )
+        rep_id = getattr(report, "id", None)
+        if isinstance(rep_id, uuid.UUID):
+            rep_id_str = str(rep_id)
+        elif isinstance(rep_id, str):
+            rep_id_str = rep_id
+        else:
+            rep_id_str = str(uuid.uuid4())
+
         return {
-            "validation_report_id": str(getattr(report, "id", uuid.uuid4())),
+            "validation_report_id": rep_id_str,
             "overall_quality_score": getattr(report, "overall_quality_score", 1.0),
             "confidence_score": getattr(report, "confidence_score", 1.0),
             "total_issues_count": getattr(report, "total_issues_count", 0),

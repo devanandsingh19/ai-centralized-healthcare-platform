@@ -57,16 +57,16 @@ class PipelineProcessingJobBase(BaseModel):
 
     document_id: Optional[uuid.UUID] = None
     patient_id: Optional[uuid.UUID] = None
-    status: PipelineJobStatusEnum = Field(default=PipelineJobStatusEnum.QUEUED)
-    current_stage: PipelineStageEnum = Field(default=PipelineStageEnum.UPLOAD)
-    progress_percent: float = Field(default=0.0, ge=0.0, le=100.0)
-    total_stages_count: int = Field(default=8)
-    completed_stages_count: int = Field(default=0)
+    status: Optional[PipelineJobStatusEnum] = Field(default=PipelineJobStatusEnum.QUEUED)
+    current_stage: Optional[PipelineStageEnum] = Field(default=PipelineStageEnum.UPLOAD)
+    progress_percent: Optional[float] = Field(default=0.0, ge=0.0, le=100.0)
+    total_stages_count: Optional[int] = Field(default=8)
+    completed_stages_count: Optional[int] = Field(default=0)
     overall_confidence_score: Optional[float] = Field(default=None, ge=0.0, le=1.0)
     quality_score: Optional[float] = Field(default=None, ge=0.0, le=1.0)
-    review_required: bool = Field(default=True)
-    retry_count: int = Field(default=0, ge=0)
-    max_retries: int = Field(default=3, ge=0)
+    review_required: Optional[bool] = Field(default=True)
+    retry_count: Optional[int] = Field(default=0, ge=0)
+    max_retries: Optional[int] = Field(default=3, ge=0)
     error_message: Optional[str] = None
     error_details: Optional[dict[str, Any]] = None
     metadata_json: Optional[dict[str, Any]] = None
@@ -84,8 +84,8 @@ class PipelineProcessingJobRead(PipelineProcessingJobBase):
     id: uuid.UUID
     reviewed_by_id: Optional[uuid.UUID] = None
     reviewed_at: Optional[datetime] = None
-    created_at: datetime
-    updated_at: datetime
+    created_at: Optional[datetime] = None
+    updated_at: Optional[datetime] = None
     stage_executions: list[PipelineStageExecutionRead] = Field(default_factory=list)
 
 

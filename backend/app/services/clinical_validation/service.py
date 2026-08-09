@@ -72,6 +72,7 @@ class ClinicalValidationService:
         summary_notes = f"Validation completed. Quality: {quality_score}, Confidence: {conf_score}. Total Issues: {len(issues)}."
 
         report = ClinicalValidationReport(
+            id=uuid.uuid4(),
             target_type=target_type,
             target_id=target_id,
             overall_quality_score=quality_score,

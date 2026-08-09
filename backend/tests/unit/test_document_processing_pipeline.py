@@ -41,6 +41,10 @@ from app.services.document_pipeline.service import (
 )
 
 
+from app.database.session import get_db
+from app.security import get_current_user
+
+
 @pytest.fixture
 def auth_headers():
     """Generate bearer token for API testing."""
@@ -57,11 +61,20 @@ async def async_client():
     """Generate FastAPI test async HTTP client."""
     app = create_application()
     
+    async def mock_get_db():
+        session = AsyncMock()
+        mock_res = MagicMock()
+        mock_res.scalar_one_or_none.return_value = None
+        session.execute = AsyncMock(return_value=mock_res)
+        yield session
+
     mock_user = MagicMock()
     mock_user.id = uuid.uuid4()
     mock_user.email = "pipeline_auditor@hospital.org"
     mock_user.is_active = True
     
+    app.dependency_overrides[get_db] = mock_get_db
+    app.dependency_overrides[get_current_user] = lambda: mock_user
     app.dependency_overrides[get_current_active_user] = lambda: mock_user
     
     async with AsyncClient(
