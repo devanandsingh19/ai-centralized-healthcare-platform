@@ -28,8 +28,9 @@ RUN pip install --no-cache-dir -r requirements.txt
 # Copy application source code and scripts
 COPY . .
 
-# Grant execute permissions for scripts and set ownership
-RUN chmod +x /app/scripts/*.sh && \
+# Grant execute permissions for scripts, ensure unix line endings, and set ownership
+RUN sed -i 's/\r$//' /app/scripts/*.sh && \
+    chmod +x /app/scripts/*.sh && \
     chown -R appuser:appuser /app
 
 # Switch to non-root user

@@ -142,21 +142,66 @@ Detailed system documentation is available at [docs/BACKEND_DOCUMENTATION.md](..
 
 ## 🛠️ Verification & Execution Commands
 
-### Run Automated Pytest Suite
-```bash
-pytest --tb=short
-pytest tests/unit/test_clinical_predictions.py -v
-pytest tests/unit/test_security_infrastructure.py -v
-```
+### 1. Local Execution (Direct Host)
 
-### Execute Database Seeding CLI
 ```bash
-python scripts/seed_rbac.py
+# 1. Activate virtual environment
+# Windows (PowerShell):
+.\.venv\Scripts\Activate.ps1
+# Linux / macOS:
+source .venv/bin/activate
+
+# 2. Install dependencies (including Gunicorn, Uvicorn, Pillow)
+pip install -r requirements.txt
+
+# 3. Environment configuration
+cp .env.example .env
+
+# 4. Apply database migrations & seed defaults
+alembic upgrade head
 python scripts/seed_db.py
+
+# 5. Run development server (Uvicorn with auto-reload)
+uvicorn main:app --reload --host 0.0.0.0 --port 8000
+
+# 6. Run production server
+# Option A: Gunicorn with UvicornWorker (Multi-process production)
+gunicorn main:app --workers 4 --worker-class uvicorn.workers.UvicornWorker --bind 0.0.0.0:8000
+
+# Option B: High-performance Uvicorn production
+uvicorn main:app --host 0.0.0.0 --port 8000 --workers 4
 ```
 
-### Build Docker Container
+### 2. Docker & Docker Compose Execution
+
 ```bash
-docker build -t healthcare-backend:latest ./backend
+# 1. Build and run multi-container stack (API + PostgreSQL 16 + Redis 7)
+docker compose up --build -d
+
+# 2. Check health status of all running containers
+docker compose ps
+
+# 3. Inspect real-time backend logs
+docker compose logs -f api
+
+# 4. Execute database migrations inside running container
+docker compose exec api alembic upgrade head
+
+# 5. Seed default RBAC and system data inside container
+docker compose exec api python scripts/seed_db.py
+
+# 6. Run automated test suite inside container
+docker compose exec api pytest --tb=short -v
+
+# 7. Stop and clean up containers and networks
+docker compose down
 ```
+
+### 3. Automated Pytest Verification Suite
+
+```bash
+# Run complete test suite (38 tests)
+pytest tests/unit/test_clinical_predictions.py tests/unit/test_database_operations.py tests/unit/test_security_auth_validation.py tests/integration/test_clinical_workflow.py -v
+```
+
 

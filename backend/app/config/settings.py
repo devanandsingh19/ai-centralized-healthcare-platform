@@ -38,6 +38,7 @@ class Settings(BaseSettings):
     port: int = 8000
     reload: bool = True
     workers: int = 1
+    server_type: str = "gunicorn"
 
     # ── CORS Settings ─────────────────────────────────────────
     cors_origins: list[str] = ["http://localhost:3000", "http://localhost:3001"]
@@ -73,7 +74,7 @@ class Settings(BaseSettings):
     jwt_refresh_token_expire_days: int = 7
 
     # ── Field-Level Data Encryption Settings (HIPAA / AES-256) ─
-    data_encryption_key: Optional[str] = None  # noqa: S105
+    data_encryption_key: Optional[str] = None
 
     # ── Logging Settings ──────────────────────────────────────
     log_level: str = "INFO"

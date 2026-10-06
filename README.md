@@ -203,36 +203,47 @@ Key environment configuration variables:
    pip install -r requirements.txt
    ```
 
-4. **Run Application**:
+4. **Database Migrations & Seeding**:
    ```bash
-   python main.py
-   # Or using uvicorn:
+   alembic upgrade head
+   python scripts/seed_db.py
+   ```
+
+5. **Run Application**:
+   ```bash
+   # Development mode (Uvicorn with reload)
    uvicorn main:app --reload --host 0.0.0.0 --port 8000
+
+   # Production mode (Gunicorn multi-worker)
+   gunicorn main:app --workers 4 --worker-class uvicorn.workers.UvicornWorker --bind 0.0.0.0:8000
    ```
 
 ---
 
 ## 🐳 Docker Setup & Orchestration
 
-Run the complete multi-container stack (FastAPI Backend + PostgreSQL 16 `pgvector` + Redis 7) using Docker Compose:
+Run the complete multi-container stack (FastAPI Backend + PostgreSQL 16 `pgvector` + Redis 7) using Docker Compose from the root or `backend/` directory:
 
 ```bash
-# Navigate to backend directory
-cd backend
-
-# Build and start containers in background
+# Build and start containers in detached mode
 docker compose up -d --build
+
+# Inspect status and container healthchecks
+docker compose ps
 
 # View real-time container logs
 docker compose logs -f api
 
-# Check status of running services
-docker compose ps
+# Execute database migrations inside running container
+docker compose exec api alembic upgrade head
 
-# Seed default RBAC roles and permissions inside container
-docker compose exec api python -m scripts.seed_rbac
+# Seed default RBAC, organization, and super admin inside container
+docker compose exec api python scripts/seed_db.py
 
-# Stop services
+# Run test suite inside container
+docker compose exec api pytest --tb=short -v
+
+# Stop and clean up containers and networks
 docker compose down
 ```
 
