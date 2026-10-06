@@ -72,6 +72,9 @@ class Settings(BaseSettings):
     jwt_access_token_expire_minutes: int = 15
     jwt_refresh_token_expire_days: int = 7
 
+    # ── Field-Level Data Encryption Settings (HIPAA / AES-256) ─
+    data_encryption_key: Optional[str] = None  # noqa: S105
+
     # ── Logging Settings ──────────────────────────────────────
     log_level: str = "INFO"
     log_format: str = "json"

@@ -56,6 +56,7 @@ from app.security import (
     get_current_user,
     hash_password,
     hash_token,
+    revoke_access_token,
     validate_password_strength,
     verify_password,
 )
@@ -188,6 +189,21 @@ async def refresh_token(
     now = datetime.now(timezone.utc)
 
     if not token_record or token_record.is_revoked or token_record.expires_at < now:
+        if token_record and token_record.is_revoked:
+            try:
+                await log_audit_event(
+                    db,
+                    action="auth.refresh_token_reuse_detected",
+                    resource_type="user",
+                    user_id=token_record.user_id,
+                    severity="warning",
+                    ip_address=request.client.host if request.client else None,
+                    user_agent=request.headers.get("user-agent"),
+                    details={"reason": "Revoked refresh token presented; possible token replay attack detected"},
+                )
+                await db.commit()
+            except Exception as audit_exc:
+                logger.debug("Failed to log refresh token reuse event: %s", audit_exc)
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid or expired refresh token",
@@ -238,9 +254,15 @@ async def refresh_token(
 )
 async def logout(
     body: LogoutRequest,
+    request: Request,
     db: Annotated[AsyncSession, Depends(get_db)],
 ) -> dict[str, str]:
-    """Revoke refresh token to invalidate active session."""
+    """Revoke refresh token and access token to invalidate active session."""
+    auth_header = request.headers.get("authorization")
+    if auth_header and auth_header.startswith("Bearer "):
+        raw_access_token = auth_header[7:].strip()
+        await revoke_access_token(raw_access_token)
+
     if body.refresh_token:
         incoming_hash = hash_token(body.refresh_token)
         stmt = select(RefreshToken).where(RefreshToken.token_hash == incoming_hash)

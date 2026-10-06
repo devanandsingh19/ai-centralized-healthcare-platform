@@ -18,7 +18,7 @@ import uuid
 from datetime import date, datetime, timezone
 from typing import Annotated, Optional
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
@@ -62,7 +62,7 @@ from app.schemas.core.patient_search import (
 from app.core.cache import get_cache_service
 from app.schemas.response import StandardResponse, create_standard_response
 from app.security import RequirePermission
-from app.services.audit import log_audit_event
+from app.services.audit import log_audit_event, log_patient_access_audit
 from app.services.mpi.patient_matching_service import PatientMatchingService
 from app.services.patient_search_service import EnterprisePatientSearchService
 
@@ -323,10 +323,24 @@ async def get_patient(
     patient_id: uuid.UUID,
     db: Annotated[AsyncSession, Depends(get_db)],
     user: Annotated[dict, Depends(RequirePermission("patient", "read"))],
+    request: Request = None,
 ) -> PatientRead:
-    """Retrieve single patient record by UUID with caching."""
+    """Retrieve single patient record by UUID with caching and HIPAA access logging."""
     cache = get_cache_service()
     cache_key = f"patient:{patient_id}"
+
+    acting_user_id = user.get("id") if isinstance(user, dict) else getattr(user, "id", None)
+    try:
+        await log_patient_access_audit(
+            db=db,
+            user_id=acting_user_id,
+            patient_id=patient_id,
+            action="patient.read",
+            request=request,
+        )
+    except Exception as exc:
+        logger.debug("Patient access audit log auxiliary notice: %s", exc)
+
     cached_val = await cache.get(cache_key)
     if cached_val:
         return PatientRead.model_validate(cached_val)
@@ -355,10 +369,24 @@ async def get_patient_profile(
     patient_id: uuid.UUID,
     db: Annotated[AsyncSession, Depends(get_db)],
     user: Annotated[dict, Depends(RequirePermission("patient", "read"))],
+    request: Request = None,
 ) -> StandardResponse[PatientRead]:
-    """Retrieve comprehensive patient profile wrapped in standardized envelope."""
+    """Retrieve comprehensive patient profile wrapped in standardized envelope with HIPAA access logging."""
     cache = get_cache_service()
     cache_key = f"patient:{patient_id}"
+
+    acting_user_id = user.get("id") if isinstance(user, dict) else getattr(user, "id", None)
+    try:
+        await log_patient_access_audit(
+            db=db,
+            user_id=acting_user_id,
+            patient_id=patient_id,
+            action="patient.view_profile",
+            request=request,
+        )
+    except Exception as exc:
+        logger.debug("Patient access audit log auxiliary notice: %s", exc)
+
     cached_val = await cache.get(cache_key)
     if cached_val:
         return create_standard_response(

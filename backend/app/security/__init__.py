@@ -11,6 +11,8 @@ from app.security.jwt import (
     decode_action_token,
     decode_jwt_token,
     hash_token,
+    is_access_token_revoked,
+    revoke_access_token,
 )
 from app.security.password import (
     check_password_history,
@@ -18,9 +20,18 @@ from app.security.password import (
     validate_password_strength,
     verify_password,
 )
+from app.security.encryption import (
+    DataEncryptionService,
+    EncryptedString,
+    get_encryption_service,
+)
 from app.security.rbac import (
+    RequireAdminRole,
     RequireAnyRole,
+    RequireDoctorRole,
+    RequireLabRole,
     RequirePermission,
+    RequirePharmacyRole,
     RequireRole,
     check_user_any_role,
     check_user_permission,
@@ -36,8 +47,14 @@ __all__ = [
     "DEFAULT_PERMISSIONS",
     "DEFAULT_ROLES",
     "ROLE_PERMISSIONS_MAP",
+    "DataEncryptionService",
+    "EncryptedString",
+    "RequireAdminRole",
     "RequireAnyRole",
+    "RequireDoctorRole",
+    "RequireLabRole",
     "RequirePermission",
+    "RequirePharmacyRole",
     "RequireRole",
     "check_password_history",
     "check_user_any_role",

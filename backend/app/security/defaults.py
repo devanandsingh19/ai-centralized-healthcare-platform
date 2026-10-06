@@ -353,6 +353,43 @@ DEFAULT_PERMISSIONS: list[dict[str, str]] = [
         "action": "manage",
         "description": "Modify system settings",
     },
+    # ── Laboratory & Pharmacy Subsystems ──
+    {
+        "module": "laboratory",
+        "resource": "laboratory",
+        "action": "create",
+        "description": "Create lab facility, catalog test, or record lab result",
+    },
+    {
+        "module": "laboratory",
+        "resource": "laboratory",
+        "action": "read",
+        "description": "View lab facilities, catalog, orders, and results",
+    },
+    {
+        "module": "laboratory",
+        "resource": "laboratory",
+        "action": "update",
+        "description": "Update lab facility, catalog, or order status",
+    },
+    {
+        "module": "pharmacy",
+        "resource": "medication",
+        "action": "create",
+        "description": "Create medication catalog entry or dispensation",
+    },
+    {
+        "module": "pharmacy",
+        "resource": "medication",
+        "action": "read",
+        "description": "View medication catalog and pharmacy records",
+    },
+    {
+        "module": "pharmacy",
+        "resource": "medication",
+        "action": "update",
+        "description": "Update medication catalog or dispensations",
+    },
 ]
 
 # ── Initial Role-Permission Mappings ──────────────────────────
@@ -393,6 +430,8 @@ ROLE_PERMISSIONS_MAP: dict[str, list[tuple[str, str]]] = {
         ("ai_assistant", "read"),
         ("document", "create"),
         ("document", "read"),
+        ("laboratory", "read"),
+        ("medication", "read"),
     ],
     "nurse": [
         ("patient", "read"),
@@ -410,12 +449,18 @@ ROLE_PERMISSIONS_MAP: dict[str, list[tuple[str, str]]] = {
         ("patient", "read"),
         ("lab_result", "create"),
         ("lab_result", "read"),
+        ("laboratory", "create"),
+        ("laboratory", "read"),
+        ("laboratory", "update"),
         ("document", "read"),
     ],
     "pharmacist": [
         ("patient", "read"),
         ("prescription", "read"),
         ("prescription", "approve"),
+        ("medication", "create"),
+        ("medication", "read"),
+        ("medication", "update"),
     ],
     "patient": [
         ("patient", "read"),

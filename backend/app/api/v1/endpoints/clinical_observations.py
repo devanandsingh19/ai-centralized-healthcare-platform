@@ -35,7 +35,7 @@ from app.schemas.core.vital_signs import (
     VitalSignsUpdate,
 )
 from app.security import RequirePermission, get_current_active_user
-from app.services.audit import log_audit_event
+from app.services.audit import log_audit_event, log_patient_access_audit
 
 logger = logging.getLogger(__name__)
 
@@ -162,9 +162,10 @@ async def list_observations(
 async def get_observation(
     observation_id: uuid.UUID,
     db: Annotated[AsyncSession, Depends(get_db)],
+    current_user: Annotated[User, Depends(get_current_active_user)],
     _auth: Annotated[bool, Depends(RequirePermission("observation", "read"))],
 ) -> Observation:
-    """Get observation by ID."""
+    """Get observation by ID with HIPAA access audit logging."""
     stmt = select(Observation).where(Observation.id == observation_id, Observation.is_deleted == False)
     observation = (await db.execute(stmt)).scalar_one_or_none()
     if not observation:
@@ -172,6 +173,19 @@ async def get_observation(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=f"Observation '{observation_id}' not found",
         )
+
+    if observation.patient_id:
+        try:
+            await log_patient_access_audit(
+                db=db,
+                user_id=current_user.id,
+                patient_id=observation.patient_id,
+                action="observation.read",
+                details={"observation_id": str(observation.id), "code": observation.code},
+            )
+        except Exception as exc:
+            logger.debug("Observation access audit notice: %s", exc)
+
     return observation
 
 
@@ -370,9 +384,10 @@ async def list_vital_signs(
 async def get_vital_signs(
     vitals_id: uuid.UUID,
     db: Annotated[AsyncSession, Depends(get_db)],
+    current_user: Annotated[User, Depends(get_current_active_user)],
     _auth: Annotated[bool, Depends(RequirePermission("observation", "read"))],
 ) -> VitalSigns:
-    """Get vital signs by ID."""
+    """Get vital signs by ID with HIPAA access audit logging."""
     stmt = select(VitalSigns).where(VitalSigns.id == vitals_id, VitalSigns.is_deleted == False)
     vitals = (await db.execute(stmt)).scalar_one_or_none()
     if not vitals:
@@ -380,6 +395,19 @@ async def get_vital_signs(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=f"Vital signs record '{vitals_id}' not found",
         )
+
+    if vitals.patient_id:
+        try:
+            await log_patient_access_audit(
+                db=db,
+                user_id=current_user.id,
+                patient_id=vitals.patient_id,
+                action="vital_signs.read",
+                details={"vitals_id": str(vitals.id)},
+            )
+        except Exception as exc:
+            logger.debug("Vital signs access audit notice: %s", exc)
+
     return vitals
 
 

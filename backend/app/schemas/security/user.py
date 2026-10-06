@@ -6,7 +6,7 @@ import uuid
 from datetime import datetime
 from typing import Optional
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
 
 from app.schemas.security.role import RoleRead
 
@@ -26,6 +26,36 @@ class UserBase(BaseModel):
     is_mfa_enabled: bool = Field(
         False, description="Whether Multi-Factor Authentication is enabled"
     )
+
+    @field_validator("first_name", "last_name")
+    @classmethod
+    def sanitize_names(cls, v: str) -> str:
+        cleaned = v.strip()
+        if not cleaned:
+            raise ValueError("Name cannot be empty or whitespace only")
+        if any(bad in cleaned.lower() for bad in ("<script", "</script", "javascript:", "<html")):
+            raise ValueError("Invalid characters or potential script tag detected in name field")
+        return cleaned
+
+    @field_validator("phone")
+    @classmethod
+    def sanitize_phone(cls, v: Optional[str]) -> Optional[str]:
+        if v is None:
+            return None
+        cleaned = v.strip()
+        if not cleaned:
+            return None
+        if any(bad in cleaned.lower() for bad in ("<script", "</script", "javascript:", "<html", ";", "--")):
+            raise ValueError("Invalid characters or potential injection string detected in phone field")
+        return cleaned
+
+    @field_validator("status")
+    @classmethod
+    def validate_status(cls, v: str) -> str:
+        valid_statuses = {"active", "pending", "suspended", "locked", "deactivated"}
+        if v.lower() not in valid_statuses:
+            raise ValueError(f"Status must be one of {valid_statuses}")
+        return v.lower()
 
 
 class UserCreate(UserBase):

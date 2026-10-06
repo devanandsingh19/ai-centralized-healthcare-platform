@@ -26,17 +26,38 @@ from app.security.auth import get_current_active_user
 # ── Permission & Role Utilities ────────────────────────────────
 def check_user_role(user: User, role_name: str) -> bool:
     """Check if the user has the specified role assigned."""
-    if not user or not hasattr(user, "roles"):
+    if not user:
         return False
-    return any(role.name == role_name for role in user.roles if not role.is_deleted)
+    if hasattr(user, "roles") and user.roles:
+        if any(role.name == role_name for role in user.roles if not getattr(role, "is_deleted", False)):
+            return True
+    if hasattr(user, "user_roles") and user.user_roles:
+        return any(
+            ur.role.name == role_name
+            for ur in user.user_roles
+            if not getattr(ur, "is_deleted", False) and ur.role and not getattr(ur.role, "is_deleted", False)
+        )
+    return False
 
 
 def check_user_any_role(user: User, role_names: Sequence[str]) -> bool:
     """Check if the user has at least one of the specified roles."""
-    if not user or not hasattr(user, "roles"):
+    if not user:
         return False
-    user_role_names = {role.name for role in user.roles if not role.is_deleted}
-    return bool(user_role_names.intersection(set(role_names)))
+    target_roles = set(role_names)
+    if hasattr(user, "roles") and user.roles:
+        user_role_names = {role.name for role in user.roles if not getattr(role, "is_deleted", False)}
+        if bool(user_role_names.intersection(target_roles)):
+            return True
+    if hasattr(user, "user_roles") and user.user_roles:
+        user_role_names = {
+            ur.role.name
+            for ur in user.user_roles
+            if not getattr(ur, "is_deleted", False) and ur.role and not getattr(ur.role, "is_deleted", False)
+        }
+        if bool(user_role_names.intersection(target_roles)):
+            return True
+    return False
 
 
 def check_user_permission(user: User, resource: str, action: str) -> bool:
@@ -52,16 +73,47 @@ def check_user_permission(user: User, resource: str, action: str) -> bool:
     if check_user_role(user, "super_admin"):
         return True
 
-    if not hasattr(user, "roles"):
-        return False
+    # 1. Check direct roles collection
+    if hasattr(user, "roles") and user.roles:
+        for role in user.roles:
+            if getattr(role, "is_deleted", False):
+                continue
+            if hasattr(role, "permissions") and role.permissions:
+                for perm in role.permissions:
+                    if not getattr(perm, "is_deleted", False) and perm.resource == resource and perm.action == action:
+                        return True
+            if hasattr(role, "role_permissions") and role.role_permissions:
+                for rp in role.role_permissions:
+                    if (
+                        not getattr(rp, "is_deleted", False)
+                        and rp.permission
+                        and not getattr(rp.permission, "is_deleted", False)
+                        and rp.permission.resource == resource
+                        and rp.permission.action == action
+                    ):
+                        return True
 
-    for role in user.roles:
-        if role.is_deleted:
-            continue
-        if hasattr(role, "permissions"):
-            for perm in role.permissions:
-                if not perm.is_deleted and perm.resource == resource and perm.action == action:
-                    return True
+    # 2. Check user_roles association collection
+    if hasattr(user, "user_roles") and user.user_roles:
+        for ur in user.user_roles:
+            if getattr(ur, "is_deleted", False) or not ur.role or getattr(ur.role, "is_deleted", False):
+                continue
+            role = ur.role
+            if hasattr(role, "permissions") and role.permissions:
+                for perm in role.permissions:
+                    if not getattr(perm, "is_deleted", False) and perm.resource == resource and perm.action == action:
+                        return True
+            if hasattr(role, "role_permissions") and role.role_permissions:
+                for rp in role.role_permissions:
+                    if (
+                        not getattr(rp, "is_deleted", False)
+                        and rp.permission
+                        and not getattr(rp.permission, "is_deleted", False)
+                        and rp.permission.resource == resource
+                        and rp.permission.action == action
+                    ):
+                        return True
+
     return False
 
 
@@ -170,6 +222,54 @@ class RequireAnyRole:
                 detail=f"Access denied: Requires one of roles [{roles_str}]",
             )
         return True
+
+
+class RequireAdminRole:
+    """FastAPI dependency: Requires platform administrator (super_admin or hospital_admin)."""
+
+    def __call__(self, user: User = Depends(get_current_active_user)) -> User:
+        if not check_user_any_role(user, ["super_admin", "hospital_admin"]):
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Access denied: Requires administrator privileges (super_admin or hospital_admin)",
+            )
+        return user
+
+
+class RequireDoctorRole:
+    """FastAPI dependency: Requires doctor clinical role (or super_admin)."""
+
+    def __call__(self, user: User = Depends(get_current_active_user)) -> User:
+        if not check_user_role(user, "doctor") and not check_user_role(user, "super_admin"):
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Access denied: Requires physician/doctor role",
+            )
+        return user
+
+
+class RequireLabRole:
+    """FastAPI dependency: Requires laboratory technician role (or super_admin)."""
+
+    def __call__(self, user: User = Depends(get_current_active_user)) -> User:
+        if not check_user_role(user, "lab_technician") and not check_user_role(user, "super_admin"):
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Access denied: Requires laboratory technician role",
+            )
+        return user
+
+
+class RequirePharmacyRole:
+    """FastAPI dependency: Requires pharmacist clinical role (or super_admin)."""
+
+    def __call__(self, user: User = Depends(get_current_active_user)) -> User:
+        if not check_user_role(user, "pharmacist") and not check_user_role(user, "super_admin"):
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Access denied: Requires pharmacist role",
+            )
+        return user
 
 
 # ── Access Control Function Decorators ─────────────────────────

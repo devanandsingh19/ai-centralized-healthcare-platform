@@ -35,7 +35,7 @@ from app.schemas.core.problem_list import (
     ProblemListUpdate,
 )
 from app.security import RequirePermission, get_current_active_user
-from app.services.audit import log_audit_event
+from app.services.audit import log_audit_event, log_patient_access_audit
 
 logger = logging.getLogger(__name__)
 
@@ -164,9 +164,10 @@ async def list_diagnoses(
 async def get_diagnosis(
     diagnosis_id: uuid.UUID,
     db: Annotated[AsyncSession, Depends(get_db)],
+    current_user: Annotated[User, Depends(get_current_active_user)],
     _auth: Annotated[bool, Depends(RequirePermission("diagnosis", "read"))],
 ) -> Diagnosis:
-    """Get diagnosis by ID."""
+    """Get diagnosis by ID with HIPAA access audit logging."""
     stmt = select(Diagnosis).where(Diagnosis.id == diagnosis_id, Diagnosis.is_deleted == False)
     diagnosis = (await db.execute(stmt)).scalar_one_or_none()
     if not diagnosis:
@@ -174,6 +175,19 @@ async def get_diagnosis(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=f"Diagnosis '{diagnosis_id}' not found",
         )
+
+    if diagnosis.patient_id:
+        try:
+            await log_patient_access_audit(
+                db=db,
+                user_id=current_user.id,
+                patient_id=diagnosis.patient_id,
+                action="diagnosis.read",
+                details={"diagnosis_id": str(diagnosis.id), "code": diagnosis.code},
+            )
+        except Exception as exc:
+            logger.debug("Diagnosis access audit notice: %s", exc)
+
     return diagnosis
 
 

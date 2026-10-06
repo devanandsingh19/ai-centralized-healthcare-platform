@@ -24,5 +24,30 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
         response.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
         response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
         response.headers["Permissions-Policy"] = "geolocation=(), camera=(), microphone=()"
+        response.headers["Content-Security-Policy"] = "default-src 'self'; frame-ancestors 'none'"
+
+        # HIPAA Privacy Standard: Prevent intermediate caching of sensitive PHI and auth tokens
+        path = request.url.path
+        phi_prefixes = (
+            "/api/v1/patients",
+            "/api/v1/auth",
+            "/api/v1/medical-records",
+            "/api/v1/prescriptions",
+            "/api/v1/audit",
+            "/api/v1/laboratory",
+            "/api/v1/pharmacy",
+            "/api/v1/diagnoses",
+            "/api/v1/observations",
+            "/api/v1/vital-signs",
+            "/api/v1/encounters",
+            "/api/v1/allergies",
+            "/api/v1/immunizations",
+            "/api/v1/clinical-validation",
+            "/api/v1/document-pipeline",
+            "/api/v1/imaging",
+        )
+        if any(path.startswith(prefix) for prefix in phi_prefixes):
+            response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, private"
+            response.headers["Pragma"] = "no-cache"
 
         return response

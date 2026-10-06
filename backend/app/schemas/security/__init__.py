@@ -2,6 +2,10 @@
 Security DTO schemas package — User, Role, Permission, UserRole, RolePermission, UserProfile, Auth.
 """
 
+from app.schemas.security.audit import (
+    AuditLogPaginatedResponse,
+    AuditLogRead,
+)
 from app.schemas.security.auth import (
     ChangePasswordRequest,
     ForgotPasswordRequest,
@@ -62,6 +66,8 @@ from app.schemas.security.user_role import (
 
 __all__ = [
     "AdminResetPasswordRequest",
+    "AuditLogPaginatedResponse",
+    "AuditLogRead",
     "ChangePasswordRequest",
     "ForgotPasswordRequest",
     "LoginRequest",

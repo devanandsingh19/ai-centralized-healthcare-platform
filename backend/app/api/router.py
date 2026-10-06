@@ -11,6 +11,7 @@ from app.api.v1.endpoints.allergies_immunizations import (
     router as allergies_immunizations_router,
 )
 from app.api.v1.endpoints.appointments import router as appointments_router
+from app.api.v1.endpoints.audit import router as audit_router
 from app.api.v1.endpoints.auth import router as auth_router
 from app.api.v1.endpoints.clinical_observations import (
     router as clinical_observations_router,
@@ -141,4 +142,9 @@ api_router.include_router(clinical_validation_router, prefix="/api/v1")
 
 # ── v1 Document Processing Pipeline endpoints (/api/v1/document-pipeline) ─
 api_router.include_router(document_pipeline_router, prefix="/api/v1")
+
+# ── v1 Audit & Privacy Compliance endpoints (/api/v1/audit) ──────
+api_router.include_router(audit_router, prefix="/api/v1")
+
+
 

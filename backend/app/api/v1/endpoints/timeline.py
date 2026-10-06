@@ -11,7 +11,7 @@ import uuid
 from datetime import datetime
 from typing import Annotated, Optional
 
-from fastapi import APIRouter, Depends, Query, status
+from fastapi import APIRouter, Depends, Query, Request, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.cache import get_cache_service
@@ -23,6 +23,7 @@ from app.schemas.core.patient_timeline import (
     TimelineSortOrder,
 )
 from app.security import RequirePermission
+from app.services.audit import log_patient_access_audit
 from app.services.timeline.providers import get_default_timeline_service
 
 logger = logging.getLogger(__name__)
@@ -41,6 +42,7 @@ async def get_patient_timeline(
     patient_id: uuid.UUID,
     user: Annotated[dict, Depends(RequirePermission("patient", "read"))],
     db: Annotated[AsyncSession, Depends(get_db)],
+    request: Request = None,
     event_types: Annotated[Optional[list[TimelineEventType]], Query(description="Filter by event types")] = None,
     start_date: Annotated[Optional[datetime], Query(description="Start timestamp filter")] = None,
     end_date: Annotated[Optional[datetime], Query(description="End timestamp filter")] = None,
@@ -55,7 +57,20 @@ async def get_patient_timeline(
     page: Annotated[int, Query(ge=1)] = 1,
     page_size: Annotated[int, Query(ge=1, le=100)] = 20,
 ) -> PatientTimelineResponse:
-    """Fetch unified, chronologically sorted patient timeline events with caching."""
+    """Fetch unified, chronologically sorted patient timeline events with caching and HIPAA access logging."""
+    acting_user_id = user.get("id") if isinstance(user, dict) else getattr(user, "id", None)
+    try:
+        await log_patient_access_audit(
+            db=db,
+            user_id=acting_user_id,
+            patient_id=patient_id,
+            action="patient.timeline.read",
+            request=request,
+            details={"page": page, "page_size": page_size},
+        )
+    except Exception as exc:
+        logger.debug("Patient timeline access audit log notice: %s", exc)
+
     filter_params = TimelineFilter(
         patient_id=patient_id,
         event_types=event_types,

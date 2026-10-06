@@ -31,7 +31,7 @@ from app.schemas.core.encounter import (
     EncounterUpdate,
 )
 from app.security import RequirePermission, get_current_active_user
-from app.services.audit import log_audit_event
+from app.services.audit import log_audit_event, log_patient_access_audit
 
 logger = logging.getLogger(__name__)
 
@@ -158,9 +158,10 @@ async def list_encounters(
 async def get_encounter(
     encounter_id: uuid.UUID,
     db: Annotated[AsyncSession, Depends(get_db)],
+    current_user: Annotated[User, Depends(get_current_active_user)],
     _auth: Annotated[bool, Depends(RequirePermission("encounter", "read"))],
 ) -> Encounter:
-    """Get encounter by ID."""
+    """Get encounter by ID with HIPAA access audit logging."""
     stmt = select(Encounter).where(Encounter.id == encounter_id, Encounter.is_deleted == False)
     encounter = (await db.execute(stmt)).scalar_one_or_none()
     if not encounter:
@@ -168,6 +169,19 @@ async def get_encounter(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=f"Encounter '{encounter_id}' not found",
         )
+
+    if encounter.patient_id:
+        try:
+            await log_patient_access_audit(
+                db=db,
+                user_id=current_user.id,
+                patient_id=encounter.patient_id,
+                action="encounter.read",
+                details={"encounter_id": str(encounter.id), "encounter_type": getattr(encounter, "encounter_type", None)},
+            )
+        except Exception as exc:
+            logger.debug("Encounter access audit notice: %s", exc)
+
     return encounter
 
 

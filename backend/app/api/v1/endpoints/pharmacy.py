@@ -59,7 +59,7 @@ from app.schemas.core.medication_dispense import (
     MedicationDispenseUpdate,
 )
 from app.security import RequirePermission, get_current_active_user
-from app.services.audit import log_audit_event
+from app.services.audit import log_audit_event, log_patient_access_audit
 
 logger = logging.getLogger(__name__)
 
@@ -302,6 +302,19 @@ async def get_medication_dispense(
     dispense = (await db.execute(stmt)).scalar_one_or_none()
     if not dispense:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Medication dispense not found")
+
+    if dispense.patient_id:
+        try:
+            await log_patient_access_audit(
+                db=db,
+                user_id=current_user.id,
+                patient_id=dispense.patient_id,
+                action="pharmacy.dispense.read",
+                details={"dispense_id": str(dispense.id), "status": dispense.status},
+            )
+        except Exception as exc:
+            logger.debug("Pharmacy dispense access audit notice: %s", exc)
+
     return dispense
 
 

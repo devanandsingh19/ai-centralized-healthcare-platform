@@ -16,7 +16,7 @@ import uuid
 from datetime import datetime, timezone
 from typing import Annotated, Optional
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -30,7 +30,7 @@ from app.schemas.core.medical_record import (
     MedicalRecordUpdate,
 )
 from app.security import RequirePermission, get_current_active_user
-from app.services.audit import log_audit_event
+from app.services.audit import log_audit_event, log_patient_access_audit
 
 logger = logging.getLogger(__name__)
 
@@ -138,12 +138,14 @@ async def list_medical_records(
     "/{record_id}",
     response_model=MedicalRecordRead,
     summary="Get Medical Record Details",
-    description="Retrieve a single medical record by its UUID.",
+    description="Retrieve a single medical record by its UUID with HIPAA access audit logging.",
 )
 async def get_medical_record(
     record_id: uuid.UUID,
     db: Annotated[AsyncSession, Depends(get_db)],
+    current_user: Annotated[User, Depends(get_current_active_user)],
     _auth: Annotated[bool, Depends(RequirePermission("patient", "read"))],
+    request: Request = None,
 ) -> MedicalRecord:
     """Get medical record by ID."""
     stmt = select(MedicalRecord).where(MedicalRecord.id == record_id, MedicalRecord.is_deleted == False)
@@ -153,6 +155,20 @@ async def get_medical_record(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=f"Medical Record '{record_id}' not found",
         )
+
+    if record.patient_id:
+        try:
+            await log_patient_access_audit(
+                db=db,
+                user_id=current_user.id if current_user else None,
+                patient_id=record.patient_id,
+                action="medical_record.read",
+                request=request,
+                details={"record_id": str(record.id), "record_number": record.record_number},
+            )
+        except Exception as exc:
+            logger.debug("Medical record access audit notice: %s", exc)
+
     return record
 
 

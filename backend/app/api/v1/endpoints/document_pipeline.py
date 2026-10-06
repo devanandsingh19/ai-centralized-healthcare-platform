@@ -26,6 +26,7 @@ from app.schemas.ai.document_pipeline import (
     StartPipelineProcessingRequest,
 )
 from app.security import get_current_active_user
+from app.services.audit import log_patient_access_audit
 from app.services.document_pipeline.service import get_document_pipeline_service
 
 logger = logging.getLogger(__name__)
@@ -200,6 +201,17 @@ async def apply_approved_pipeline_data(
             user_id=current_user.id,
             target_patient_id=request.target_patient_id,
         )
+        try:
+            await log_patient_access_audit(
+                db=db,
+                user_id=current_user.id,
+                patient_id=request.target_patient_id,
+                action="patient.chart.pipeline_sync",
+                details={"job_id": str(job_id), "applied_count": getattr(result, "applied_records_count", 0)},
+            )
+        except Exception as exc:
+            logger.debug("Pipeline sync audit notice: %s", exc)
+
         return result
     except ValueError as e:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))

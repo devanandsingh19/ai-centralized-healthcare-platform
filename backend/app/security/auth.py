@@ -17,7 +17,7 @@ from sqlalchemy.orm import selectinload
 
 from app.database import get_db
 from app.models.security import Role, RolePermission, User, UserRole
-from app.security.jwt import decode_jwt_token
+from app.security.jwt import decode_jwt_token, is_access_token_revoked
 
 # ── Swagger Bearer Authentication Scheme ──────────────────────
 reusable_oauth2 = HTTPBearer(
@@ -43,6 +43,13 @@ async def get_current_user(
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid token type: Expected access token",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+
+    if await is_access_token_revoked(token_str):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Token has been revoked or invalidated",
             headers={"WWW-Authenticate": "Bearer"},
         )
 

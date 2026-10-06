@@ -71,7 +71,7 @@ from app.schemas.core.laboratory_test import (
     LaboratoryTestUpdate,
 )
 from app.security import RequirePermission, get_current_active_user
-from app.services.audit import log_audit_event
+from app.services.audit import log_audit_event, log_patient_access_audit
 
 logger = logging.getLogger(__name__)
 
@@ -373,6 +373,19 @@ async def get_laboratory_order(
     order = (await db.execute(stmt)).scalar_one_or_none()
     if not order:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Laboratory order not found")
+
+    if order.patient_id:
+        try:
+            await log_patient_access_audit(
+                db=db,
+                user_id=current_user.id,
+                patient_id=order.patient_id,
+                action="laboratory.order.read",
+                details={"order_id": str(order.id), "order_number": order.order_number},
+            )
+        except Exception as exc:
+            logger.debug("Laboratory order access audit notice: %s", exc)
+
     return order
 
 
@@ -519,6 +532,19 @@ async def get_laboratory_result(
     result = (await db.execute(stmt)).scalar_one_or_none()
     if not result:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Laboratory result not found")
+
+    if result.patient_id:
+        try:
+            await log_patient_access_audit(
+                db=db,
+                user_id=current_user.id,
+                patient_id=result.patient_id,
+                action="laboratory.result.read",
+                details={"result_id": str(result.id), "result_number": result.result_number},
+            )
+        except Exception as exc:
+            logger.debug("Laboratory result access audit notice: %s", exc)
+
     return result
 
 

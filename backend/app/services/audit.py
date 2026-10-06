@@ -103,3 +103,48 @@ async def log_audit_event(
         parsed_resource_id,
     )
     return audit_entry
+
+
+async def log_patient_access_audit(
+    db: AsyncSession,
+    user_id: Optional[uuid.UUID | str],
+    patient_id: uuid.UUID | str,
+    action: str = "patient.read",
+    request: Any = None,
+    module: str = "core",
+    details: Optional[dict[str, Any]] = None,
+    severity: str = "info",
+) -> AuditLog:
+    """
+    HIPAA Compliance Audit Trail: Log access to sensitive patient data (PHI).
+
+    Records who accessed what patient record, when, from what IP/client, and for what purpose.
+    """
+    ip_address = None
+    user_agent = None
+    meta: dict[str, Any] = details.copy() if details else {}
+
+    if request is not None:
+        try:
+            if hasattr(request, "client") and request.client:
+                ip_address = request.client.host
+            if hasattr(request, "headers"):
+                user_agent = request.headers.get("user-agent")
+            if hasattr(request, "state") and hasattr(request.state, "correlation_id"):
+                meta["correlation_id"] = request.state.correlation_id
+        except Exception:
+            pass
+
+    return await log_audit_event(
+        db=db,
+        action=action,
+        resource_type="patient",
+        user_id=user_id,
+        resource_id=patient_id,
+        module=module,
+        ip_address=ip_address,
+        user_agent=user_agent,
+        severity=severity,
+        metadata=meta if meta else None,
+    )
+

@@ -50,6 +50,7 @@ def create_access_token(
         "iat": now,
         "exp": expire,
         "type": "access",
+        "jti": uuid.uuid4().hex,
     }
     if extra_claims:
         payload.update(extra_claims)
@@ -59,6 +60,41 @@ def create_access_token(
         settings.jwt_secret_key,
         algorithm=settings.jwt_algorithm,
     )
+
+
+async def revoke_access_token(token_str: str, ttl_seconds: int = 900) -> bool:
+    """Add access token to revocation blacklist in cache service."""
+    from app.core.cache import get_cache_service
+    cache = get_cache_service()
+    try:
+        payload = jwt.decode(
+            token_str,
+            get_settings().jwt_secret_key,
+            algorithms=[get_settings().jwt_algorithm],
+            options={"verify_exp": False},
+        )
+        jti = payload.get("jti") or hash_token(token_str)
+    except Exception:
+        jti = hash_token(token_str)
+    return await cache.set(f"revoked_token:{jti}", "1", ttl_seconds=ttl_seconds)
+
+
+async def is_access_token_revoked(token_str: str) -> bool:
+    """Check if access token has been revoked in cache blacklist."""
+    from app.core.cache import get_cache_service
+    cache = get_cache_service()
+    try:
+        payload = jwt.decode(
+            token_str,
+            get_settings().jwt_secret_key,
+            algorithms=[get_settings().jwt_algorithm],
+            options={"verify_exp": False},
+        )
+        jti = payload.get("jti") or hash_token(token_str)
+    except Exception:
+        jti = hash_token(token_str)
+    val = await cache.get(f"revoked_token:{jti}")
+    return val is not None
 
 
 def create_refresh_token(
@@ -130,7 +166,7 @@ def decode_jwt_token(token: str) -> dict[str, Any]:
     Decode and validate a JWT access token.
 
     Raises:
-        HTTPException 401 if token is expired or invalid.
+        HTTPException 401 if token is expired, invalid, or wrong type.
     """
     settings = get_settings()
     try:
@@ -139,18 +175,25 @@ def decode_jwt_token(token: str) -> dict[str, Any]:
             settings.jwt_secret_key,
             algorithms=[settings.jwt_algorithm],
         )
+        # Ensure token type is 'access' if type claim exists
+        if payload.get("type") and payload.get("type") != "access":
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail=f"Invalid token type: Expected access token, got {payload.get('type')}",
+                headers={"WWW-Authenticate": 'Bearer error="invalid_token"'},
+            )
         return payload
     except jwt.ExpiredSignatureError as err:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Access token has expired",
-            headers={"WWW-Authenticate": "Bearer"},
+            headers={"WWW-Authenticate": 'Bearer error="invalid_token", error_description="The token has expired"'},
         ) from err
     except jwt.PyJWTError as err:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid authentication token",
-            headers={"WWW-Authenticate": "Bearer"},
+            headers={"WWW-Authenticate": 'Bearer error="invalid_token"'},
         ) from err
 
 
