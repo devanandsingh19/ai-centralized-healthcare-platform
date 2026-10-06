@@ -204,4 +204,13 @@ docker compose down
 pytest tests/unit/test_clinical_predictions.py tests/unit/test_database_operations.py tests/unit/test_security_auth_validation.py tests/integration/test_clinical_workflow.py -v
 ```
 
+### 4. Live Presentation & Demo Execution (Zero Dependencies)
+
+```bash
+# Execute standalone 4-stage clinical demo (Patient -> OCR -> AI Prediction -> Timeline)
+python scripts/demo_presentation.py --output-dir ../docs/demo_outputs
+```
+Detailed presentation guide and sample outputs available at [docs/DEMO_PRESENTATION_WALKTHROUGH.md](../docs/DEMO_PRESENTATION_WALKTHROUGH.md).
+
+
 
