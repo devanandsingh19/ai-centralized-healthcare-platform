@@ -59,6 +59,8 @@ from app.schemas.core.patient_search import (
     SearchSortBy,
     SearchSortOrder,
 )
+from app.core.cache import get_cache_service
+from app.schemas.response import StandardResponse, create_standard_response
 from app.security import RequirePermission
 from app.services.audit import log_audit_event
 from app.services.mpi.patient_matching_service import PatientMatchingService
@@ -131,6 +133,8 @@ async def create_patient(
         module="core",
         new_values={"first_name": patient.first_name, "last_name": patient.last_name, "hospital_id": str(patient.hospital_id)},
     )
+
+    await get_cache_service().invalidate_pattern("patient*")
 
     return PatientRead.model_validate(created_patient)
 
@@ -295,6 +299,10 @@ async def merge_patients(
     matching_service = PatientMatchingService(db=db)
     try:
         merge_history = await matching_service.execute_patient_merge_async(merge_req=request)
+        cache = get_cache_service()
+        await cache.delete(f"patient:{request.primary_patient_id}")
+        await cache.delete(f"patient:{request.duplicate_patient_id}")
+        await cache.invalidate_pattern("patients:*")
         return PatientMergeResponse.model_validate(merge_history)
     except ValueError as exc:
         raise HTTPException(
@@ -316,7 +324,13 @@ async def get_patient(
     db: Annotated[AsyncSession, Depends(get_db)],
     user: Annotated[dict, Depends(RequirePermission("patient", "read"))],
 ) -> PatientRead:
-    """Retrieve single patient record by UUID."""
+    """Retrieve single patient record by UUID with caching."""
+    cache = get_cache_service()
+    cache_key = f"patient:{patient_id}"
+    cached_val = await cache.get(cache_key)
+    if cached_val:
+        return PatientRead.model_validate(cached_val)
+
     stmt = select(Patient).options(*_get_patient_options()).where(Patient.id == patient_id)
     res = await db.scalars(stmt)
     patient = res.first()
@@ -325,7 +339,47 @@ async def get_patient(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=f"Patient {patient_id} not found.",
         )
-    return PatientRead.model_validate(patient)
+    patient_read = PatientRead.model_validate(patient)
+    await cache.set(cache_key, patient_read.model_dump(), ttl_seconds=300)
+    return patient_read
+
+
+@router.get(
+    "/{patient_id}/profile",
+    response_model=StandardResponse[PatientRead],
+    status_code=status.HTTP_200_OK,
+    summary="Get patient comprehensive profile (StandardResponse envelope)",
+    description="Optimized single-query patient profile retrieval wrapped in standard API response envelope with caching.",
+)
+async def get_patient_profile(
+    patient_id: uuid.UUID,
+    db: Annotated[AsyncSession, Depends(get_db)],
+    user: Annotated[dict, Depends(RequirePermission("patient", "read"))],
+) -> StandardResponse[PatientRead]:
+    """Retrieve comprehensive patient profile wrapped in standardized envelope."""
+    cache = get_cache_service()
+    cache_key = f"patient:{patient_id}"
+    cached_val = await cache.get(cache_key)
+    if cached_val:
+        return create_standard_response(
+            data=PatientRead.model_validate(cached_val),
+            message="Patient profile retrieved from cache",
+        )
+
+    stmt = select(Patient).options(*_get_patient_options()).where(Patient.id == patient_id)
+    res = await db.scalars(stmt)
+    patient = res.first()
+    if not patient or patient.is_deleted:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Patient {patient_id} not found.",
+        )
+    patient_read = PatientRead.model_validate(patient)
+    await cache.set(cache_key, patient_read.model_dump(), ttl_seconds=300)
+    return create_standard_response(
+        data=patient_read,
+        message="Patient profile retrieved successfully",
+    )
 
 
 # ── 5. Update Patient ────────────────────────────────────────────────────────
@@ -359,6 +413,11 @@ async def update_patient(
     patient.updated_at = datetime.now(timezone.utc)
     await db.commit()
     await db.refresh(patient)
+
+    # Invalidate cache
+    cache = get_cache_service()
+    await cache.delete(f"patient:{patient_id}")
+    await cache.invalidate_pattern("patients:*")
 
     acting_user_id = uuid.UUID(user["id"]) if isinstance(user.get("id"), str) else user.get("id")
     await log_audit_event(
@@ -399,6 +458,11 @@ async def delete_patient(
     patient.is_deleted = True
     patient.deleted_at = datetime.now(timezone.utc)
     await db.commit()
+
+    # Invalidate cache
+    cache = get_cache_service()
+    await cache.delete(f"patient:{patient_id}")
+    await cache.invalidate_pattern("patients:*")
 
     acting_user_id = uuid.UUID(user["id"]) if isinstance(user.get("id"), str) else user.get("id")
     await log_audit_event(
@@ -446,6 +510,8 @@ async def add_patient_identifier(
     db.add(identifier)
     await db.commit()
     await db.refresh(identifier)
+
+    await get_cache_service().delete(f"patient:{patient_id}")
 
     return PatientIdentifierRead.model_validate(identifier)
 
@@ -498,6 +564,8 @@ async def delete_patient_identifier(
     identifier.deleted_at = datetime.now(timezone.utc)
     await db.commit()
 
+    await get_cache_service().delete(f"patient:{patient_id}")
+
     return {"message": f"Identifier {identifier_id} successfully deleted."}
 
 
@@ -528,6 +596,8 @@ async def add_emergency_contact(
     db.add(contact)
     await db.commit()
     await db.refresh(contact)
+
+    await get_cache_service().delete(f"patient:{patient_id}")
 
     return PatientEmergencyContactRead.model_validate(contact)
 
@@ -586,6 +656,8 @@ async def update_emergency_contact(
     await db.commit()
     await db.refresh(contact)
 
+    await get_cache_service().delete(f"patient:{patient_id}")
+
     return PatientEmergencyContactRead.model_validate(contact)
 
 
@@ -614,6 +686,8 @@ async def delete_emergency_contact(
     contact.is_deleted = True
     contact.deleted_at = datetime.now(timezone.utc)
     await db.commit()
+
+    await get_cache_service().delete(f"patient:{patient_id}")
 
     return {"message": f"Emergency contact {contact_id} successfully deleted."}
 
@@ -645,6 +719,8 @@ async def add_patient_insurance(
     db.add(policy)
     await db.commit()
     await db.refresh(policy)
+
+    await get_cache_service().delete(f"patient:{patient_id}")
 
     return PatientInsuranceRead.model_validate(policy)
 
@@ -703,6 +779,8 @@ async def update_patient_insurance(
     await db.commit()
     await db.refresh(policy)
 
+    await get_cache_service().delete(f"patient:{patient_id}")
+
     return PatientInsuranceRead.model_validate(policy)
 
 
@@ -731,5 +809,7 @@ async def delete_patient_insurance(
     policy.is_deleted = True
     policy.deleted_at = datetime.now(timezone.utc)
     await db.commit()
+
+    await get_cache_service().delete(f"patient:{patient_id}")
 
     return {"message": f"Insurance policy {policy_id} successfully deleted."}

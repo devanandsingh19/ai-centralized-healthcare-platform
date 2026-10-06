@@ -126,6 +126,68 @@ class RateLimitError(AppException):
         )
 
 
+class BadRequestError(AppException):
+    def __init__(self, message: str = "Bad request", details: Optional[list[Any]] = None):
+        super().__init__(
+            message=message,
+            code="BAD_REQUEST",
+            status_code=status.HTTP_400_BAD_REQUEST,
+            details=details,
+        )
+
+
+class DatabaseError(AppException):
+    def __init__(self, message: str = "Database operation failed", details: Optional[list[Any]] = None):
+        super().__init__(
+            message=message,
+            code="DATABASE_ERROR",
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            details=details,
+        )
+
+
+class ServiceUnavailableError(AppException):
+    def __init__(self, message: str = "Service temporarily unavailable", details: Optional[list[Any]] = None):
+        super().__init__(
+            message=message,
+            code="SERVICE_UNAVAILABLE",
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            details=details,
+        )
+
+
+# ── Convenient Raise Helpers ──────────────────────────────────
+def raise_not_found(resource: str, identifier: Any = None, message: Optional[str] = None) -> None:
+    """Convenience helper to raise a formatted NotFoundError."""
+    msg = message or (f"{resource} '{identifier}' not found" if identifier is not None else f"{resource} not found")
+    raise NotFoundError(message=msg)
+
+
+def raise_conflict(resource: str, reason: str) -> None:
+    """Convenience helper to raise a formatted ConflictError."""
+    raise ConflictError(message=f"Conflict on {resource}: {reason}")
+
+
+def raise_bad_request(message: str, details: Optional[list[Any]] = None) -> None:
+    """Convenience helper to raise a formatted BadRequestError."""
+    raise BadRequestError(message=message, details=details)
+
+
+def raise_forbidden(message: str = "Access denied") -> None:
+    """Convenience helper to raise a formatted ForbiddenError."""
+    raise ForbiddenError(message=message)
+
+
+def raise_unauthorized(message: str = "Authentication required") -> None:
+    """Convenience helper to raise a formatted UnauthorizedError."""
+    raise UnauthorizedError(message=message)
+
+
+def raise_validation_error(message: str, details: Optional[list[Any]] = None) -> None:
+    """Convenience helper to raise a formatted ValidationError."""
+    raise ValidationError(message=message, details=details)
+
+
 # ── Helper to build ErrorResponse ──────────────────────────────
 def create_error_response(
     code: str,

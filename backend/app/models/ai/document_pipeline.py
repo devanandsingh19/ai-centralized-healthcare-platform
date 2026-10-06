@@ -17,6 +17,7 @@ from sqlalchemy import (
     DateTime,
     Float,
     ForeignKey,
+    Index,
     Integer,
     String,
     Text,
@@ -75,6 +76,8 @@ class PipelineProcessingJob(BaseModel):
             "progress_percent >= 0.0 AND progress_percent <= 100.0",
             name="ck_pipeline_job_progress",
         ),
+        Index("ix_pipeline_jobs_patient_status", "patient_id", "status"),
+        Index("ix_pipeline_jobs_document_status", "document_id", "status"),
         {"schema": "ai"},
     )
 

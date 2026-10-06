@@ -10,7 +10,7 @@ import uuid
 from datetime import datetime, timezone
 from typing import TYPE_CHECKING, Optional
 
-from sqlalchemy import CheckConstraint, DateTime, ForeignKey, String, Text
+from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Index, String, Text
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -38,6 +38,7 @@ class LabResult(BaseModel):
             "status IN ('registered', 'preliminary', 'final', 'amended', 'corrected', 'cancelled')",
             name="ck_lab_results_status",
         ),
+        Index("ix_lab_results_patient_result", "patient_id", "result_date"),
         {"schema": "core"},
     )
 

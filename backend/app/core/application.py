@@ -31,6 +31,12 @@ from app.middleware import (
 )
 
 
+import logging
+from app.core.cache import get_cache_service
+
+logger = logging.getLogger("app.core.application")
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
     """
@@ -41,12 +47,21 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
     """
     settings = get_settings()
     # ── Startup ──────────────────────────────────────────────
-    print(f"🚀 {settings.app_name} v{settings.app_version} starting in {settings.app_env} mode")
+    logger.info("🚀 %s v%s starting in %s mode", settings.app_name, settings.app_version, settings.app_env)
+    cache = get_cache_service()
+    try:
+        await cache.initialize()
+    except Exception as exc:
+        logger.warning("Cache service initialization warning: %s", exc)
 
     yield
 
     # ── Shutdown ─────────────────────────────────────────────
-    print(f"⏹️  {settings.app_name} shutting down")
+    logger.info("⏹️  %s shutting down", settings.app_name)
+    try:
+        await cache.close()
+    except Exception as exc:
+        logger.warning("Cache service shutdown warning: %s", exc)
 
 
 def create_application() -> FastAPI:

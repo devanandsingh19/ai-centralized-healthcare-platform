@@ -300,4 +300,11 @@ class TestSprint6Migrations:
         assert "0024_document_classification" in revisions
 
         head_rev = script_dir.get_current_head()
-        assert head_rev in ("0024_document_classification", "0025_medical_entity_extraction", "0026_structured_medical_extraction", "0027_ai_assisted_validation", "0028_document_processing_pipeline")
+        assert head_rev in (
+            "0024_document_classification",
+            "0025_medical_entity_extraction",
+            "0026_structured_medical_extraction",
+            "0027_ai_assisted_validation",
+            "0028_document_processing_pipeline",
+            "0029_sprint8_performance_indexes",
+        )

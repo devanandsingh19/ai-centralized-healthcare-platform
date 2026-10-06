@@ -14,6 +14,7 @@ from typing import Annotated, Optional
 from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.cache import get_cache_service
 from app.database.session import get_db
 from app.schemas.core.patient_timeline import (
     PatientTimelineResponse,
@@ -54,7 +55,7 @@ async def get_patient_timeline(
     page: Annotated[int, Query(ge=1)] = 1,
     page_size: Annotated[int, Query(ge=1, le=100)] = 20,
 ) -> PatientTimelineResponse:
-    """Fetch unified, chronologically sorted patient timeline events."""
+    """Fetch unified, chronologically sorted patient timeline events with caching."""
     filter_params = TimelineFilter(
         patient_id=patient_id,
         event_types=event_types,
@@ -71,5 +72,13 @@ async def get_patient_timeline(
         page=page,
         page_size=page_size,
     )
+    cache = get_cache_service()
+    cache_key = f"timeline:{patient_id}:{page}:{page_size}:{sort_order.value}"
+    cached_res = await cache.get(cache_key)
+    if cached_res:
+        return PatientTimelineResponse.model_validate(cached_res)
+
     timeline_service = get_default_timeline_service()
-    return await timeline_service.get_patient_timeline(filter_params, db=db)
+    result = await timeline_service.get_patient_timeline(filter_params, db=db)
+    await cache.set(cache_key, result.model_dump(), ttl_seconds=120)
+    return result

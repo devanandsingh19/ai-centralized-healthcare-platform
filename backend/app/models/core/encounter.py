@@ -61,6 +61,8 @@ class Encounter(BaseModel):
             name="ck_encounters_priority",
         ),
         Index("idx_encounters_source", "source_hospital_id", "source_system_id"),
+        Index("ix_encounters_patient_admission", "patient_id", "admission_date"),
+        Index("ix_encounters_hospital_status", "hospital_id", "status"),
         {"schema": "core"},
     )
 

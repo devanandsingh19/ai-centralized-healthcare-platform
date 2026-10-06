@@ -94,3 +94,21 @@ async def health_check_detailed(response: Response) -> HealthDetailResponse:
         timestamp=datetime.now(timezone.utc).isoformat(),
         checks=checks,
     )
+
+
+@router.get(
+    "/health/cache",
+    summary="Cache performance and statistics probe",
+    description="Returns cache operational metrics, hit/miss rates, and active backend.",
+)
+async def cache_stats() -> dict:
+    """Return cache metrics and operational status."""
+    from app.core.cache import get_cache_service
+
+    stats = await get_cache_service().get_stats()
+    return {
+        "status": "healthy",
+        "cache": stats,
+        "timestamp": datetime.now(timezone.utc).isoformat(),
+    }
+

@@ -10,7 +10,7 @@ import uuid
 from datetime import datetime, timezone
 from typing import TYPE_CHECKING, Optional
 
-from sqlalchemy import CheckConstraint, DateTime, ForeignKey, String, Text
+from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Index, String, Text
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -33,6 +33,7 @@ class Prescription(BaseModel):
             "status IN ('draft', 'active', 'completed', 'cancelled', 'on_hold', 'expired')",
             name="ck_prescriptions_status",
         ),
+        Index("ix_prescriptions_patient_prescribed", "patient_id", "prescribed_date"),
         {"schema": "core"},
     )
 

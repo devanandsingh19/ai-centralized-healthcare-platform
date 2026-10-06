@@ -10,7 +10,7 @@ import uuid
 from datetime import date
 from typing import TYPE_CHECKING, Optional
 
-from sqlalchemy import Date, ForeignKey, String, Text
+from sqlalchemy import Date, ForeignKey, Index, String, Text
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -55,7 +55,12 @@ class Patient(BaseModel):
     """Patient entity representing demographic profiles in core schema."""
 
     __tablename__ = "patients"
-    __table_args__ = {"schema": "core"}
+    __table_args__ = (
+        Index("ix_patients_hospital_deleted", "hospital_id", "is_deleted"),
+        Index("ix_patients_hospital_name", "hospital_id", "last_name", "first_name"),
+        Index("ix_patients_dob_gender", "date_of_birth", "gender"),
+        {"schema": "core"},
+    )
 
     mpi_id: Mapped[Optional[uuid.UUID]] = mapped_column(
         UUID(as_uuid=True),

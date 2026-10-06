@@ -57,8 +57,9 @@ from app.api.v1.endpoints.users import router as users_router
 # ── Root router ──────────────────────────────────────────────
 api_router = APIRouter()
 
-# ── Health (accessible at /health & /health/details) ─────────
+# ── Health (accessible at /health & /health/details & /api/v1/health) ─
 api_router.include_router(health_router)
+api_router.include_router(health_router, prefix="/api/v1")
 
 # ── v1 Authentication endpoints (/api/v1/auth) ───────────────
 api_router.include_router(auth_router, prefix="/api/v1")

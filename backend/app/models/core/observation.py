@@ -10,7 +10,7 @@ import uuid
 from datetime import datetime
 from typing import TYPE_CHECKING, Optional
 
-from sqlalchemy import Boolean, CheckConstraint, DateTime, ForeignKey, Numeric, String, Text
+from sqlalchemy import Boolean, CheckConstraint, DateTime, ForeignKey, Index, Numeric, String, Text
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -37,6 +37,7 @@ class Observation(BaseModel):
             "status IN ('registered', 'preliminary', 'final', 'amended', 'cancelled')",
             name="ck_observations_status",
         ),
+        Index("ix_observations_patient_observed", "patient_id", "observed_at"),
         {"schema": "core"},
     )
 
