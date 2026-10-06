@@ -16,26 +16,23 @@ from app.api.v1.endpoints.auth import router as auth_router
 from app.api.v1.endpoints.clinical_observations import (
     router as clinical_observations_router,
 )
+from app.api.v1.endpoints.clinical_validation import (
+    router as clinical_validation_router,
+)
 from app.api.v1.endpoints.connectors import router as connectors_router
 from app.api.v1.endpoints.departments import router as departments_router
 from app.api.v1.endpoints.diagnoses import router as diagnoses_router
 from app.api.v1.endpoints.document_classification import (
     router as document_classification_router,
 )
-from app.api.v1.endpoints.encounters import router as encounters_router
-from app.api.v1.endpoints.health import router as health_router
-from app.api.v1.endpoints.clinical_validation import (
-    router as clinical_validation_router,
-)
 from app.api.v1.endpoints.document_pipeline import (
     router as document_pipeline_router,
 )
+from app.api.v1.endpoints.encounters import router as encounters_router
 from app.api.v1.endpoints.entity_extraction import (
     router as entity_extraction_router,
 )
-from app.api.v1.endpoints.structured_extraction import (
-    router as structured_extraction_router,
-)
+from app.api.v1.endpoints.health import router as health_router
 from app.api.v1.endpoints.hospitals import router as hospitals_router
 from app.api.v1.endpoints.imaging import router as imaging_router
 from app.api.v1.endpoints.laboratory import router as laboratory_router
@@ -50,7 +47,11 @@ from app.api.v1.endpoints.ocr import router as ocr_router
 from app.api.v1.endpoints.organizations import router as organizations_router
 from app.api.v1.endpoints.patients import router as patients_router
 from app.api.v1.endpoints.pharmacy import router as pharmacy_router
+from app.api.v1.endpoints.prediction import router as prediction_router
 from app.api.v1.endpoints.profile import router as profile_router
+from app.api.v1.endpoints.structured_extraction import (
+    router as structured_extraction_router,
+)
 from app.api.v1.endpoints.sync import router as sync_router
 from app.api.v1.endpoints.timeline import router as timeline_router
 from app.api.v1.endpoints.users import router as users_router
@@ -145,6 +146,10 @@ api_router.include_router(document_pipeline_router, prefix="/api/v1")
 
 # ── v1 Audit & Privacy Compliance endpoints (/api/v1/audit) ──────
 api_router.include_router(audit_router, prefix="/api/v1")
+
+# ── AI Disease & Imaging Predictions (/predict, /api/v1/predict) ─
+api_router.include_router(prediction_router)
+api_router.include_router(prediction_router, prefix="/api/v1")
 
 
 
