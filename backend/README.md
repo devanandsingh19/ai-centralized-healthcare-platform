@@ -108,6 +108,36 @@ backend/
 - Granular Role-Based Access Control (`patient:read`, `patient:write`, `patient:delete`, `patient:merge`, `patient:export`).
 - Security infrastructure with JWT rotation, rate limiting, and correlation tracking.
 
+### 4. Intelligent Medical Document Pipeline & OCR (Sprint 5 & Sprint 6):
+- Dual OCR Engine (Tesseract & EasyOCR) with asynchronous job processing.
+- Medical Document Type Classification (Prescription, Lab Report, Discharge Summary, etc.).
+- Clinical Named Entity Recognition (NER) & Structured Extraction.
+- AI-Assisted Clinical Anomaly Validation (5 categories) with human-in-the-loop review.
+
+### 5. Production Security Hardening (Sprint 8):
+- AES-256-GCM Field-Level Encryption for sensitive PHI (SSN, national IDs).
+- Complete Accounting of Disclosures audit trail (`/api/v1/audit/*`).
+- Tiered sliding-window rate limiting protecting auth and search endpoints.
+- Strict HTTP response security headers (HSTS, CSP, Frame Options, X-Content-Type).
+
+### 6. Clinical AI Diagnostics & Computer Vision (Sprint 8 Final):
+- Four calibrated chronic disease models (Diabetes, Heart Disease, Liver Disease, Kidney Disease/CKD).
+- Standardized API endpoints (`POST /predict/{disease}` and `POST /predict/image`).
+- Additive **SHAP** feature attribution explaining tabular predictions.
+- **Grad-CAM** visual saliency maps and lung-field localization overlays for Chest Radiographs.
+- Lightweight execution with sub-millisecond tabular inference and sub-35ms CPU image inference.
+
+---
+
+## 📖 Comprehensive Backend Documentation
+
+Detailed system documentation is available at [docs/BACKEND_DOCUMENTATION.md](../docs/BACKEND_DOCUMENTATION.md), covering:
+- Full catalogue of **233 REST API endpoints** across 30 functional domains.
+- System architecture and database schema relationships.
+- Deep-dive into AI models, datasets, mathematical formulas, and prediction logic.
+- Security and HIPAA data privacy technical specifications.
+- Complete local and Docker container deployment guide.
+
 ---
 
 ## 🛠️ Verification & Execution Commands
@@ -115,10 +145,13 @@ backend/
 ### Run Automated Pytest Suite
 ```bash
 pytest --tb=short
+pytest tests/unit/test_clinical_predictions.py -v
+pytest tests/unit/test_security_infrastructure.py -v
 ```
 
 ### Execute Database Seeding CLI
 ```bash
+python scripts/seed_rbac.py
 python scripts/seed_db.py
 ```
 
@@ -126,3 +159,4 @@ python scripts/seed_db.py
 ```bash
 docker build -t healthcare-backend:latest ./backend
 ```
+
