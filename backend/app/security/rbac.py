@@ -28,15 +28,13 @@ def check_user_role(user: User, role_name: str) -> bool:
     """Check if the user has the specified role assigned."""
     if not user:
         return False
-    if hasattr(user, "roles") and user.roles:
-        if any(role.name == role_name for role in user.roles if not getattr(role, "is_deleted", False)):
+    user_roles = user.__dict__.get("user_roles") or getattr(user, "user_roles", [])
+    for ur in user_roles:
+        if getattr(ur, "is_deleted", False):
+            continue
+        role = getattr(ur, "role", None)
+        if role and not getattr(role, "is_deleted", False) and role.name == role_name:
             return True
-    if hasattr(user, "user_roles") and user.user_roles:
-        return any(
-            ur.role.name == role_name
-            for ur in user.user_roles
-            if not getattr(ur, "is_deleted", False) and ur.role and not getattr(ur.role, "is_deleted", False)
-        )
     return False
 
 
@@ -45,17 +43,12 @@ def check_user_any_role(user: User, role_names: Sequence[str]) -> bool:
     if not user:
         return False
     target_roles = set(role_names)
-    if hasattr(user, "roles") and user.roles:
-        user_role_names = {role.name for role in user.roles if not getattr(role, "is_deleted", False)}
-        if bool(user_role_names.intersection(target_roles)):
-            return True
-    if hasattr(user, "user_roles") and user.user_roles:
-        user_role_names = {
-            ur.role.name
-            for ur in user.user_roles
-            if not getattr(ur, "is_deleted", False) and ur.role and not getattr(ur.role, "is_deleted", False)
-        }
-        if bool(user_role_names.intersection(target_roles)):
+    user_roles = user.__dict__.get("user_roles") or getattr(user, "user_roles", [])
+    for ur in user_roles:
+        if getattr(ur, "is_deleted", False):
+            continue
+        role = getattr(ur, "role", None)
+        if role and not getattr(role, "is_deleted", False) and role.name in target_roles:
             return True
     return False
 
@@ -69,50 +62,25 @@ def check_user_permission(user: User, resource: str, action: str) -> bool:
     if not user:
         return False
 
-    # Super admin bypass
-    if check_user_role(user, "super_admin"):
-        return True
+    user_roles = user.__dict__.get("user_roles") or getattr(user, "user_roles", [])
 
-    # 1. Check direct roles collection
-    if hasattr(user, "roles") and user.roles:
-        for role in user.roles:
-            if getattr(role, "is_deleted", False):
-                continue
-            if hasattr(role, "permissions") and role.permissions:
-                for perm in role.permissions:
-                    if not getattr(perm, "is_deleted", False) and perm.resource == resource and perm.action == action:
-                        return True
-            if hasattr(role, "role_permissions") and role.role_permissions:
-                for rp in role.role_permissions:
-                    if (
-                        not getattr(rp, "is_deleted", False)
-                        and rp.permission
-                        and not getattr(rp.permission, "is_deleted", False)
-                        and rp.permission.resource == resource
-                        and rp.permission.action == action
-                    ):
-                        return True
+    for ur in user_roles:
+        if getattr(ur, "is_deleted", False):
+            continue
+        role = getattr(ur, "role", None)
+        if not role or getattr(role, "is_deleted", False):
+            continue
+        if role.name == "super_admin":
+            return True
 
-    # 2. Check user_roles association collection
-    if hasattr(user, "user_roles") and user.user_roles:
-        for ur in user.user_roles:
-            if getattr(ur, "is_deleted", False) or not ur.role or getattr(ur.role, "is_deleted", False):
+        role_permissions = role.__dict__.get("role_permissions") or getattr(role, "role_permissions", [])
+        for rp in role_permissions:
+            if getattr(rp, "is_deleted", False):
                 continue
-            role = ur.role
-            if hasattr(role, "permissions") and role.permissions:
-                for perm in role.permissions:
-                    if not getattr(perm, "is_deleted", False) and perm.resource == resource and perm.action == action:
-                        return True
-            if hasattr(role, "role_permissions") and role.role_permissions:
-                for rp in role.role_permissions:
-                    if (
-                        not getattr(rp, "is_deleted", False)
-                        and rp.permission
-                        and not getattr(rp.permission, "is_deleted", False)
-                        and rp.permission.resource == resource
-                        and rp.permission.action == action
-                    ):
-                        return True
+            perm = getattr(rp, "permission", None)
+            if perm and not getattr(perm, "is_deleted", False):
+                if perm.resource == resource and perm.action == action:
+                    return True
 
     return False
 
@@ -153,6 +121,25 @@ async def get_user_permissions(session: AsyncSession, user_id: uuid.UUID) -> lis
     return list(result.scalars().all())
 
 
+class AuthenticatedUserProxy:
+    """Universal proxy supporting attribute, dictionary, and boolean access."""
+
+    def __init__(self, user: User):
+        self._user = user
+
+    def __getitem__(self, item: str) -> Any:
+        return getattr(self._user, item)
+
+    def get(self, item: str, default: Any = None) -> Any:
+        return getattr(self._user, item, default)
+
+    def __getattr__(self, item: str) -> Any:
+        return getattr(self._user, item)
+
+    def __bool__(self) -> bool:
+        return True
+
+
 # ── FastAPI Authorization Dependency Classes ───────────────────
 class RequirePermission:
     """
@@ -168,13 +155,13 @@ class RequirePermission:
         self.resource = resource
         self.action = action
 
-    def __call__(self, user: User = Depends(get_current_active_user)) -> bool:
+    def __call__(self, user: User = Depends(get_current_active_user)) -> Any:
         if not check_user_permission(user, self.resource, self.action):
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail=f"Permission denied: Requires {self.resource}:{self.action}",
             )
-        return True
+        return AuthenticatedUserProxy(user)
 
 
 class RequireRole:
@@ -190,13 +177,13 @@ class RequireRole:
     def __init__(self, role_name: str):
         self.role_name = role_name
 
-    def __call__(self, user: User = Depends(get_current_active_user)) -> bool:
+    def __call__(self, user: User = Depends(get_current_active_user)) -> Any:
         if not check_user_role(user, self.role_name) and not check_user_role(user, "super_admin"):
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail=f"Access denied: Requires role '{self.role_name}'",
             )
-        return True
+        return AuthenticatedUserProxy(user)
 
 
 class RequireAnyRole:

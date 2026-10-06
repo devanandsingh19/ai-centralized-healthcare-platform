@@ -17,6 +17,7 @@ from typing import Annotated, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import func, select
+from sqlalchemy.orm import selectinload
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.database import get_db
@@ -330,7 +331,7 @@ async def list_laboratory_orders(
     page_size: int = Query(20, ge=1, le=100),
 ) -> dict:
     """List laboratory orders."""
-    stmt = select(LaboratoryOrder).where(LaboratoryOrder.is_deleted == False)
+    stmt = select(LaboratoryOrder).options(selectinload(LaboratoryOrder.items)).where(LaboratoryOrder.is_deleted == False)
     if patient_id:
         stmt = stmt.where(LaboratoryOrder.patient_id == patient_id)
     if encounter_id:
@@ -369,7 +370,11 @@ async def get_laboratory_order(
     _auth: Annotated[bool, Depends(RequirePermission("laboratory", "read"))],
 ) -> LaboratoryOrder:
     """Get laboratory order by ID."""
-    stmt = select(LaboratoryOrder).where(LaboratoryOrder.id == order_id, LaboratoryOrder.is_deleted == False)
+    stmt = (
+        select(LaboratoryOrder)
+        .options(selectinload(LaboratoryOrder.items))
+        .where(LaboratoryOrder.id == order_id, LaboratoryOrder.is_deleted == False)
+    )
     order = (await db.execute(stmt)).scalar_one_or_none()
     if not order:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Laboratory order not found")
@@ -491,7 +496,16 @@ async def list_laboratory_results(
     page_size: int = Query(20, ge=1, le=100),
 ) -> dict:
     """List laboratory results."""
-    stmt = select(LabResult).where(LabResult.is_deleted == False)
+    stmt = (
+        select(LabResult)
+        .options(
+            selectinload(LabResult.items).selectinload(LabResultItem.reference_ranges),
+            selectinload(LabResult.attachments),
+            selectinload(LabResult.critical_values),
+            selectinload(LabResult.verifications),
+        )
+        .where(LabResult.is_deleted == False)
+    )
     if patient_id:
         stmt = stmt.where(LabResult.patient_id == patient_id)
     if order_id:
@@ -528,7 +542,16 @@ async def get_laboratory_result(
     _auth: Annotated[bool, Depends(RequirePermission("laboratory", "read"))],
 ) -> LabResult:
     """Get laboratory result by ID."""
-    stmt = select(LabResult).where(LabResult.id == result_id, LabResult.is_deleted == False)
+    stmt = (
+        select(LabResult)
+        .options(
+            selectinload(LabResult.items).selectinload(LabResultItem.reference_ranges),
+            selectinload(LabResult.attachments),
+            selectinload(LabResult.critical_values),
+            selectinload(LabResult.verifications),
+        )
+        .where(LabResult.id == result_id, LabResult.is_deleted == False)
+    )
     result = (await db.execute(stmt)).scalar_one_or_none()
     if not result:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Laboratory result not found")

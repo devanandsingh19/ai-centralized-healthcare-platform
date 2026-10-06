@@ -1,0 +1,38 @@
+[
+  {
+    "hospital_local_id": "LOC-DEL-9912",
+    "first_name": "Kavita",
+    "last_name": "Nair",
+    "gender": "female",
+    "date_of_birth": "1988-11-04",
+    "blood_group": "O+",
+    "national_id": "AADHAAR-9912-3344-5511",
+    "phone": "+91-98777-66554",
+    "mrn": "MRN-DEL-LOCAL-9912",
+    "address_line": "House 14, Defence Colony",
+    "city": "New Delhi",
+    "state": "Delhi",
+    "postal_code": "110024",
+    "encounter_type": "outpatient",
+    "chief_complaint": "Persistent productive cough, fever 38.5C for 4 days",
+    "internal_billing_code": "BILL-PRIV-X992"
+  },
+  {
+    "hospital_local_id": "LOC-DEL-9913",
+    "first_name": "Devendra",
+    "last_name": "Verma",
+    "gender": "male",
+    "date_of_birth": "1965-04-18",
+    "blood_group": "A-",
+    "national_id": "AADHAAR-4411-8899-2233",
+    "phone": "+91-98888-11223",
+    "mrn": "MRN-DEL-LOCAL-9913",
+    "address_line": "Pocket 2, Mayur Vihar Phase 1",
+    "city": "New Delhi",
+    "state": "Delhi",
+    "postal_code": "110091",
+    "encounter_type": "outpatient",
+    "chief_complaint": "Substernal chest pressure upon moderate exertion",
+    "internal_billing_code": "BILL-PRIV-X993"
+  }
+]

@@ -24,16 +24,50 @@ from app.config import get_settings
 
 settings = get_settings()
 
-# ── SQLAlchemy 2.0 Async Engine with Connection Pooling ──────
-engine: AsyncEngine = create_async_engine(
-    settings.get_database_url,
-    echo=settings.db_echo,
-    pool_size=settings.db_pool_size,
-    max_overflow=settings.db_max_overflow,
-    pool_timeout=settings.db_pool_timeout,
-    pool_recycle=settings.db_pool_recycle,
-    pool_pre_ping=settings.db_pool_pre_ping,
-)
+db_url = settings.get_database_url
+is_sqlite = "sqlite" in db_url.lower()
+
+if is_sqlite:
+    from sqlalchemy.dialects.postgresql import JSONB, UUID
+    from sqlalchemy.ext.compiler import compiles
+    import app.models  # Registers all 101 domain models into Base.metadata
+    from app.database.base import Base
+
+    @compiles(JSONB, "sqlite")
+    def _compile_jsonb_sqlite(type_, compiler, **kw):
+        return "JSON"
+
+    @compiles(UUID, "sqlite")
+    def _compile_uuid_sqlite(type_, compiler, **kw):
+        return "TEXT"
+
+    for table in Base.metadata.tables.values():
+        table.schema = None
+
+    from sqlalchemy import event
+
+    engine: AsyncEngine = create_async_engine(
+        db_url,
+        echo=settings.db_echo,
+        connect_args={"timeout": 30},
+    )
+
+    @event.listens_for(engine.sync_engine, "connect")
+    def _set_sqlite_pragmas(dbapi_connection, connection_record):
+        cursor = dbapi_connection.cursor()
+        cursor.execute("PRAGMA journal_mode=WAL")
+        cursor.execute("PRAGMA busy_timeout=30000")
+        cursor.close()
+else:
+    engine: AsyncEngine = create_async_engine(
+        db_url,
+        echo=settings.db_echo,
+        pool_size=settings.db_pool_size,
+        max_overflow=settings.db_max_overflow,
+        pool_timeout=settings.db_pool_timeout,
+        pool_recycle=settings.db_pool_recycle,
+        pool_pre_ping=settings.db_pool_pre_ping,
+    )
 
 # ── Async Session Factory ────────────────────────────────────
 async_session_factory: async_sessionmaker[AsyncSession] = async_sessionmaker(

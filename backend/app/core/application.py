@@ -54,6 +54,15 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
     except Exception as exc:
         logger.warning("Cache service initialization warning: %s", exc)
 
+    try:
+        import app.models  # Ensure all model tables are registered in metadata
+        from app.database import Base, engine
+        async with engine.begin() as conn:
+            await conn.run_sync(Base.metadata.create_all)
+        logger.info("Database tables verified/initialized successfully")
+    except Exception as exc:
+        logger.warning("Database schema initialization warning: %s", exc)
+
     yield
 
     # ── Shutdown ─────────────────────────────────────────────

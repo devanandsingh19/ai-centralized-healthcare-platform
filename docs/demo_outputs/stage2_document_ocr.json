@@ -1,7 +1,7 @@
 {
   "request": {
-    "document_id": "294ad357-d574-4ddc-8d01-1c59e83a9d7b",
-    "patient_id": "5b755b83-5b7f-45aa-94e7-efdf33a819ad",
+    "document_id": "6f86a31c-e53c-44e6-824e-11ecb7dc384f",
+    "patient_id": "1bc79d30-0dd8-4c3a-8b2e-8ff15cf3fa9d",
     "filename": "marcus_vance_lab_metabolic_panel.pdf",
     "mime_type": "application/pdf",
     "engine": "auto",
@@ -10,7 +10,7 @@
   },
   "response": {
     "status": "completed",
-    "document_id": "294ad357-d574-4ddc-8d01-1c59e83a9d7b",
+    "document_id": "6f86a31c-e53c-44e6-824e-11ecb7dc384f",
     "ocr_engine_used": "mock_fallback_engine (deterministic high-confidence)",
     "classification": {
       "document_type": "laboratory_report",

@@ -33,6 +33,7 @@ from app.models.ai import (
     ValidationOverallStatusEnum,
     ValidationStatusEnum,
 )
+from app.models.document import DocumentClassificationHistory, OCRProcessingResult
 from app.models.core import (
     Allergy,
     AllergyReaction,

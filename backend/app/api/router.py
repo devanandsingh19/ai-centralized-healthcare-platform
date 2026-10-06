@@ -47,8 +47,10 @@ from app.api.v1.endpoints.ocr import router as ocr_router
 from app.api.v1.endpoints.organizations import router as organizations_router
 from app.api.v1.endpoints.patients import router as patients_router
 from app.api.v1.endpoints.pharmacy import router as pharmacy_router
+from app.api.v1.endpoints.prescriptions import router as prescriptions_router
 from app.api.v1.endpoints.prediction import router as prediction_router
 from app.api.v1.endpoints.profile import router as profile_router
+from app.api.v1.endpoints.research import router as research_router
 from app.api.v1.endpoints.structured_extraction import (
     router as structured_extraction_router,
 )
@@ -120,6 +122,9 @@ api_router.include_router(laboratory_router, prefix="/api/v1")
 # ── v1 Pharmacy & Medication endpoints (/api/v1/pharmacy) ────────
 api_router.include_router(pharmacy_router, prefix="/api/v1")
 
+# ── v1 Prescriptions endpoints (/api/v1/prescriptions) ───────────
+api_router.include_router(prescriptions_router, prefix="/api/v1")
+
 # ── v1 Medical Documents endpoints (/api/v1/documents) ───────────
 api_router.include_router(medical_documents_router, prefix="/api/v1")
 
@@ -146,6 +151,9 @@ api_router.include_router(document_pipeline_router, prefix="/api/v1")
 
 # ── v1 Audit & Privacy Compliance endpoints (/api/v1/audit) ──────
 api_router.include_router(audit_router, prefix="/api/v1")
+
+# ── v1 Research & Privacy Endpoints (/api/v1/research) ───────
+api_router.include_router(research_router, prefix="/api/v1")
 
 # ── AI Disease & Imaging Predictions (/predict, /api/v1/predict) ─
 api_router.include_router(prediction_router)

@@ -19,6 +19,7 @@ from typing import Annotated, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import func, select
+from sqlalchemy.orm import selectinload
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.database import get_db
@@ -110,7 +111,15 @@ async def list_encounters(
     order: str = Query("desc", pattern="^(asc|desc)$", description="Sort order (asc or desc)"),
 ) -> EncounterPaginatedResponse:
     """Retrieve filtered and paginated medical encounters."""
-    stmt = select(Encounter).where(Encounter.is_deleted == False)
+    stmt = (
+        select(Encounter)
+        .options(
+            selectinload(Encounter.participants),
+            selectinload(Encounter.visit_type_ref),
+            selectinload(Encounter.status_ref),
+        )
+        .where(Encounter.is_deleted == False)
+    )
 
     if patient_id:
         stmt = stmt.where(Encounter.patient_id == patient_id)
@@ -123,7 +132,16 @@ async def list_encounters(
     if encounter_type:
         stmt = stmt.where(Encounter.encounter_type == encounter_type)
 
-    count_stmt = select(func.count()).select_from(stmt.subquery())
+    count_stmt = select(func.count()).select_from(
+        select(Encounter.id)
+        .where(Encounter.is_deleted == False)
+        .where(Encounter.patient_id == patient_id if patient_id else True)
+        .where(Encounter.doctor_id == doctor_id if doctor_id else True)
+        .where(Encounter.hospital_id == hospital_id if hospital_id else True)
+        .where(Encounter.status == status_filter if status_filter else True)
+        .where(Encounter.encounter_type == encounter_type if encounter_type else True)
+        .subquery()
+    )
     total = (await db.execute(count_stmt)).scalar() or 0
 
     sort_col = getattr(Encounter, sort_by, Encounter.created_at)
@@ -162,7 +180,15 @@ async def get_encounter(
     _auth: Annotated[bool, Depends(RequirePermission("encounter", "read"))],
 ) -> Encounter:
     """Get encounter by ID with HIPAA access audit logging."""
-    stmt = select(Encounter).where(Encounter.id == encounter_id, Encounter.is_deleted == False)
+    stmt = (
+        select(Encounter)
+        .options(
+            selectinload(Encounter.participants),
+            selectinload(Encounter.visit_type_ref),
+            selectinload(Encounter.status_ref),
+        )
+        .where(Encounter.id == encounter_id, Encounter.is_deleted == False)
+    )
     encounter = (await db.execute(stmt)).scalar_one_or_none()
     if not encounter:
         raise HTTPException(

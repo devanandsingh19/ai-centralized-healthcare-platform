@@ -1,7 +1,7 @@
 {
   "patient": {
-    "id": "5b755b83-5b7f-45aa-94e7-efdf33a819ad",
-    "eupid": "EUP-4BD95E",
+    "id": "1bc79d30-0dd8-4c3a-8b2e-8ff15cf3fa9d",
+    "eupid": "EUP-695B0D",
     "name": "Marcus Vance",
     "mrn": "MRN-METRO-2026-9041",
     "age": 52,
@@ -39,7 +39,7 @@
       "timestamp": "2026-10-06T10:00:00Z",
       "category": "patient_registration",
       "title": "Master Patient Index Registration",
-      "details": "Assigned canonical enterprise identifier EUP-4BD95E"
+      "details": "Assigned canonical enterprise identifier EUP-695B0D"
     },
     {
       "timestamp": "2026-10-06T10:15:00Z",

@@ -1,0 +1,20 @@
+{
+  "hospital_id": "HOSP-DEL-2026-001",
+  "hospital_code": "AIIMS-DELHI",
+  "hospital_name": "All India Central Medical Institute",
+  "central_api_url": "http://localhost:8000/api/v1",
+  "auth": {
+    "username": "hospitaladmin1@centralhealth.local",
+    "password": "HospAdmin#Sync2026!Net"
+  },
+  "sources": {
+    "patient_feed_path": "sample_data/hospital_patients_feed.json",
+    "vitals_feed_path": "sample_data/hospital_vitals_feed.json"
+  },
+  "privacy_rules": {
+    "mask_partial_aadhaar": true,
+    "strip_internal_billing_ids": true
+  },
+  "sync_interval_seconds": 60,
+  "max_batch_size": 50
+}

@@ -21,6 +21,7 @@ class EasyOCREngine(AbstractOCREngine):
 
     def __init__(self) -> None:
         self._fallback_engine = MockOCREngine()
+        self._reader: Any = None
 
     @property
     def name(self) -> str:
@@ -35,6 +36,12 @@ class EasyOCREngine(AbstractOCREngine):
         except ImportError:
             return False
 
+    def _get_reader(self, languages: list[str]) -> Any:
+        if self._reader is None:
+            import easyocr  # type: ignore[import-untyped]
+            self._reader = easyocr.Reader(languages or ["en"], gpu=False)
+        return self._reader
+
     async def process_image_bytes(
         self,
         image_bytes: bytes,
@@ -47,10 +54,9 @@ class EasyOCREngine(AbstractOCREngine):
             return await self._fallback_engine.process_image_bytes(image_bytes, file_type, config)
 
         try:
-            import easyocr  # type: ignore[import-untyped]
-
-            reader = easyocr.Reader(config.languages or ["en"], gpu=False)
-            results = reader.readtext(image_bytes)
+            import asyncio
+            reader = self._get_reader(config.languages or ["en"])
+            results = await asyncio.to_thread(reader.readtext, image_bytes)
 
             text_lines: list[str] = []
             word_boxes: list[OCRWordBox] = []

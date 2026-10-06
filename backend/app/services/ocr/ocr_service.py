@@ -90,7 +90,29 @@ class OCRService:
         try:
             pages: list[OCRPageResult] = []
             if file_type == "pdf":
-                res_pages = await engine.process_pdf_bytes(file_bytes, cfg)
+                res_pages = []
+                try:
+                    import io
+                    import pypdf
+                    reader = pypdf.PdfReader(io.BytesIO(file_bytes))
+                    for idx, page in enumerate(reader.pages, start=1):
+                        txt = page.extract_text() or ""
+                        if txt.strip():
+                            res_pages.append(
+                                OCRPageResult(
+                                    page_number=idx,
+                                    text=txt.strip(),
+                                    confidence=0.98,
+                                    width=800,
+                                    height=1000,
+                                    word_boxes=[],
+                                )
+                            )
+                except Exception as p_err:
+                    logger.debug(f"[OCRService] pypdf extraction exception: {p_err}")
+
+                if not res_pages:
+                    res_pages = await engine.process_pdf_bytes(file_bytes, cfg)
                 pages.extend(res_pages)
             else:
                 res_pages = await engine.process_image_bytes(file_bytes, file_type, cfg)

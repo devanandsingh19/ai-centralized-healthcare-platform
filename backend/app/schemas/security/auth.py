@@ -4,9 +4,9 @@ from __future__ import annotations
 
 import uuid
 from datetime import datetime
-from typing import Optional
+from typing import Any, Optional
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, model_validator
 
 from app.schemas.security.role import RoleRead
 
@@ -36,8 +36,16 @@ class SessionRead(BaseModel):
 class LoginRequest(BaseModel):
     """Request payload for user authentication."""
 
-    email: EmailStr = Field(..., description="User account email address")
+    email: str = Field(..., description="User account email address or username")
     password: str = Field(..., min_length=1, description="Account password")
+
+    @model_validator(mode="before")
+    @classmethod
+    def allow_username_alias(cls, data: Any) -> Any:
+        if isinstance(data, dict):
+            if "username" in data and ("email" not in data or not data.get("email")):
+                data["email"] = data["username"]
+        return data
 
 
 class TokenResponse(BaseModel):
@@ -67,7 +75,7 @@ class UserMeResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     id: uuid.UUID
-    email: EmailStr
+    email: str
     first_name: str
     last_name: str
     phone: Optional[str] = None

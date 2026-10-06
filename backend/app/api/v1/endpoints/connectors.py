@@ -319,14 +319,16 @@ async def test_connection(
     status_code=status.HTTP_202_ACCEPTED,
     summary="Run Sync",
     description="Triggers a synchronization job for the specified connector.",
-    dependencies=[Depends(RequirePermission("sync", "execute"))],
+    dependencies=[Depends(RequirePermission("connector", "manage"))],
 )
 async def run_sync(
     connector_id: uuid.UUID,
-    payload: SyncJobTriggerRequest,
     db: Annotated[AsyncSession, Depends(get_db)],
+    payload: Optional[SyncJobTriggerRequest] = None,
 ) -> SyncJob:
     """Trigger a synchronization job."""
+    if payload is None:
+        payload = SyncJobTriggerRequest()
     connector = await _get_connector_or_404(db, connector_id)
 
     # Initialize sync job model

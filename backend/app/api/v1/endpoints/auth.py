@@ -37,9 +37,11 @@ from app.schemas.security import (
     LogoutRequest,
     PasswordStrengthCheckRequest,
     PasswordStrengthResponse,
+    PermissionRead,
     RefreshTokenRequest,
     ResendVerificationRequest,
     ResetPasswordRequest,
+    RoleRead,
     SessionRead,
     TokenResponse,
     UserMeResponse,
@@ -92,12 +94,19 @@ async def login(
     settings = get_settings()
     now = datetime.now(timezone.utc)
     email_clean = body.email.lower().strip()
+    search_emails = [email_clean]
+    if "@" not in email_clean:
+        search_emails.extend([
+            f"{email_clean}@centralhealth.local",
+            f"{email_clean}@healthcare.org",
+            f"{email_clean}@central-health.org",
+        ])
 
     stmt = (
         select(User)
         .options(selectinload(User.user_roles).selectinload(UserRole.role))
         .where(
-            User.email == email_clean,
+            User.email.in_(search_emails),
             User.is_deleted.is_(False),
         )
     )
@@ -285,20 +294,51 @@ async def get_me(
     current_user: Annotated[User, Depends(get_current_user)],
 ) -> UserMeResponse:
     """Return authenticated user profile with assigned roles and permissions."""
+    roles_list: list[RoleRead] = []
     permission_strings: set[str] = set()
 
     for user_role in current_user.user_roles:
         role = user_role.role
         if role and not role.is_deleted:
+            perms: list[PermissionRead] = []
             for rp in role.role_permissions:
                 perm = rp.permission
                 if perm and not perm.is_deleted:
                     permission_strings.add(f"{perm.resource}:{perm.action}")
+                    perms.append(PermissionRead.model_validate(perm))
+            roles_list.append(RoleRead(
+                id=role.id,
+                name=role.name,
+                display_name=role.display_name,
+                description=role.description,
+                is_system_role=role.is_system_role,
+                hospital_id=role.hospital_id,
+                hierarchy_level=role.hierarchy_level,
+                created_at=role.created_at,
+                updated_at=role.updated_at,
+                created_by=role.created_by,
+                updated_by=role.updated_by,
+                is_deleted=role.is_deleted,
+                permissions=perms,
+            ))
 
-    user_response = UserMeResponse.model_validate(current_user)
-    user_response.permissions = sorted(list(permission_strings))
-
-    return user_response
+    return UserMeResponse(
+        id=current_user.id,
+        email=str(current_user.email),
+        first_name=current_user.first_name,
+        last_name=current_user.last_name,
+        phone=current_user.phone,
+        avatar_url=current_user.avatar_url,
+        status=current_user.status,
+        hospital_id=current_user.hospital_id,
+        is_mfa_enabled=current_user.is_mfa_enabled,
+        email_verified_at=current_user.email_verified_at,
+        last_login_at=current_user.last_login_at,
+        created_at=current_user.created_at,
+        updated_at=current_user.updated_at,
+        roles=roles_list,
+        permissions=sorted(list(permission_strings)),
+    )
 
 
 # ── Account Management Endpoints ─────────────────────────────────────
