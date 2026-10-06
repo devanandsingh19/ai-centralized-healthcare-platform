@@ -1,0 +1,284 @@
+{
+  "diabetes": {
+    "input": {
+      "glucose": 205.0,
+      "bmi": 33.5,
+      "age": 52.0,
+      "blood_pressure": 88.0,
+      "hba1c": 8.6,
+      "insulin": 135.0
+    },
+    "output": {
+      "prediction": "High Risk of Diabetes (Positive)",
+      "confidence": 0.9999,
+      "explanation": {
+        "method": "SHAP (Additive Feature Attribution)",
+        "base_value": -2.1,
+        "total_impact": 11.0134,
+        "feature_attributions": {
+          "glucose": 4.7578,
+          "bmi": 1.125,
+          "age": 0.5464,
+          "blood_pressure": 0.1667,
+          "insulin": 0.2308,
+          "pregnancies": -0.08,
+          "skin_thickness": 0.0,
+          "hba1c": 4.2667,
+          "diabetes_pedigree_function": 0.0
+        },
+        "feature_importance": {
+          "glucose": 42.58,
+          "hba1c": 38.19,
+          "bmi": 10.07,
+          "age": 4.89,
+          "insulin": 2.07,
+          "blood_pressure": 1.49,
+          "pregnancies": 0.72,
+          "skin_thickness": 0.0,
+          "diabetes_pedigree_function": 0.0
+        },
+        "risk_increasing_factors": [
+          {
+            "feature": "glucose",
+            "name": "Plasma Glucose (mg/dL)",
+            "value": 205.0,
+            "impact": 4.7578,
+            "relative_importance_pct": 42.58
+          },
+          {
+            "feature": "hba1c",
+            "name": "Glycated Hemoglobin (HbA1c %)",
+            "value": 8.6,
+            "impact": 4.2667,
+            "relative_importance_pct": 38.19
+          },
+          {
+            "feature": "bmi",
+            "name": "Body Mass Index (kg/m\u00b2)",
+            "value": 33.5,
+            "impact": 1.125,
+            "relative_importance_pct": 10.07
+          },
+          {
+            "feature": "age",
+            "name": "Patient Age",
+            "value": 52.0,
+            "impact": 0.5464,
+            "relative_importance_pct": 4.89
+          },
+          {
+            "feature": "insulin",
+            "name": "Serum Insulin (\u03bcU/mL)",
+            "value": 135.0,
+            "impact": 0.2308,
+            "relative_importance_pct": 2.07
+          },
+          {
+            "feature": "blood_pressure",
+            "name": "Diastolic Blood Pressure (mm Hg)",
+            "value": 88.0,
+            "impact": 0.1667,
+            "relative_importance_pct": 1.49
+          }
+        ],
+        "protective_factors": [
+          {
+            "feature": "pregnancies",
+            "name": "Number of Pregnancies",
+            "value": 0.0,
+            "impact": -0.08,
+            "relative_importance_pct": 0.72
+          }
+        ],
+        "summary": "Primary factors driving elevated Diabetes risk: Plasma Glucose (mg/dL) (205.0) [+42.58% impact], Glycated Hemoglobin (HbA1c %) (8.6) [+38.19% impact], Body Mass Index (kg/m\u00b2) (33.5) [+10.07% impact]. Protective / favorable factors: Number of Pregnancies (0.0) [-0.72% impact].",
+        "disease_probability": 0.9999
+      }
+    }
+  },
+  "kidney": {
+    "input": {
+      "age": 52.0,
+      "blood_pressure": 88.0,
+      "serum_creatinine": 2.4,
+      "blood_urea": 65.0,
+      "albumin": 2.0,
+      "hypertension": 1,
+      "diabetes_mellitus": 1
+    },
+    "output": {
+      "prediction": "High Risk of Chronic Kidney Disease (CKD Positive)",
+      "confidence": 0.9577,
+      "explanation": {
+        "method": "SHAP (Additive Feature Attribution)",
+        "base_value": -1.4,
+        "total_impact": 4.52,
+        "feature_attributions": {
+          "age": 0.0206,
+          "blood_pressure": 0.4154,
+          "specific_gravity": -0.34,
+          "albumin": 1.4,
+          "sugar": -0.14,
+          "serum_creatinine": 1.5857,
+          "blood_urea": 0.5429,
+          "hemoglobin": -0.2232,
+          "blood_glucose_random": -0.1538,
+          "sodium": -0.075,
+          "potassium": -0.1,
+          "packed_cell_volume": -0.3294,
+          "white_blood_cell_count": -0.0286,
+          "hypertension": 0.8802,
+          "diabetes_mellitus": 1.0652
+        },
+        "feature_importance": {
+          "serum_creatinine": 21.72,
+          "albumin": 19.18,
+          "diabetes_mellitus": 14.59,
+          "hypertension": 12.06,
+          "blood_urea": 7.44,
+          "blood_pressure": 5.69,
+          "specific_gravity": 4.66,
+          "packed_cell_volume": 4.51,
+          "hemoglobin": 3.06,
+          "blood_glucose_random": 2.11,
+          "sugar": 1.92,
+          "potassium": 1.37,
+          "sodium": 1.03,
+          "white_blood_cell_count": 0.39,
+          "age": 0.28
+        },
+        "risk_increasing_factors": [
+          {
+            "feature": "serum_creatinine",
+            "name": "Serum Creatinine (mg/dL)",
+            "value": 2.4,
+            "impact": 1.5857,
+            "relative_importance_pct": 21.72
+          },
+          {
+            "feature": "albumin",
+            "name": "Urine Albumin (Proteinuria Grade)",
+            "value": 2.0,
+            "impact": 1.4,
+            "relative_importance_pct": 19.18
+          },
+          {
+            "feature": "diabetes_mellitus",
+            "name": "History of Diabetes Mellitus",
+            "value": 1.0,
+            "impact": 1.0652,
+            "relative_importance_pct": 14.59
+          },
+          {
+            "feature": "hypertension",
+            "name": "History of Hypertension",
+            "value": 1.0,
+            "impact": 0.8802,
+            "relative_importance_pct": 12.06
+          },
+          {
+            "feature": "blood_urea",
+            "name": "Blood Urea (mg/dL)",
+            "value": 65.0,
+            "impact": 0.5429,
+            "relative_importance_pct": 7.44
+          },
+          {
+            "feature": "blood_pressure",
+            "name": "Blood Pressure (mm Hg)",
+            "value": 88.0,
+            "impact": 0.4154,
+            "relative_importance_pct": 5.69
+          },
+          {
+            "feature": "age",
+            "name": "Patient Age",
+            "value": 52.0,
+            "impact": 0.0206,
+            "relative_importance_pct": 0.28
+          }
+        ],
+        "protective_factors": [
+          {
+            "feature": "specific_gravity",
+            "name": "Urine Specific Gravity",
+            "value": 1.02,
+            "impact": -0.34,
+            "relative_importance_pct": 4.66
+          },
+          {
+            "feature": "packed_cell_volume",
+            "name": "Packed Cell Volume (PCV %)",
+            "value": 42.0,
+            "impact": -0.3294,
+            "relative_importance_pct": 4.51
+          },
+          {
+            "feature": "hemoglobin",
+            "name": "Hemoglobin (g/dL)",
+            "value": 13.5,
+            "impact": -0.2232,
+            "relative_importance_pct": 3.06
+          },
+          {
+            "feature": "blood_glucose_random",
+            "name": "Random Blood Glucose (mg/dL)",
+            "value": 100.0,
+            "impact": -0.1538,
+            "relative_importance_pct": 2.11
+          },
+          {
+            "feature": "sugar",
+            "name": "Urine Glucose Grade",
+            "value": 0.0,
+            "impact": -0.14,
+            "relative_importance_pct": 1.92
+          },
+          {
+            "feature": "potassium",
+            "name": "Serum Potassium (mEq/L)",
+            "value": 4.2,
+            "impact": -0.1,
+            "relative_importance_pct": 1.37
+          },
+          {
+            "feature": "sodium",
+            "name": "Serum Sodium (mEq/L)",
+            "value": 140.0,
+            "impact": -0.075,
+            "relative_importance_pct": 1.03
+          },
+          {
+            "feature": "white_blood_cell_count",
+            "name": "WBC Count (cells/cumm)",
+            "value": 8000.0,
+            "impact": -0.0286,
+            "relative_importance_pct": 0.39
+          }
+        ],
+        "summary": "Primary factors driving elevated Kidney Disease (CKD) risk: Serum Creatinine (mg/dL) (2.4) [+21.72% impact], Urine Albumin (Proteinuria Grade) (2.0) [+19.18% impact], History of Diabetes Mellitus (1.0) [+14.59% impact]. Protective / favorable factors: Urine Specific Gravity (1.02) [-4.66% impact], Packed Cell Volume (PCV %) (42.0) [-4.51% impact].",
+        "disease_probability": 0.9577
+      }
+    }
+  },
+  "vision": {
+    "output": {
+      "prediction": "Cardiomegaly / Cardiac Silhouette Enlargement",
+      "confidence": 0.3368,
+      "explanation": {
+        "method": "Grad-CAM (Gradient-weighted Class Activation Mapping)",
+        "target_layer": "conv4",
+        "predicted_class_index": 2,
+        "predicted_label": "Cardiomegaly / Cardiac Silhouette Enlargement",
+        "class_probability": 0.3368,
+        "anatomical_localization": "Central / Mediastinal / Cardiac \u2014 Lower Basilar Field / Costophrenic Sulcus",
+        "peak_activation_coords": {
+          "x": 0.549,
+          "y": 0.799
+        },
+        "activation_coverage_pct": 2.03,
+        "summary": "Grad-CAM identified primary visual activation in the Central / Mediastinal / Cardiac \u2014 Lower Basilar Field / Costophrenic Sulcus (peak coordinates: X=0.55, Y=0.80). Salient high-intensity region spans 2.0% of image area, supporting prediction of 'Cardiomegaly / Cardiac Silhouette Enlargement'.",
+        "visualization_data_uri": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAOAAAADgCAIAAACVT/22AAAq0UlEQVR4nO1d65LruHFuXqXRXM7ZXe96nUo5j5JXsf/kMfI7VXmE/HDeIZUqv479I/FmvXtuM3NG4i0FNNFsNACKmhlpJBJdKA6koSiC+NQ3dDeSH/7534AoA8hNK1gnBUj0Ce4xUqTpxDGT6JZpdGV2h52WHnD1SJFOThGgkc6aIkAjnTXlFkS5itABtLo1uh8V0EivqH1Sp9NMEmGW6SMZPJpy9S7/JOK106citYzP8ktHijSdvMhBvNGRd4IcNGHsk9Ap4BjRGenlABUCWXSCHBSpMxj1cuZIkQ4loRm6WEI10iEboBya1A98MlKkAyhkwHSB5gcoQpMwSnaSwGiEbKRDybvQQwDjYGtHAEr/w7Mb07x8NMI00nTiWiYd0RYnpFEnCNCECXc8u9at8eEyAjTSywGK6BJHC6A1uwpBGHFZjQI0YjTSS+Q7ckMXnZKDfmUXElyTOshWIyIjvS5GucaJTlCMFGnHAeq2EC6j4ynSdPL6mFpnkYg6mnJ4DCxvkkmFAI2++kgvoZBDnXgfCn0bnQ4H9TqY2kPcrZEiPQ+piT94yQdQ131Kl4jxIpFeQq4cdtseDgqBl2K1NGI00ssJ4cgjReiloRzqyvmQV5brvgB7pEgvIcSisOLtlI9ceztH+KT9skt6gyliNNLLSURyciZqKIc3oWf4rV7ugj3059Qd/1JzHe/r0WkBuveh89D96Z869NtDj3v6F3nv8xkXnNl4Lxig3SGD527XZwRSTcHNMzDh/dQz5n6W471sgHofhzsToTlzzx9/Ut6vG3nW47Plxh5Mv88ljPfiAdod+Ob4+EdiqfZ+0HvCRDxNudShV5vBeC8eoHvRuVdP4qfx2ZqYM+CuqiXPwpm4z4PmbGnjfVU6uRUfitajR8A77mnu5CHtffQT2cned9z7HPnsvMe7RCveXejH5zLRHBZXOOhBjyBp/D7FO91ixnvxAN37lN0n6O0caiKEuIh3zly+ZV3QfVevVjhLbMMpI/Ca2Xhf3S/2xhx0fNpCc7ZXpI4Awp05V576ZSh/i0fQmOWOziz8hmAxMmdzGm+375ZeTG+0kjQiIr1RWCGf3MQHJFiI+4iHj/NJcieMAsJMRAPNGd1P6GZmNl448JYuyVE/ZapCvrfn+ZynzJlnetyGHEX3MSzBlXpT/EFzGi/MRsR7aYSLhF4++7mMqWIjk+ROmM0ueL2gRY0XFiLivVM1bpm678teYJKFa1D+T7TWeUmhi+YSI1Fd7azH2/nQP6ulTiRX7xb9kG7guaZrCISnzeJ5I1PldngFQKOWTZ+qOY23gxPQSQDqFQHcUhzR27xPwUpHcdNTvPNkv6lOpC8WHw9xFD7PgcnhYxHjmtN4E2dccOkins8KH29weCN+kXH9ib7PexNTSFgP/LN01G369WY23s75/osEqCuwhAdD/o5Dx/GOe5GRuQlZ1N40K++E7UskCDHOuY4XLpqDBoV7SKaMT4b3HdGhLx6/LSJuB/C+VwxPS3YR8nr2471sEe9XqHmxPVcxH9HipzCh6dKNZ8HwFnJU+qZqUhTF0sZ7iTro4HzxFjChKhF8hkasS6+W5v3K8dvie0jhEev686kS8s6ZtpA2lixsvHPxg9Kj55UhvWVMxURy9kOX4pd1aa/sy82ctfbTECUEnNlyL+wCplvSeOcFUD5bYs4Es3GFo1vy+dCnxblFY7Z85OKS6yWCtTDbYgQMllI33/F2MGMOyvWt0GyF2ms9GG4luKUAUPaJAgPmiGvTXv1Qztx8xwtHx+jpA5ZDgskqz/Pjj7/zTR5nM69CJPLEkayH7G9/+8lMi6gx0EGrXYN7/EWLGe8ckub8I0n21ZIiu/EY1iNxNRR/SGQ9YBV14RJndVbwcx6/0oglcfnjTU/HR08fUe9d/+ABCOQKofMdZeiV75LXmCTmgUfcnY8rZzaeKAhtj3yf13hb55JHo9PGg3pGIpwa/LlQjAK2I7mLxfPmE4b7S/AC/e6EZWMW9rzHexI6GkD38BVBPH4L9xbF47EXMyh2g29ugvyMgEIT5gpi3dpkEHni2jMeL6dj+u1PH1E/4tQmoh1G6SGGFzZe584408I5o5t0J8wGU5dJkSevP7vxdvY4hHvq8go3eOSdGKI7OHpkgq8c4xZFDFzimzCcSJpRm69gTtmeb5nReFsT2bQ3B/XS/KDCXPDOBDnkSD2iXzA/4Ug3xv3V5O7BGyBO43aSxY23Y+g8JkZPDFDvIi81bh/QhJ1AM3NJAILr0cKHxJ3XyZLGm5wAnaeNqO8ZgTBjycFBZ3D1iDjKyaZKkBeIbodO9mJ0ruOFY6PzjeJBRyzEYc7IYnBX505G3uihkWmz+Yk19rmO9+hgPX3Kh1fY0Rk0ZzxR601miyi01u6IPD/NcrwgMXo0VnqSgGU+FmXwCnbimpaCozh7k5yOQkvsrsjzMZVkruPtLGge0xV6NIDuMT2Fg00oqiLV1V19OT15ESl8iosaL1Iyy7Rjd4mPzzGeKjjKmytk4waE+C1qN6Gl1cxsvKezkt6w9E3IRcH9gjyxi3eCkULHoVBM+2LH253sx/PWtZkGEgMmFsS3yyP97DRxs6530BsD4rWBZj/eE5Gzu+xJaYrlK6aKTx4dj6cMvS4O5jfeBObIQV0DystOOEdx5+y1JO9e4tkaXnayd55mOd7kNHz0rYuHWZPHV59xSsQ8Cal32De9BnmvH8BoN+/xwnJ0UG49CPeKO09CLaO4xnOgZGHj1XSpS52HPUN3tsaNBgqu4R886rT5fEmefrKY8SbDO8eU9m9rJO0N/PEKO+4pPHZcRWjFj+6ZO9UXNd4T0fkAVPwS3ZXr0KL2scllVK/FupY23osHaKRIkiJAI501RYBGOmuKAI101hQBGumsKQI00llTBGiks6YI0EhnTRGgkc6aIkAjnTVFgEY6a4oAjXTWFAEa6awpAjTSWVMEaKSzpnNI+bhE4pllvBqMyeWwQii7CZHqgfJxcOKM+LOjCNBx2hsmzIt6ioKZvLqiC2h+BV6kaeTMJVIE6BRyMeqFnVUHlbHG0Mk8Tj4E0I69v0SKAJ1IbuLRiJTn6cV7OSgS8mCxCzfSCXLhz5ciQKcToVPklAkwiZTLvbwwJOK9xWdc/XXmqI0AfR4Jjojp6hya44LbzZKjM10m2rEj7wiNYp4UAfpCor0vvNCcwkGRyMwarzyzOIoAfQaNq5UjNeK4hUT/5aVEiX16C8Z2gfuZMxONAH0eFnmphcynnnpfjpTocBttP4wgJiuKs9v5UwRoiISKSajiVb5y3YqwR0lsNMMhLnbz4FXs3DqMjdk7Hjuu83+2FAE6QtwAcr1ImW4FJLmCEArn4SN05B57Lo5FNRvOhjlkG7NFdq0b/RKWwkQjQL3EeScHKJVBZBy01N1+G8FENbWzB5WhE9Dk60xpGKCIzoxxTQI0mWVi3+x5UgToCAnXD2KCPEqZenoFKIAij6OmYIp7r9PJQspzHqk7Sdrjs80N2BGd2Ih34jURtfwmZ0sRoCGiiafNMzkHNSojAbRmeGsQh+6WSFxJYJXrCKv9rscptKlRGFp9zNgV8EfwhjvUnJQiQCcClLgmE/FoIyFAU5vNdQC12FROlK610YlXAKEXJP3m7A1+L3FTXhR85hQBOkKumxN5owErWvAEUI7O3obhWyKJgBIHne7mcp3p1AnsSiPZ6csiB43kceiQL71ViqawpqjTW/CiYrcorGyILDG3IDgQ/yVcvtUuiW9DEaAHEWmBNUAFuwK2xt2EXqDKHNtO//Euu7P1d7wYJLDTbFU4QBNz7PVRuocFUQTooYRyFmFYwVMx+CsRozVqAtjjNefJCOLGE7HkXY/XLlMWEmSDVppyD6s3fGTOFAF6EHFLpQLYQpPCVw2mGnkhQpOOiC90OaGY1myyRxc5jFp1qV7M570Dq8l6P8Dgj18EIgVFgL5AxKMArtdQEwvl7tDGfsJsT4webHSpRnNQxXu12ZX3X9Tmyj9qoXNxUU4RoM8W8WSscB++WDTni0PGih825UJ+jOjcasQjDy4H5bVN7UVU+uBSKAL0ICJIucviXF5T46FJZskU32iEOrvVMCXD32irnRb0AyAXl5wUAXoooVwmdBJYXScTrphjY4GeFgclgO4AnsybPJCvNQBdHDSRIkCfQW6YHI9XQnITOHVwCS4+KUmeQFMYTQDfRdWTuzlb1VA1HZQHnhMyf4oAPYhMjEi/gkTHxDaSqMNjRkvIUlgBXOkrpQDbHHbX5r93RvU0Vny//t4Yfyq6WPHKFMg3f4oA3UN/+MMf2asMFMTcljAfPT+mGo+6pStYm1eJFuloGinzvfnzn/9LX4errX10E/r9zTU5E10ERYA+j4OWGk8acWWqcLjLoa31f3cMW4yDFgbMa5ux7gCqDMo1VGvoiDuKldOmXxdYHkYjQKcTaZyILC2t1yls9H9yLbIr0iARVWjoFEq4E6TXTE2o9JuVlvCK52ZQZ5pjEstsba5Mmugi0BkBOp0SDwctNTqvzdsKnCnsVobz1QOrRGWVMIro5Kujd8wfqloKdW7gyHkn10EXgdEI0HESkUeU6VFAWihtEgHKUzu7FKpCIwkxm0Oa9QAlDkrmOzn178x656PxQ9UUk49OKP6ByEEjDSRy2Yx4Nioo3LCI+96zWUBX6dPssFHE6JV+yd35LQNoj07dbzhAxQciQGcONW8JEHEyIZL6BpV52fPOG93IGUrf8LDpPaDZqj+TTr7xAfRGH3Mm6FU/Mzcm3J9Lke+LAqjIQ6fmLc3AI93XrK8ZZnoNt5rnYXtnW+XUHq7VZW59DVUAHlVyZaL1kdGid3VLDlEMvBNOqEVgdCEAFcUR+AoQz2GnI5rlCA6yunONo9senRyj9H8MRSKMBgCapk3bZlaM88b4458MOpWCkKu1eCuEdCmZHksDqEg2x0YpmDy2A2M1yJeE7iRC3DXcJD3OiH0eAtDkpr2FLznUVVruyqIqi7bRfqUr/cFWfxsCtMBAfbpVniC6IJguBKA8/MJdS3QD5Iz/UoFlPRg460yywztYrZ8yaB7fbSBPemCVfoDmV9UtfLmFLxk0Oyh1W22zcpeVCqAY9UzyHRFfEwclxYPXHps/LY2DIkMiXpcYbyWP3cSIDcop1oZRohcq0cRhHLS42t3B51zFfdQP15u60CtGBFMG0FX5hOjUAG2fYLVVbVfA+gnqMq92aaHuZWVjFIiDupXxFkGLAigP9SAWxxPaCQQ2B01X/Rr6ja1K3jR38PkdfM6UV73Kofpabh7LKyiTHmRp/5FN9kDovIUvKbQrhcurr+pTdQbNFTxCerVblYOI7+OeMsZB3ZX6+dNCAMotJB6OJPbxoCw2tp6ZaHReazuGSXa4gzv4rNsnzUGrAqpSccTd42ZTlSUCNLnpbuHLDUOnBmj3qM7s0ZlCewVfARIFUGKfPYvPdGYSRpTi0bupw2xpIQAFWW2mF528Fhcl+dqxnlwvYC1L6lx55FXL1DEvoKqh0DCt6jzvCvXZQkO2tFsKXQ1ZDXmlYF1UigE3ehm+abLMcjYkWP1BuMaQFuFpWhRAkdz89FBNUG05kflUW61p8zotKgWvooWkgrKCYqdf7qDoqhSj7apVf06tWo4thbaBvIGshayBtNHHFtIOTAaS5YnvnM6CaDkAFVU9psBUY7RrlRDm6DTBG1WZIxxzSDQ0EaPq2C9PKlaZVrmCZqWgqToN5J2KzMsa01qNTt0Sz6LBsmk5AIU99WdkUi85RxsFUGKiFNheQVX23LGDlNinQucu6UGc6tNy5KA9+6xV7F1i0Jm2mo8iQJeX0LGf0mWvxXM+GpbyjnzvOahBJLUdlHVn2KeKRFbHulPyXZ/QYxTlO2EU5XsPULERzeJpaRzUK9ldPsrYpyoS1qkcNxudUPXiW+ugKcp3zT4NNKshmLMqiX2q1kHDMarRmUkOutxEzkUDFMK8061/RFnwDTS5Rw1V4lupoS2kqIM2bd7/azeIeK2tDkZSo71HpIO2zEiK2qdLywQoUqgaJ21ZxPiocgQ5gt5I+dbooBb73GnnlO7XXVElgw6qo0YzYqJkJFnRnj1GO1g2LQ2gXm8iJze3HW35TleeZ4v2yFg1wnTWetaqwnT2CZSbpGqJ9nK8hTRRrgFls3d2Cwj3DhZMizKSIl0eRYBGOmuKAI101hQBGumsKQI00llTBGiks6YI0EhnTW8F0OSQf708Pnd6FHqy/7PMl2p5UxOfw/JQJ6ZciE3CLttF0Bs66kXdBPdf4h3+pjfDPTR/IyePRDbZJwe/qtObG+9fmtSueESx51b1W/o/bihL5wYHxpSPl9PUcO8wqjxX2Ds3Ie7rndcQRl2mpW9GlA+xOege6gfS81gNZ3EzZqieyhLJgXsfjvzyL4/OZ6nTOwGhWQkxRdrZjZ+5N0JZnCm+OsBBE85Bra8fqPOis/+ws0EiA631Lck0QcEv9pKEEO/1u1kD9IBnNQLTQ6eHd7zCffxkR9n0NS3ceRhU8PYYOt2HgUpC6GZT382PjH1WrPR8OCincdkpmJzgoN4KYVRX1p1gl3GK98M6qD4ajDoX5tRxdA5H/oEBo/KLkgnoPAG9TRTgaa34g5T7PRgdF9PjbS9Gp3FQgyqU8v7bHiaUcIl2UnhYkssnPgHimnShh3MQoKec3C2Bg070JY0gzHsOcVABxEMx6oAlKOLpMwqj3Rj7JIzy69MLI+Xd7wcXs1PMxFdJSn57X8FbAdQbO85sVbRcVTwlvsNT2qnaG11K9EdcSCKdAwM26R6oPA7WIDEtTfkrfheJjhI1HNQGhJ3dpCPnMXg+0xWh8GWfbdznHBMRDlOezo/b1eGR0pe8aok3O2AEr+Oixv1VMANP2HqXDVAZh8sfHBsfgURVmzM7q1oh7iLinXPQkUdFGxvUjN1ioU4qzYUPJGX1PVi5JSrcYMCq985WDWFq/RD4Fh011KucEutaXTyMJcv32XOy/HyCQ8HHwYFAPyTrPHbkG33z3UJGHM/ci8YZgcuwfVN2NDoJQD3eF/eXbcbMH06fFIQ8QxSYFSWKsfqX9+m7OUZ8j00qv8h/GViYSbcsteoq8tp4qnRIYwBqy2gaFsXed3mdKHQiQCuZ56kj88XmCAlxUI5FXsCHA5TDlEbKdxDF36F3VrwySlRb4QPDKTgFTI8G0L0LK1z+8UHyKeh//6nhoy574U0kRLquRo5O+l7BxUmQmyJJvGiyw0ERnam+xYGDur8ITGAqsNBD2UKNHBTz5XVyks554glJlpspNbX46NEQs/WKY6yVT7uCYPk+N09U/BT2olPM3SmY6PE5qAepgn3abhpsiIABw4KJOkltw8S4uhd9KSltBJyQpmUgyet4ORhNkyZT7F3dmJ+DsrRQDVDkmiUm2bFqDlnTGfnehjhoYgZIOigpoG7DfRhwpxHs4LiaQIYgYdFbhFoo8WIS9eiPBtQT6qBWmqJrJHV+Dkp8U+0bJADa2OwTRdhI4xW+hbKV2S9RuGd+9mk4KBamSzlAhTFGvyOdIN+WWZWVO7VdlwKorofTY3TIsxMiPsGadlQiVKg6wp4aPmBSS/mm9kKq2JpVUMS7Tg/+1UevV/omVny4/hCHDW1x0bdEJacP8g/RKTioKM3R+r6XExWq5bvIGfnO0ckxOlhIioNq1qdk/cBB+cjswmO7TJW4zSA1vFMBFOrEKkQuHBsZAtRVXfg+ygkkJmCg/7VSjXMvQN3ruMLdtZNcnkJOtmMB9VQADXoIcU6GPdQtpsa9QB0po0jENfHxcSlPSMXPh3wuWKiWpseu/M2MeEvK8wqMxoQHhQ7taRLmBM9C1uUemiLfpWUGDaqeNWQ9Ot0d5CzOmFqPTSwpeDeG2GZQ4S63/FaE5hMCqGCfro+JjKQ9C7yXvtTJZZMpxkno5Nuw0yOttco38E4UZ9w76G2cudKEuTLO1LbNVWFPa0cYfEkc1Lg9O0haXYgBCylaFjPXkKnVUJdFp4uH6VIiZmrxl8ILkfKKpC27U/H8+OOiTi85UlWrdBAmJE9cJurdYWIcpieiUwF0cAENDmjG8/SjIQFLjQDKP6rqvI7D0QWIi1eErFudtoCUba0pNkXAnTeMS6BJlRK5hbKDdKv9R31ZEdoDCUW8jdpGFW5Qw1eu0wS6PFGee9zgM5WldQArlHjdml2nGDc9JV6Dfxh0qoo/DwNnkmogwUHLQDnfiQt7FwdQ4S9TfRKsdEyVFBPoRBGPRyHy1NNH346ep2HSBAfj23fwl/RMOc8whjpnnG6H7apVQ1ZBuYWmVQBd9VUX+cbEnefLuy7ttMhO1CZI2qxOoEhrgK5a68p4BNCdbqXNiXu1B6+l9XJaWePu0eGR5PpkAiifGPA93CJgHoWWjp2LXXDA8oBRzjv1UUCTuzjosx4XqV4LxZozqs9ZFjX0GpI7EBVWJO70NtsSE8vkHJQ2Nhg2jVW+911SJGrv7HTXrYbCTJyD+n4gba5YpxbwvQO1VPsbt2nabq9WAzR3puHWyVxD6fVWvEAqlRThhdsRE00nYI6X7g/hzruMPI94UL4kSSN0hTuJeAFNWpEWLhcCa6NdNopn8M0GBUsgTd/moLgtscAoZ6Ik4g3yqrzQYMjU7ppUNgzFNP4KfEy8Vd/UIAfNlInerJRRo/pqa6+1Lh+O0Nzq7631pQY1Envo3dSmGl9nUHfEjCLVSVQR/Z6fB4OmTL8YD8qyJ9IETsxBB3VfCklLGOVaP3coETrdjVUJpv226ik0JXTMNvEDlL5Ms0++LTFvnJvyjTNr6CDdZSv1DcTtOAdlxcNsjCaQIhNtc72FzQp2ufKPNjsoHtcbdZ21vtpKYxTZJ46jv3kaVA6thhR3lJENOZjvmVZGXaNHBbzYhAAl8hr+J2KfRwboiJQX6o3LO4mDJt7HHXAcoTVPUl1tv5E56ORnMw7qZZ/iZc6EZGtDZasb56B4gjDqTadTwEAOWuuNQbalwmhdQbnLy3qd9+gsdaNauD0eaP0U8dRfbvitiSfWDxd3/tTySrj2uTGK+BweL2YEuhFSJzLqj8xBBUZDVqDYoJD4GqmprkwXrhJyevIVPuQoda61NLFMjuhkOihttsnRKTgof1p8rbHS6JzOQfvg0J6DFoqDblewrSHfKaurvF/f9MJ9pY87M6geEpyd6svhsAigfNWJHxsTiyO8pxx7aJN51+D65CseK7BPWT13gIZCRsT6nNfpJs7HCSBMhGJC3HVChdEUavSekPZAXHqtUJDlliUk9oQlPsoXdPivwvWFcd+/TwHWDlQVBopxTGZvGtVRGi15aRP7lvsNPPHmEKD6Ny2WjfhD48+BYm4FTLlrmO8BTWYZPXnLV+ibo0sCqECnG/7iwpE7i8gf5W3eVWX6F34QeUk/tdpQaAqjmFKYz1otPer9OHt2JZzkHKkuQKnhaW7Ah9i92KiwXZvWqdqLsVEr8uUneJdDXUP+ANdP9RruQW09tzXCnXYPRb97ksL2GlptbqeF+ooVk+yoCRAjF/fD14B41KErnabQ8YV88sMP/2p/odfRZb+c4qMNRR56Q7q4WPc66l11M7SqLKWS6Xt1QXRLm72MoYQ//Msf+/lem3bF+nmnxJzrPSAd9Ml0sJ+wS/FOwZfQW3I2qf0VnlJ41Ojkx63tuq/gP//jT73lJJZhSQ/h/lTq2Kv3QycUvSPiGvp/MU4zMQ8liD6m1NmBticPtwtFD3pt61CMxzg0hawnD7941vzIt4Xncty3/3uaKw9WmySdKuaddMqPyZgT8mVaWQQfByWOTrppp/32Hajy4Qj0JxvoleGgOJc4rlLvF0pCRqzCI3DrAAflk4K3wRVLEZw4nZXCReugAj1IITbMV4yFYRNyevCj60hxc2noyFc6sUOCmGO0z/tQe7+2lEWkWF/apiaMCVfMXRtXOPlJWSQtgx/5DiHUGqYako5xw56DYHjcJuMxKCMmQciVdAZ0Wg7qhamI5yKzw3LpOx0vXmn1FOdS5Ni5Hi7XXEBfob1vrDLx07qEXaZXNWVL0zbX/M+1z1jo84BR5kYdvPHYIbbH4dWw3xLd6q0ZrIA4b1ylEexwb/9sMHoSI2kEncJBSad5FRrxKF2MiqwvUmtECgM/iug11A4dDqo3LUYO2u9pxDpprdxFGqNegPI4PYo2QmvmSbev5lgFdOjE3BX9Zm7MmjvhmzxfqHRyt7EQ8TyhSDzqSbg86S7Lp3QzsYcRksIT9Z4RcY+qJ3fKcKnNXTZuOB96AXGBibPPBPeCrzIF0Dbt0dmmZq9iHQao3EbWz4OCXeww5yRtlf6KSNpqM+jBtCrwcHJmxWO70dptq2GNvwRyu5I9FHJ9CIAJR/WZ0ZmVvpkuYkLKKOc3lJvJUzWEtSiWAG50vwC4Btio4yZ53MDDNTxs4LGAGrkm7V9oXqrQ4zrLVVv1kchNl6uV0BTzlvqG+8JXWXF/d1OXJueJfi1VIKQ9Z057PP5gPOr3unEfUyhiaYrjb1xJfQs65UqS/bS8XrcpABVeetdRIKJvuZ0u3DGpc4VvdadU0LxJ7m/AagVUrXGwm4IL6iXbGZaS3LMmyTsVrtm4rYLiAa7v1zcP6+v739w81VeKfd6zJCKhh2SDKyDNmgKqm2/UzVSQ39/cwieNWvTK8bgnvjIsHCMTmeUUWz6ZwVr8SAq1F6DT0ek1PEXuuFjAdEOT2I0l36qZXMH2Dr7cwudb+MI7Jezs7eH63eKIp5qtDQfRjzFKaZ+9pAKXdL6HAujQ8uuHd6pVoIL3MP+Ot0x9sNZhJYoB51D/Hv6aQ72F1Yfkm1/ff1PnxcBBt7a7F9/npmfokYpZGNO4TqcKnCpg2YtRF1suaxQrT+O2PFfgRCAy88bjEYMz0EtEx2/h1xTaNTy9g8938Omdaqpz29wrRrUNuALc1Avh7xRrBLni0FWp1o0eYfOoYLp5hI0GKPAk5oRhlIpEpND+Hv6SQfsVrnScXv33m99UbTkoteicosIUoWW8kQfrwrSbsYjnZrIg4Rzmnelq6DgHJQ+8Wc/M8mYFT2vYFlClA4dTE/8d/JJCu4Gv7+EjteRjBx9BtafAGPmau3AReFNRcqXgFpv6/ebT+6tPsFFg5QA1V+2oQ+WfEK//BH8F6B7gOtMSvYP0p7vfdttEoXNlPFY8Cd4r5d2Zcp/tW/ubjh9RzzuhNbERndJ7wRFvaEgHNQDNs+pKofPrFTyhazPvs5yUAP0Wfs2h2cDDt/DhG/h18/QVfgX4AP3xK/si/r2hKC1Chmi5XkHd6KNuxaZ+d/W5t3VCzxOGp3f964M63j0m2hKroXiC9ceb9/BZDxNXWelSlIjFHWHeKRDPf9yHfRI6VUS9S66RFILpuE/URbNAJwNontVX8LSBxyv4uoHHFWy1YqcC3rDzHfySQ32jAPpL+bmCX6Bvv6pjsx0g596+kBNuCS/q5LgsnxiA4or/lTHGxVXAp0L8VR/fwff/+HOd5U+wfoTNl6vbZqMDXyjmmGJkaUlznFztc0SanUQRPbKR5Apf1/ExolZ6rznu/+dKoc1Bk6JbwxNCU7eHtWKiysep266E6lv4tYTqBr7kHxr4GeDvfWs+qL8PNs68azTidkSsBR57gHYKVqrplyXFGrvSJnXcZH/RnXs1tO//4ecHuP4Ctx/h/cfNewugIo91hFmIGXFF/Dx10JEnMu4tmu6uF32BFzYrWCQRjQzj8RkqJ+rb6U1y5XJHK3woImLF+POqSCML3TyagJDGYn3t2+dI4icl+uhNG9bnmLhSfcdUxYRWO8XPqJvMCKcjcg45SRAIAaGAmokWEpf47o9bpB/zdeoami6rEyzfpUrMFVBp13iewcpYx82//+m/tZH0+B38crO7R8k+HB9lJK936l3FWDQMk85MtPRw5DnWnFInEPH3+vgNwO/gb/Dj/8EPf4fvv1S3SlH+BPDFXp3na/ri+qLygEte1f90KUlvspLkZTWhDj/H1RlcPupilJVG0vXlhkKybq14vNgVPD3B+pvywzc/fihuK3gH8F778L9KrKVeNdprZ4joZow6pdhT7GSBiyS2Akqd9/A/8A8I0J/hN+pXRAAVZhmPDPTW/HJh6oVmyFE1w6VO7692XOPxPlbxMoxOqKDuK3QWuW6UdMGOagGzhO0jbO61Yvfu+uP760/5N7Wa+Ccf8sZ/YF6VLrMBqluVFLo6uPTSJ1rEtMO6AC5iKVXkM9whQH+C3zYf8wGgn8P3w93SIz5p4b3mcBRIveCVpBAJ95N43+3vFfH8v6LajQPTOlcVOiuVP1k30Joyx73ox5cF1A9w8wVuP8O7O3j/AT7fXau2Un5w6xZthmLfUBc+ZlCn+RZWumDOSndUv1UApXK4Q13cRJe5MU19Ffa/wM3f4Hf/Cz9+vb9SJh36wj6BWmOyrEUnFcLrGxkx1V21XvQvNWnOpfFomvE3p/xrhINqJlrlRa4KHBc5lAl0BhyrJ6xdo+PYt2n28+33n4s7vQT/5dYcde0l/P6Ed+jrzYu+0p2pGGq/r24q09mbK8zh1BhVx1Zt19Brw9qSa6m+uHe4D3D9E/z28X4DP2lvA3LQ+kEryyKCS3cwC8CbkzguuwSvPWHQ05mJeO+/pj8Rd9mGY7TqXU4ao+VOr7Q8wtVX2DS7zEoDSpSU3F6vtterXzbfXetopmt4KKCyeVjfoRtNgh0vQBUosWp902R9iRuGq9TUHTE1cmm3mr6vFp8+FYp3YvsF4KHSLPTJjkIlbzCtnrJAmRA6Q2GfLrjnbCTtVStDp3k/QvngwpC3mWid5VVSZFB3kCp0PmV90Nq9dnXe64tcDYs9D5vrh6tr2ECi0ofM1saiucJu5IZ5JRLe0H4yGG3zrM2yKit6/5a7lPpk1hGwfWqMjMeaYxSCQLnDLIcBnSfjG7mdQXjoGcSDTvS3TfSM8tQcRGduc1A997uyTHXRr6bO+mh25J0IUAwLwmB1fF870ztlwzCL2AvQKRhFgPIMJDxSiVBvKbWULSlhf8vMdrX2+cTiRLyVWPijpNX+swDiGQP0dclVQ7EmB6KzMswpTXe52szAyh+n2aLyYAhrcpVno2HqRHvnm67M6+RwDyvVO0tH81V2+vezo7gQjNBW+dFOGCwv7XCiqjWvQnMEqFBDqRIOotNMeZ2qOAs/QEV9LgIrFeFwj4cClOsetOqDV2sDa/GJ08GsJoxdUp/FrL+1ERxi2we7wsmFAHWOAMVG7BOtWBudfXMByrNJEZSEJ55NsVffGJ94uj2RhOl1mnbmgqJhOWbMoJcctPFpCTY6J97qW9O8AEozSuwztTEqippgBY7KXglMAvXrREFdoulv8vt0Y/C8b7YOQ+UNfzaDiMdKKXjrIb3V5s1nT/MCqJh7rsm56EQ2OS7iXXAgiTk+FKPe3GK+LZ3LXBNH6PMN5fp0jgQ6TOwXwSbs1sVFzp7mCFB3H7nQ3lTgAygPoXDtIe+8P3umhWFN5SOp0H1F+iUj90tpmKpnz6nPdn/RPZ+W5gtQnjVGtULdGoWiChznoG460Ujw/KHkckRuPFGp0RY9UnzjB66b8gK8TOEUwdK8c1o3+8tpXgDl5gXVcHTjf7nzkkogCWtabMRASqowpV8IUFentCR7Z9e7d8n2vVP1EQpTFftJiRu4BJoXQDk6hcrI0clLkNaB5t2Si6h9MTrdnw3fYrxza+h4yVFZ+CbO43HKF0IzBWgoiVEsMtF2Lm4JLncbMO6EEsB6IUZ5dL4spZSy7H3vVWzb3I1A9aLzQtjnHAFKKOQv+ft8CZTqegqB7nX9iHWjV0GnOKJVbsUOp/s4KDuBSw9v4Rb+7RdCswNoF9hFlqCGq0q0k51350TXvOCZRzye8iVWvOurEntqJhi3FHLA2tqnGL4XoBcFzTkClKBJVT34rONGc27lD5EU7GpvIiiE+2uePeUhd4+ogtvxqrXeq2h0CoC6Af9RBz0jIjHHRbBvC6v+5JDL05vX4aYDvJAtjQM01bt+jXyHqBPBS1Rfsm00X4CGYm+5JzGZ/MGRzJNXJM7/eCfRx+xZV5gFOhGg4/HrF+jb9cbknzON3F7yqld7QwoF57sqsi0wsPa/+JC7nGfLRZHIECnSazEOx7Wc26sUXlzyzU6MAdJp3fw8f6yRzpZcDUR4l22/2TgHFWEztJOe2Xb8tNl9kS6YQimjrheM784Y4KAh4U5k9ieMgj7SdLKgaZgnpkG7EdmTOShPOBDnaP4ZRXykw8jx2D2Lg3pjGegEvpoWmWikieRdOaA1lWfqoMIFzFVSb3RhpEheclc+DH64GupjiYKDjoh4zNmm+oF4HK97HikSkXeNDnTxFGf9zAYohp0huVE6hNTMWc8eCQOLFGmvfMc6Komqbo1x1jy1dR8HdX2ixrvkyYyMFGmcQjENGlRtDnWi+GQhYmH9AA2FK47sxhop0kGOUHqJ4Y851KUsDhAQ8W4cmNct6iZHRop0kKeeOKgufNIW0Oh6Zk4Mq5eDenNavStMEaCRplAoyArV0EJvIVB4cr98HNQbQhPKUYgU6dmErLLoc2qbYqKRNE4Rl5Fel8o+U9FbKNLnqI8U6WRkpymqqvzyjPEKu5EivTFFgEY6a4oAjQTnTP8Pk10hY7N7cZIAAAAASUVORK5CYII="
+      }
+    }
+  }
+}
