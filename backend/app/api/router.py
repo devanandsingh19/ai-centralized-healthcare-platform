@@ -51,6 +51,7 @@ from app.api.v1.endpoints.prescriptions import router as prescriptions_router
 from app.api.v1.endpoints.prediction import router as prediction_router
 from app.api.v1.endpoints.profile import router as profile_router
 from app.api.v1.endpoints.research import router as research_router
+from app.api.v1.endpoints.soap_notes import router as soap_notes_router
 from app.api.v1.endpoints.structured_extraction import (
     router as structured_extraction_router,
 )
@@ -94,6 +95,9 @@ api_router.include_router(timeline_router, prefix="/api/v1")
 
 # ── v1 Clinical Encounters endpoints (/api/v1/encounters) ────────
 api_router.include_router(encounters_router, prefix="/api/v1")
+
+# ── v1 SOAP Notes endpoints (/api/v1/soap-notes) ─────────────────
+api_router.include_router(soap_notes_router, prefix="/api/v1")
 
 # ── v1 Medical Records endpoints (/api/v1/medical-records) ──────
 api_router.include_router(medical_records_router, prefix="/api/v1")

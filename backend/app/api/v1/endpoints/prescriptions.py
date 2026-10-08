@@ -32,6 +32,15 @@ from app.schemas.core.prescription import (
     PrescriptionRead,
 )
 from app.security import RequirePermission, get_current_active_user
+from app.security.rbac import (
+    get_patient_id_for_user,
+    is_doctor,
+    is_hospital_admin,
+    is_patient,
+    is_researcher,
+    is_super_admin,
+    verify_patient_access,
+)
 from app.services.audit import log_audit_event, log_patient_access_audit
 
 logger = logging.getLogger(__name__)
@@ -53,7 +62,13 @@ async def list_prescriptions(
     page: int = Query(1, ge=1),
     page_size: int = Query(20, ge=1, le=100),
 ) -> dict:
-    """List clinical prescriptions."""
+    raw_user = getattr(current_user, "_user", current_user)
+    if is_researcher(raw_user):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Access denied: Researchers cannot access clinical prescriptions.",
+        )
+
     stmt = (
         select(Prescription)
         .options(
@@ -64,8 +79,16 @@ async def list_prescriptions(
         .where(Prescription.is_deleted == False)
     )
 
-    if patient_id:
+    if is_patient(raw_user):
+        p_id = await get_patient_id_for_user(raw_user, db)
+        if not p_id:
+            return {"items": [], "total": 0, "page": page, "page_size": page_size, "total_pages": 0}
+        stmt = stmt.where(Prescription.patient_id == p_id)
+    elif (is_doctor(raw_user) or is_hospital_admin(raw_user)) and raw_user.hospital_id:
+        stmt = stmt.where(Prescription.hospital_id == raw_user.hospital_id)
+    elif patient_id:
         stmt = stmt.where(Prescription.patient_id == patient_id)
+
     if status:
         stmt = stmt.where(Prescription.status == status.lower().strip())
 
@@ -180,6 +203,7 @@ async def get_prescription(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Prescription not found")
 
     if rx.patient_id:
+        await verify_patient_access(current_user, rx.patient_id, db)
         try:
             await log_patient_access_audit(
                 db=db,
@@ -228,6 +252,16 @@ async def create_prescription(
     _auth: Annotated[bool, Depends(RequirePermission("prescription", "create"))],
 ) -> dict:
     """Create a new prescription."""
+    raw_user = getattr(current_user, "_user", current_user)
+    if is_patient(raw_user) or is_researcher(raw_user):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Access denied: Only licensed clinicians can create prescriptions.",
+        )
+    await verify_patient_access(raw_user, prescription_in.patient_id, db)
+    if is_hospital_admin(raw_user) and raw_user.hospital_id:
+        prescription_in.hospital_id = raw_user.hospital_id
+
     user_id = current_user.id
     rx = Prescription(
         prescription_number=prescription_in.prescription_number,

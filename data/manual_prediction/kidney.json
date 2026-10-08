@@ -1,0 +1,272 @@
+[
+  {
+    "case_id": "CKD-001",
+    "description": "Healthy young adult with normal renal clearance and negative proteinuria",
+    "input": {
+      "age": 26.0,
+      "blood_pressure": 70.0,
+      "specific_gravity": 1.025,
+      "albumin": 0.0,
+      "sugar": 0.0,
+      "serum_creatinine": 0.8,
+      "blood_urea": 22.0,
+      "hemoglobin": 15.2,
+      "blood_glucose_random": 92.0,
+      "sodium": 142.0,
+      "potassium": 4.1,
+      "packed_cell_volume": 46.0,
+      "white_blood_cell_count": 6800.0,
+      "hypertension": 0,
+      "diabetes_mellitus": 0
+    },
+    "empirical_model_output": {
+      "prediction": "Low Risk of Chronic Kidney Disease (CKD Negative)",
+      "confidence": 0.9921,
+      "probability": 0.0079,
+      "top_risk_factor": null
+    }
+  },
+  {
+    "case_id": "CKD-002",
+    "description": "Middle-aged healthy adult, baseline serum creatinine 0.9 mg/dL",
+    "input": {
+      "age": 41.0,
+      "blood_pressure": 76.0,
+      "specific_gravity": 1.02,
+      "albumin": 0.0,
+      "sugar": 0.0,
+      "serum_creatinine": 0.9,
+      "blood_urea": 28.0,
+      "hemoglobin": 14.5,
+      "blood_glucose_random": 105.0,
+      "sodium": 140.0,
+      "potassium": 4.3,
+      "packed_cell_volume": 43.0,
+      "white_blood_cell_count": 7400.0,
+      "hypertension": 0,
+      "diabetes_mellitus": 0
+    },
+    "empirical_model_output": {
+      "prediction": "Low Risk of Chronic Kidney Disease (CKD Negative)",
+      "confidence": 0.9839,
+      "probability": 0.0161,
+      "top_risk_factor": null
+    }
+  },
+  {
+    "case_id": "CKD-003",
+    "description": "Hypertensive adult with trace microalbuminuria and early renal hyperfiltration",
+    "input": {
+      "age": 48.0,
+      "blood_pressure": 84.0,
+      "specific_gravity": 1.018,
+      "albumin": 1.0,
+      "sugar": 0.0,
+      "serum_creatinine": 1.2,
+      "blood_urea": 38.0,
+      "hemoglobin": 13.6,
+      "blood_glucose_random": 118.0,
+      "sodium": 138.0,
+      "potassium": 4.4,
+      "packed_cell_volume": 40.0,
+      "white_blood_cell_count": 8100.0,
+      "hypertension": 1,
+      "diabetes_mellitus": 0
+    },
+    "empirical_model_output": {
+      "prediction": "High Risk of Chronic Kidney Disease (CKD Positive)",
+      "confidence": 0.7912,
+      "probability": 0.7912,
+      "top_risk_factor": null
+    }
+  },
+  {
+    "case_id": "CKD-004",
+    "description": "Stage 3 Chronic Kidney Disease with elevated creatinine and moderate anemia",
+    "input": {
+      "age": 62.0,
+      "blood_pressure": 90.0,
+      "specific_gravity": 1.012,
+      "albumin": 2.0,
+      "sugar": 1.0,
+      "serum_creatinine": 2.4,
+      "blood_urea": 62.0,
+      "hemoglobin": 10.8,
+      "blood_glucose_random": 145.0,
+      "sodium": 134.0,
+      "potassium": 5.1,
+      "packed_cell_volume": 33.0,
+      "white_blood_cell_count": 9200.0,
+      "hypertension": 1,
+      "diabetes_mellitus": 1
+    },
+    "empirical_model_output": {
+      "prediction": "High Risk of Chronic Kidney Disease (CKD Positive)",
+      "confidence": 1.0,
+      "probability": 1.0,
+      "top_risk_factor": null
+    }
+  },
+  {
+    "case_id": "CKD-005",
+    "description": "Stage 4-5 Advanced Diabetic Nephropathy with azotemia and hyperkalemia",
+    "input": {
+      "age": 70.0,
+      "blood_pressure": 100.0,
+      "specific_gravity": 1.008,
+      "albumin": 4.0,
+      "sugar": 2.0,
+      "serum_creatinine": 4.6,
+      "blood_urea": 118.0,
+      "hemoglobin": 8.4,
+      "blood_glucose_random": 190.0,
+      "sodium": 130.0,
+      "potassium": 5.8,
+      "packed_cell_volume": 26.0,
+      "white_blood_cell_count": 11400.0,
+      "hypertension": 1,
+      "diabetes_mellitus": 1
+    },
+    "empirical_model_output": {
+      "prediction": "High Risk of Chronic Kidney Disease (CKD Positive)",
+      "confidence": 1.0,
+      "probability": 1.0,
+      "top_risk_factor": null
+    }
+  },
+  {
+    "case_id": "CKD-006",
+    "description": "Elderly patient with benign age-related mild GFR attenuation",
+    "input": {
+      "age": 75.0,
+      "blood_pressure": 78.0,
+      "specific_gravity": 1.019,
+      "albumin": 0.0,
+      "sugar": 0.0,
+      "serum_creatinine": 1.1,
+      "blood_urea": 36.0,
+      "hemoglobin": 13.1,
+      "blood_glucose_random": 102.0,
+      "sodium": 139.0,
+      "potassium": 4.2,
+      "packed_cell_volume": 39.0,
+      "white_blood_cell_count": 6900.0,
+      "hypertension": 0,
+      "diabetes_mellitus": 0
+    },
+    "empirical_model_output": {
+      "prediction": "Low Risk of Chronic Kidney Disease (CKD Negative)",
+      "confidence": 0.513,
+      "probability": 0.487,
+      "top_risk_factor": null
+    }
+  },
+  {
+    "case_id": "CKD-007",
+    "description": "Glomerulonephritis suspect with isolated nephrotic-range proteinuria",
+    "input": {
+      "age": 35.0,
+      "blood_pressure": 86.0,
+      "specific_gravity": 1.015,
+      "albumin": 3.0,
+      "sugar": 0.0,
+      "serum_creatinine": 1.6,
+      "blood_urea": 48.0,
+      "hemoglobin": 12.0,
+      "blood_glucose_random": 95.0,
+      "sodium": 136.0,
+      "potassium": 4.6,
+      "packed_cell_volume": 36.0,
+      "white_blood_cell_count": 8600.0,
+      "hypertension": 1,
+      "diabetes_mellitus": 0
+    },
+    "empirical_model_output": {
+      "prediction": "High Risk of Chronic Kidney Disease (CKD Positive)",
+      "confidence": 0.9994,
+      "probability": 0.9994,
+      "top_risk_factor": null
+    }
+  },
+  {
+    "case_id": "CKD-008",
+    "description": "Young adult with transient dehydration, normal electrolytes",
+    "input": {
+      "age": 22.0,
+      "blood_pressure": 74.0,
+      "specific_gravity": 1.028,
+      "albumin": 0.0,
+      "sugar": 0.0,
+      "serum_creatinine": 1.0,
+      "blood_urea": 34.0,
+      "hemoglobin": 15.8,
+      "blood_glucose_random": 88.0,
+      "sodium": 143.0,
+      "potassium": 4.0,
+      "packed_cell_volume": 47.0,
+      "white_blood_cell_count": 7200.0,
+      "hypertension": 0,
+      "diabetes_mellitus": 0
+    },
+    "empirical_model_output": {
+      "prediction": "Low Risk of Chronic Kidney Disease (CKD Negative)",
+      "confidence": 0.9927,
+      "probability": 0.0073,
+      "top_risk_factor": null
+    }
+  },
+  {
+    "case_id": "CKD-009",
+    "description": "Longstanding hypertensive nephrosclerosis with fixed low specific gravity",
+    "input": {
+      "age": 64.0,
+      "blood_pressure": 96.0,
+      "specific_gravity": 1.01,
+      "albumin": 2.0,
+      "sugar": 0.0,
+      "serum_creatinine": 2.1,
+      "blood_urea": 58.0,
+      "hemoglobin": 11.2,
+      "blood_glucose_random": 110.0,
+      "sodium": 135.0,
+      "potassium": 4.9,
+      "packed_cell_volume": 34.0,
+      "white_blood_cell_count": 8900.0,
+      "hypertension": 1,
+      "diabetes_mellitus": 0
+    },
+    "empirical_model_output": {
+      "prediction": "High Risk of Chronic Kidney Disease (CKD Positive)",
+      "confidence": 0.9999,
+      "probability": 0.9999,
+      "top_risk_factor": null
+    }
+  },
+  {
+    "case_id": "CKD-010",
+    "description": "Diabetic patient with progressive albuminuria and normocytic anemia",
+    "input": {
+      "age": 57.0,
+      "blood_pressure": 88.0,
+      "specific_gravity": 1.014,
+      "albumin": 3.0,
+      "sugar": 2.0,
+      "serum_creatinine": 2.8,
+      "blood_urea": 74.0,
+      "hemoglobin": 10.1,
+      "blood_glucose_random": 165.0,
+      "sodium": 133.0,
+      "potassium": 5.2,
+      "packed_cell_volume": 31.0,
+      "white_blood_cell_count": 9800.0,
+      "hypertension": 1,
+      "diabetes_mellitus": 1
+    },
+    "empirical_model_output": {
+      "prediction": "High Risk of Chronic Kidney Disease (CKD Positive)",
+      "confidence": 1.0,
+      "probability": 1.0,
+      "top_risk_factor": null
+    }
+  }
+]

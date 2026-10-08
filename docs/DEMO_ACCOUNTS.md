@@ -1,82 +1,64 @@
-# Real Development Demo Accounts
+# AI-Powered Centralized Healthcare Platform — Role-Based Demo Accounts
 
-This document details the fictional local demo accounts seeded into the platform database (`backend/healthcare.db` / PostgreSQL).
-These accounts are for **LOCAL DEVELOPMENT AND SYSTEM DEMONSTRATION ONLY**.
+This document details the 10 official role demo accounts created in the platform database with authentic relationships across hospitals, departments, assigned patients, and access scopes.
 
-> [!IMPORTANT]
-> All credentials listed here are generated development fixtures stored as bcrypt hashes in the local application database.
-> They are strictly isolated and contain no real person or third-party credentials.
+All accounts use verified local development passwords and are authenticated through the backend JWT authentication service (`/api/v1/auth/login`).
 
 ---
 
-## Demo Accounts Credentials Matrix
+## 1. Demo Accounts Directory
 
-| Role | Username / Email | Role Name | Development Password | Default Portal URL | Allowed Functional Domains |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| **System Super Admin** | `admin1` or `admin1@centralhealth.local` | `super_admin` | `AdminDemo#2026!Secure` | `http://localhost:3000/login` | System Dashboard, Hospital Onboarding, User Management, Integration Connectors, Security & Audit Logs |
-| **Attending Physician** | `doctor1` or `doctor1@centralhealth.local` | `doctor` | `DoctorDemo#2026!Care` | `http://localhost:3000/login` | Patient Census, Clinical Trajectory, Encounters, SOAP Notes, Medical Document OCR, Imaging AI Analysis, AI Disease Risk CDS |
-| **Clinical Researcher** | `researcher1` or `researcher1@centralhealth.local` | `researcher` | `ResearchDemo#2026!Study` | `http://localhost:3000/login` | Research Cohort Query, HMAC-SHA256 Keyed Pseudonymization, PII Redaction Filter, CSV/JSON Research Dataset Export |
-| **Hospital Administrator** | `hospitaladmin1` or `hospitaladmin1@centralhealth.local` | `hospital_admin` | `HospAdmin#Sync2026!Net` | `http://localhost:3000/login` | Hospital Profile, Department Registry, Bed Allocation, Integration Sync Pipeline, Edge Agent Connectivity |
-
----
-
-## Detailed Account Profiles & RBAC Scopes
-
-### 1. System Administrator (`admin1`)
-- **Username:** `admin1`
-- **Email:** `admin1@centralhealth.local`
-- **Password:** `AdminDemo#2026!Secure`
-- **Assigned Role:** `super_admin`
-- **Hospital Affiliation:** All India Central Medical Institute (`AIIMS-DELHI`)
-- **Access Scope:**
-  - Full read/write access to all platform organizations and hospitals.
-  - Connector configuration and integration engine supervision.
-  - Full security event audit trail inspection (`/api/v1/audit/logs`).
-  - User onboarding and RBAC role assignment (`/api/v1/users`).
-
-### 2. Attending Physician (`doctor1`)
-- **Username:** `doctor1`
-- **Email:** `doctor1@centralhealth.local`
-- **Password:** `DoctorDemo#2026!Care`
-- **Assigned Role:** `doctor`
-- **Hospital Affiliation:** All India Central Medical Institute (`AIIMS-DELHI`), Dept of Internal Medicine & Cardiology
-- **Access Scope:**
-  - Complete longitudinal electronic health records: Aarav Sharma, Priya Patel, Rajesh Kumar, Sunita Rao, Mohammed Farooq, Lakshmi Narayanan.
-  - Clinical encounters, diagnoses (ICD-10 coded), vital signs observations.
-  - Laboratory orders and validated test results (Fasting Glucose, HbA1c, Serum Creatinine).
-  - Medical document OCR uploading and structured FHIR extraction.
-  - Medical imaging study inspection (Chest Radiographs) and PyTorch CNN + Grad-CAM inference.
-  - Clinical Decision Support (CDS) AI disease risk predictions (Diabetes, Heart Disease, Kidney Disease, Liver Disease) with feature importance explanations.
-
-### 3. Clinical Researcher (`researcher1`)
-- **Username:** `researcher1`
-- **Email:** `researcher1@centralhealth.local`
-- **Password:** `ResearchDemo#2026!Study`
-- **Assigned Role:** `researcher`
-- **Affiliation:** Central Healthcare Research Institute
-- **Access Scope:**
-  - Authorized research domains (Endocrinology, Cardiology, Nephrology, Pulmonology).
-  - Guaranteed Zero Direct PII: Patient names, telephone numbers, emails, and Aadhaar numbers are cryptographically removed before display or export.
-  - Consistent Longitudinal Linkage: Stable pseudonymous identifier (`EUP-PSEUDO-...`) derived via HMAC-SHA256 with an isolated backend salt secret.
-  - Custom dataset filtering and automated CSV/JSON download with real audit trail generation.
-
-### 4. Hospital Administrator (`hospitaladmin1`)
-- **Username:** `hospitaladmin1`
-- **Email:** `hospitaladmin1@centralhealth.local`
-- **Password:** `HospAdmin#Sync2026!Net`
-- **Assigned Role:** `hospital_admin`
-- **Hospital Affiliation:** All India Central Medical Institute (`AIIMS-DELHI`)
-- **Access Scope:**
-  - Facility operational status, department management, and practitioner staff roster.
-  - Integration engine status: HL7v2, FHIR R4, LIS Database, and DICOM-Web connector health monitoring.
-  - Edge Agent synchronization log inspection.
+| Account / Username | Role Key | Role Name | Facility / Affiliation | Department | Linked Entity | Password | Primary Demonstration Scope |
+|---|---|---|---|---|---|---|---|
+| `admin1@centralhealth.local` | `super_admin` | System Administrator | Platform-Wide | Administration | N/A | `AdminDemo#2026!Secure` | Full cross-tenant platform governance, hospital creation, connector management, system audit logs, user provisioning. |
+| `hospitaladmin1@centralhealth.local` | `hospital_admin` | Hospital Administrator | All India Central Medical Institute (`Hosp 1`) | Executive Operations | Hospital ID: `f9cba948-1517-4847-9a29-8aa7888a942a` | `AdminDemo#2026!Secure` | Hospital 1 operations, facility-wide doctor management, scheduling administration, hospital encounters, facility audit logs. Denied Hospital 2 data. |
+| `hospitaladmin2@centralhealth.local` | `hospital_admin` | Hospital Administrator | Bengaluru Health & Clinical Informatics Institute (`Hosp 2`) | Executive Operations | Hospital ID: `b932c30a-82b9-4971-a033-20db086774fe` | `AdminDemo#2026!Secure` | Hospital 2 operations. Isolated strictly to Bengaluru facility; cannot access Hospital 1 patients or doctors. |
+| `doctor1@centralhealth.local` | `doctor` | Attending Cardiologist | All India Central Medical Institute (`Hosp 1`) | Cardiology | Doctor ID: `f47ac10b-58cc-4372-a567-0e02b2c3d479` | `DoctorDemo#2026!Care` | Clinical consultations, cardiology appointments, clinical notes (SOAP), prescriptions, clinical AI predictions, assigned patient records. Denied Hospital 2 patients. |
+| `doctor2@centralhealth.local` | `doctor` | Attending Physician | All India Central Medical Institute (`Hosp 1`) | Internal Medicine | Doctor ID: `e38bb657-37c2-4809-9061-0d92b3a1a329` | `DoctorDemo#2026!Care` | General medicine clinical encounters, managing personal appointments, patient vitals, diagnostic orders. |
+| `doctor3@centralhealth.local` | `doctor` | Attending Nephrologist | Bengaluru Health & Clinical Informatics Institute (`Hosp 2`) | Nephrology | Doctor ID: `92a3bb45-6c78-4321-ba09-112233445566` | `DoctorDemo#2026!Care` | Hospital 2 clinical schedule and nephrology care. Completely isolated from Hospital 1 clinical data. |
+| `patient1@centralhealth.local` | `patient` | Registered Patient | All India Central Medical Institute (`Hosp 1`) | Outpatient | Patient ID: `a1b2c3d4-e5f6-7a8b-9c0d-1e2f3a4b5c6d` | `PatientDemo#2026!Self` | Self-service patient portal: view personal health record, book appointments with doctor conflict checks, view personal lab results, prescriptions, documents. Strictly blocked from accessing other patients or clinical AI prediction. |
+| `patient2@centralhealth.local` | `patient` | Registered Patient | All India Central Medical Institute (`Hosp 1`) | Outpatient | Patient ID: `879f5399-6e3e-4d40-a386-302a63e9f029` | `PatientDemo#2026!Self` | Demonstrates cross-patient isolation against Patient 1. Attempting to view Patient 1's records or modify their appointment returns HTTP 403 Forbidden. |
+| `patient3@centralhealth.local` | `patient` | Registered Patient | Bengaluru Health & Clinical Informatics Institute (`Hosp 2`) | Outpatient | Patient ID: `bc1b1111-2222-3333-4444-555566667777` | `PatientDemo#2026!Self` | Patient residing at Hospital 2 facility. Demonstrates facility and individual isolation. |
+| `researcher1@centralhealth.local` | `researcher` | Clinical Data Scientist | Global Research Consortium | Clinical Informatics | Research Scope: `CARDIOLOGY_STUDY_2026` | `ResearchDemo#2026!Data` | Research portal: build cohorts, generate Safe Harbor pseudonymized datasets, download de-identified CSV/JSON exports. Strictly denied access to raw patient records, appointments, clinical notes, and PII. |
 
 ---
 
-## How to Re-Seed Demo Accounts
-If the database is reset or initialized from scratch, run:
+## 2. Multi-Tenant Architectural Topology
 
-```bash
-cd backend
-.\.venv\Scripts\python.exe scripts/seed_demo_accounts.py
+```text
+Platform Root
+│
+├── [SUPER ADMIN] admin1@centralhealth.local (Unrestricted platform oversight)
+│
+├── [HOSPITAL 1] All India Central Medical Institute (f9cba948-1517-4847-9a29-8aa7888a942a)
+│   ├── [HOSPITAL ADMIN] hospitaladmin1@centralhealth.local
+│   ├── [DOCTOR - Cardiology] doctor1@centralhealth.local
+│   ├── [DOCTOR - Internal Med] doctor2@centralhealth.local
+│   ├── [PATIENT 1] patient1@centralhealth.local (a1b2c3d4-e5f6-7a8b-9c0d-1e2f3a4b5c6d)
+│   └── [PATIENT 2] patient2@centralhealth.local (879f5399-6e3e-4d40-a386-302a63e9f029)
+│
+├── [HOSPITAL 2] Bengaluru Health & Clinical Informatics Institute (b932c30a-82b9-4971-a033-20db086774fe)
+│   ├── [HOSPITAL ADMIN] hospitaladmin2@centralhealth.local
+│   ├── [DOCTOR - Nephrology] doctor3@centralhealth.local
+│   └── [PATIENT 3] patient3@centralhealth.local (bc1b1111-2222-3333-4444-555566667777)
+│
+└── [RESEARCH FEDERATION]
+    └── [RESEARCHER] researcher1@centralhealth.local (Safe Harbor De-identified Exports Only)
 ```
+
+---
+
+## 3. Security Boundary Enforcements
+
+1. **Authentication:** All accounts authenticate via `POST /api/v1/auth/login` (OAuth2 password form) and receive standard JWT bearer tokens.
+2. **Identification:** The `GET /api/v1/auth/me` endpoint returns `roles`, `hospital_id`, `doctor_id`, and `patient_id`.
+3. **Patient Self-Boundary:**
+   - When `patient1` issues `GET /api/v1/patients/{patient_id}`, the backend checks `current_user.patient_id == patient_id`. If `patient1` requests `patient2` (`879f5399-6e3e-4d40-a386-302a63e9f029`), the API immediately responds with `403 Forbidden`.
+   - When `patient1` issues `POST /api/v1/appointments/`, the backend validates that `payload.patient_id == current_user.patient_id`. Booking for another patient returns `403 Forbidden`.
+4. **Clinical Prediction Boundary:**
+   - When `patient1` or `researcher1` sends a request to any `/api/v1/predictions/*` endpoint, the API immediately responds with `403 Forbidden: Clinical decision support is restricted to licensed physicians and clinical staff`.
+5. **Researcher Boundary:**
+   - When `researcher1` requests any clinical patient profile (`/api/v1/patients/`), appointment (`/api/v1/appointments/`), or prescription, the backend responds with `403 Forbidden`.
+   - Researchers may only access `/api/v1/research/datasets/*` which enforces pseudonymization (UUID hash masking, Safe Harbor date shifts, zero PII).
+6. **Hospital Isolation:**
+   - `hospitaladmin1` and `doctor1` querying patients or appointments from `Hospital 2` receive `403 Forbidden` or empty hospital-scoped result sets.

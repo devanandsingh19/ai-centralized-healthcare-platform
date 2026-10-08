@@ -82,6 +82,7 @@ class UserMeResponse(BaseModel):
     avatar_url: Optional[str] = None
     status: str
     hospital_id: Optional[uuid.UUID] = None
+    patient_id: Optional[uuid.UUID] = None
     is_mfa_enabled: bool = False
     email_verified_at: Optional[datetime] = None
     last_login_at: Optional[datetime] = None

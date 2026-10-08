@@ -1,4 +1,4 @@
-import axios from 'axios';
+import { apiClient } from './apiClient';
 
 export interface ShapFactor {
   feature: string;
@@ -80,26 +80,44 @@ export interface KidneyInput {
   diabetes_mellitus?: number;
 }
 
+export interface LiverInput {
+  age: number;
+  gender: string | number;
+  total_bilirubin: number;
+  direct_bilirubin?: number;
+  alkaline_phosphotase: number;
+  alamine_aminotransferase: number;
+  aspartate_aminotransferase: number;
+  total_proteins?: number;
+  albumin?: number;
+  albumin_and_globulin_ratio?: number;
+}
+
 export const aiService = {
   async predictDiabetes(payload: DiabetesInput): Promise<PredictionResponse<ShapExplanation>> {
-    const res = await axios.post<PredictionResponse<ShapExplanation>>('/predict/diabetes', payload);
+    const res = await apiClient.post<PredictionResponse<ShapExplanation>>('/predict/diabetes', payload);
     return res.data;
   },
 
   async predictHeart(payload: HeartInput): Promise<PredictionResponse<ShapExplanation>> {
-    const res = await axios.post<PredictionResponse<ShapExplanation>>('/predict/heart', payload);
+    const res = await apiClient.post<PredictionResponse<ShapExplanation>>('/predict/heart', payload);
     return res.data;
   },
 
   async predictKidney(payload: KidneyInput): Promise<PredictionResponse<ShapExplanation>> {
-    const res = await axios.post<PredictionResponse<ShapExplanation>>('/predict/kidney', payload);
+    const res = await apiClient.post<PredictionResponse<ShapExplanation>>('/predict/kidney', payload);
+    return res.data;
+  },
+
+  async predictLiver(payload: LiverInput): Promise<PredictionResponse<ShapExplanation>> {
+    const res = await apiClient.post<PredictionResponse<ShapExplanation>>('/predict/liver', payload);
     return res.data;
   },
 
   async predictImage(file: File | Blob): Promise<PredictionResponse<GradCamExplanation>> {
     const formData = new FormData();
     formData.append('file', file, 'radiograph.png');
-    const res = await axios.post<PredictionResponse<GradCamExplanation>>('/predict/image', formData, {
+    const res = await apiClient.post<PredictionResponse<GradCamExplanation>>('/predict/image', formData, {
       headers: {
         'Content-Type': 'multipart/form-data',
       },
@@ -108,7 +126,8 @@ export const aiService = {
   },
 
   async getSupportedModels(): Promise<any> {
-    const res = await axios.get('/predict/supported');
+    const res = await apiClient.get('/predict/supported');
     return res.data;
   },
 };
+

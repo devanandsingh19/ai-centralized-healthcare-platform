@@ -1,0 +1,212 @@
+[
+  {
+    "case_id": "DM-001",
+    "description": "Young adult healthy baseline control, asymptomatic",
+    "input": {
+      "glucose": 88.0,
+      "bmi": 21.4,
+      "age": 24.0,
+      "blood_pressure": 72.0,
+      "insulin": 45.0,
+      "pregnancies": 0,
+      "skin_thickness": 16.0,
+      "hba1c": 5.1,
+      "diabetes_pedigree_function": 0.22
+    },
+    "empirical_model_output": {
+      "prediction": "Low Risk of Diabetes (Negative)",
+      "confidence": 0.9622,
+      "probability": 0.0378,
+      "top_risk_factor": null
+    }
+  },
+  {
+    "case_id": "DM-002",
+    "description": "Middle-aged patient with mild impaired fasting glucose and overweight BMI",
+    "input": {
+      "glucose": 112.0,
+      "bmi": 27.8,
+      "age": 42.0,
+      "blood_pressure": 82.0,
+      "insulin": 92.0,
+      "pregnancies": 1,
+      "skin_thickness": 22.0,
+      "hba1c": 5.8,
+      "diabetes_pedigree_function": 0.38
+    },
+    "empirical_model_output": {
+      "prediction": "Low Risk of Diabetes (Negative)",
+      "confidence": 0.7334,
+      "probability": 0.2666,
+      "top_risk_factor": null
+    }
+  },
+  {
+    "case_id": "DM-003",
+    "description": "Adult with prediabetes, borderline hypertension, and maternal family history",
+    "input": {
+      "glucose": 126.0,
+      "bmi": 29.5,
+      "age": 49.0,
+      "blood_pressure": 86.0,
+      "insulin": 120.0,
+      "pregnancies": 2,
+      "skin_thickness": 26.0,
+      "hba1c": 6.2,
+      "diabetes_pedigree_function": 0.54
+    },
+    "empirical_model_output": {
+      "prediction": "Low Risk of Diabetes (Negative)",
+      "confidence": 0.5803,
+      "probability": 0.4197,
+      "top_risk_factor": null
+    }
+  },
+  {
+    "case_id": "DM-004",
+    "description": "Overt Type 2 Diabetes Mellitus with significant hyperglycemia and obesity",
+    "input": {
+      "glucose": 178.0,
+      "bmi": 34.2,
+      "age": 52.0,
+      "blood_pressure": 88.0,
+      "insulin": 165.0,
+      "pregnancies": 3,
+      "skin_thickness": 32.0,
+      "hba1c": 7.9,
+      "diabetes_pedigree_function": 0.72
+    },
+    "empirical_model_output": {
+      "prediction": "High Risk of Diabetes (Positive)",
+      "confidence": 0.8307,
+      "probability": 0.8307,
+      "top_risk_factor": null
+    }
+  },
+  {
+    "case_id": "DM-005",
+    "description": "Senior patient with severe uncontrolled hyperglycemia and hyperinsulinemia",
+    "input": {
+      "glucose": 215.0,
+      "bmi": 38.6,
+      "age": 64.0,
+      "blood_pressure": 94.0,
+      "insulin": 240.0,
+      "pregnancies": 4,
+      "skin_thickness": 38.0,
+      "hba1c": 9.4,
+      "diabetes_pedigree_function": 1.15
+    },
+    "empirical_model_output": {
+      "prediction": "High Risk of Diabetes (Positive)",
+      "confidence": 0.6742,
+      "probability": 0.6742,
+      "top_risk_factor": null
+    }
+  },
+  {
+    "case_id": "DM-006",
+    "description": "Athletic female adult, normal glucose tolerance and low BMI",
+    "input": {
+      "glucose": 82.0,
+      "bmi": 20.1,
+      "age": 31.0,
+      "blood_pressure": 68.0,
+      "insulin": 38.0,
+      "pregnancies": 0,
+      "skin_thickness": 14.0,
+      "hba1c": 4.9,
+      "diabetes_pedigree_function": 0.18
+    },
+    "empirical_model_output": {
+      "prediction": "Low Risk of Diabetes (Negative)",
+      "confidence": 0.9403,
+      "probability": 0.0597,
+      "top_risk_factor": null
+    }
+  },
+  {
+    "case_id": "DM-007",
+    "description": "Elderly patient with moderate metabolic syndrome",
+    "input": {
+      "glucose": 142.0,
+      "bmi": 31.0,
+      "age": 68.0,
+      "blood_pressure": 84.0,
+      "insulin": 110.0,
+      "pregnancies": 2,
+      "skin_thickness": 24.0,
+      "hba1c": 6.6,
+      "diabetes_pedigree_function": 0.45
+    },
+    "empirical_model_output": {
+      "prediction": "Low Risk of Diabetes (Negative)",
+      "confidence": 0.5488,
+      "probability": 0.4512,
+      "top_risk_factor": null
+    }
+  },
+  {
+    "case_id": "DM-008",
+    "description": "Young adult with elevated genetic pedigree but active lifestyle",
+    "input": {
+      "glucose": 96.0,
+      "bmi": 23.8,
+      "age": 28.0,
+      "blood_pressure": 74.0,
+      "insulin": 60.0,
+      "pregnancies": 0,
+      "skin_thickness": 18.0,
+      "hba1c": 5.2,
+      "diabetes_pedigree_function": 0.95
+    },
+    "empirical_model_output": {
+      "prediction": "Low Risk of Diabetes (Negative)",
+      "confidence": 0.9411,
+      "probability": 0.0589,
+      "top_risk_factor": null
+    }
+  },
+  {
+    "case_id": "DM-009",
+    "description": "Post-gestational female with persistent impaired glucose tolerance",
+    "input": {
+      "glucose": 138.0,
+      "bmi": 32.4,
+      "age": 36.0,
+      "blood_pressure": 80.0,
+      "insulin": 135.0,
+      "pregnancies": 3,
+      "skin_thickness": 28.0,
+      "hba1c": 6.4,
+      "diabetes_pedigree_function": 0.62
+    },
+    "empirical_model_output": {
+      "prediction": "High Risk of Diabetes (Positive)",
+      "confidence": 0.5187,
+      "probability": 0.5187,
+      "top_risk_factor": null
+    }
+  },
+  {
+    "case_id": "DM-010",
+    "description": "Acute presentation of marked hyperosmolar hyperglycemia in elderly male",
+    "input": {
+      "glucose": 260.0,
+      "bmi": 36.0,
+      "age": 71.0,
+      "blood_pressure": 96.0,
+      "insulin": 310.0,
+      "pregnancies": 0,
+      "skin_thickness": 30.0,
+      "hba1c": 11.2,
+      "diabetes_pedigree_function": 0.88
+    },
+    "empirical_model_output": {
+      "prediction": "High Risk of Diabetes (Positive)",
+      "confidence": 0.6646,
+      "probability": 0.6646,
+      "top_risk_factor": null
+    }
+  }
+]

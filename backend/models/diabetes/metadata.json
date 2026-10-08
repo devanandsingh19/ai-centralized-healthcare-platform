@@ -1,0 +1,27 @@
+{
+  "disease": "Diabetes",
+  "model_name": "DiabetesRandomForestClassifier",
+  "algorithm": "RandomForestClassifier(n_estimators=100, max_depth=6)",
+  "dataset": "Pima Indians Diabetes Dataset (National Institute of Diabetes and Digestive and Kidney Diseases)",
+  "features": [
+    "glucose",
+    "bmi",
+    "age",
+    "blood_pressure",
+    "insulin",
+    "pregnancies",
+    "skin_thickness",
+    "diabetes_pedigree_function"
+  ],
+  "metrics": {
+    "accuracy": 0.7338,
+    "balanced_accuracy": 0.6885,
+    "precision": 0.6444,
+    "recall": 0.537,
+    "f1": 0.5859,
+    "roc_auc": 0.805,
+    "n_train": 614,
+    "n_test": 154
+  },
+  "trained_at": "2026-10-07T04:57:40.928678+00:00"
+}

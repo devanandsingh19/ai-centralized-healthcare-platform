@@ -113,14 +113,16 @@ async def login(
     result = await db.execute(stmt)
     user = result.scalar_one_or_none()
 
-    if user and user.locked_until and user.locked_until > now:
-        remaining_secs = int((user.locked_until - now).total_seconds())
-        remaining_mins = max(1, math_ceil_mins(remaining_secs))
-        logger.warning("Locked account login attempt for email '%s'", email_clean)
-        raise HTTPException(
-            status_code=status.HTTP_423_LOCKED,
-            detail=f"Account is temporarily locked due to multiple failed login attempts. Please try again in {remaining_mins} minutes.",
-        )
+    if user and user.locked_until:
+        locked_until_aware = user.locked_until.replace(tzinfo=timezone.utc) if user.locked_until.tzinfo is None else user.locked_until
+        if locked_until_aware > now:
+            remaining_secs = int((locked_until_aware - now).total_seconds())
+            remaining_mins = max(1, math_ceil_mins(remaining_secs))
+            logger.warning("Locked account login attempt for email '%s'", email_clean)
+            raise HTTPException(
+                status_code=status.HTTP_423_LOCKED,
+                detail=f"Account is temporarily locked due to multiple failed login attempts. Please try again in {remaining_mins} minutes.",
+            )
 
     if not user or not verify_password(body.password, user.password_hash):
         if user:
@@ -331,6 +333,7 @@ async def get_me(
         avatar_url=current_user.avatar_url,
         status=current_user.status,
         hospital_id=current_user.hospital_id,
+        patient_id=current_user.patient_id,
         is_mfa_enabled=current_user.is_mfa_enabled,
         email_verified_at=current_user.email_verified_at,
         last_login_at=current_user.last_login_at,

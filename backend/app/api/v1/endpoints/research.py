@@ -20,11 +20,23 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.database import get_db
 from app.models.security.user import User
 from app.security import get_current_active_user
+from app.security.rbac import is_researcher, is_super_admin
 from app.services.research.service import ResearchService
 
 logger = logging.getLogger("research_endpoints")
 
 router = APIRouter(prefix="/research", tags=["Clinical Research & Privacy"])
+
+
+def _enforce_research_role(current_user: User) -> User:
+    """Enforce that only researchers and system administrators can access research data operations."""
+    user = getattr(current_user, "_user", current_user)
+    if not (is_researcher(user) or is_super_admin(user)):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Access denied: Research data operations are restricted to approved clinical researchers and system administrators.",
+        )
+    return user
 
 
 class ResearchQueryRequest(BaseModel):
@@ -41,8 +53,11 @@ class ResearchQueryRequest(BaseModel):
 
 
 @router.get("/domains", summary="List Approved Research Domains")
-async def list_research_domains() -> list[dict[str, Any]]:
+async def list_research_domains(
+    current_user: Annotated[User, Depends(get_current_active_user)],
+) -> list[dict[str, Any]]:
     """Return approved IRB-cleared research domains and variable schemas."""
+    _enforce_research_role(current_user)
     return ResearchService.get_domains()
 
 
@@ -58,12 +73,13 @@ async def preview_research_dataset(
     Strips direct PII and assigns stable HMAC-SHA256 pseudonymous identifiers.
     Logs an immutable security audit event.
     """
+    user = _enforce_research_role(current_user)
     ip_address = request.client.host if request.client else "127.0.0.1"
     user_agent = request.headers.get("user-agent", "Unknown")
 
     dataset = await ResearchService.generate_dataset(
         session=db,
-        user_id=current_user.id,
+        user_id=user.id,
         domain_id=query_in.domain_id,
         gender=query_in.gender,
         age_min=query_in.age_min,
@@ -86,12 +102,13 @@ async def export_research_dataset(
     Export de-identified research dataset as downloadable CSV or JSON.
     Generates real export files directly from current database records.
     """
+    user = _enforce_research_role(current_user)
     ip_address = request.client.host if request.client else "127.0.0.1"
     user_agent = request.headers.get("user-agent", "Unknown")
 
     dataset = await ResearchService.generate_dataset(
         session=db,
-        user_id=current_user.id,
+        user_id=user.id,
         domain_id=query_in.domain_id,
         gender=query_in.gender,
         age_min=query_in.age_min,

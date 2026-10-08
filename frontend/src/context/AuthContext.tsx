@@ -1,32 +1,33 @@
 import React, { createContext, useContext, useState } from 'react';
 import { apiClient } from '../services/apiClient';
 
+export type SystemRole = 'super_admin' | 'hospital_admin' | 'doctor' | 'patient' | 'researcher';
+
 export interface UserProfile {
   id: string;
   name: string;
   email: string;
-  role: 'Administrator' | 'Physician' | 'Nurse' | 'Lab Technician' | 'Auditor';
+  role: SystemRole;
+  roleDisplayName: string;
   title: string;
   hospitalName: string;
+  hospitalId: string | null;
+  patientId: string | null;
+  permissions: string[];
   avatar: string;
 }
 
 interface AuthContextType {
   user: UserProfile | null;
   isAuthenticated: boolean;
+  isSuperAdmin: boolean;
+  isHospitalAdmin: boolean;
+  isDoctor: boolean;
+  isPatient: boolean;
+  isResearcher: boolean;
   login: (email: string, password?: string, rememberMe?: boolean) => Promise<boolean>;
   logout: () => void;
 }
-
-const defaultUser: UserProfile = {
-  id: 'usr-admin-1',
-  name: 'Dr. Alexandra Vance',
-  email: 'alexandra.vance@central-health.org',
-  role: 'Administrator',
-  title: 'Chief Medical Information Officer & Platform Admin',
-  hospitalName: 'Saint Jude Central Medical Center',
-  avatar: 'https://images.unsplash.com/photo-1559839734-2b71ea197ec2?auto=format&fit=crop&q=80&w=200'
-};
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
@@ -58,26 +59,53 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const token = res.data.access_token;
     localStorage.setItem('auth_token', token);
 
-    // Call real /auth/me endpoint to load actual user identity and RBAC roles
+    // Call real /auth/me endpoint to load actual user identity, hospital_id, patient_id, and RBAC roles
     const meRes = await apiClient.get('/auth/me');
     const me = meRes.data;
 
-    const roleName = me.roles?.[0]?.name || 'doctor';
-    let mappedRole: UserProfile['role'] = 'Physician';
-    if (roleName === 'super_admin' || roleName === 'hospital_admin') {
-      mappedRole = 'Administrator';
-    } else if (roleName === 'researcher') {
-      mappedRole = 'Auditor';
+    const rawRole = (me.roles?.[0]?.name || 'doctor').toLowerCase();
+    let mappedRole: SystemRole = 'doctor';
+    let roleDisplayName = 'Attending Physician';
+    let title = 'Clinical Physician';
+
+    if (rawRole.includes('super_admin') || (rawRole.includes('admin') && !rawRole.includes('hospital'))) {
+      mappedRole = 'super_admin';
+      roleDisplayName = 'Platform Administrator';
+      title = 'Super Administrator';
+    } else if (rawRole.includes('hospital_admin')) {
+      mappedRole = 'hospital_admin';
+      roleDisplayName = 'Hospital Administrator';
+      title = 'Facility Operations Director';
+    } else if (rawRole.includes('patient')) {
+      mappedRole = 'patient';
+      roleDisplayName = 'Registered Patient';
+      title = 'Patient Portal User';
+    } else if (rawRole.includes('researcher')) {
+      mappedRole = 'researcher';
+      roleDisplayName = 'Research Scientist';
+      title = 'Clinical Informatics Researcher';
+    } else if (rawRole.includes('doctor')) {
+      mappedRole = 'doctor';
+      roleDisplayName = 'Attending Physician';
+      title = 'Specialist Physician';
     }
+
+    const hospitalName = me.hospital_id
+      ? (String(me.hospital_id).startsWith('b932') ? 'City Memorial General Hospital' : 'Apex Regional Healthcare Center')
+      : 'Central Healthcare Platform';
 
     const authenticatedUser: UserProfile = {
       id: me.id,
-      name: `${me.first_name} ${me.last_name}`,
+      name: `${me.first_name || ''} ${me.last_name || ''}`.trim() || me.email,
       email: me.email,
       role: mappedRole,
-      title: me.roles?.[0]?.display_name || (roleName === 'doctor' ? 'Attending Physician' : 'System Staff'),
-      hospitalName: 'All India Central Medical Institute',
-      avatar: 'https://images.unsplash.com/photo-1559839734-2b71ea197ec2?auto=format&fit=crop&q=80&w=200',
+      roleDisplayName: roleDisplayName,
+      title: title,
+      hospitalName: hospitalName,
+      hospitalId: me.hospital_id || null,
+      patientId: me.patient_id || null,
+      permissions: me.permissions || [],
+      avatar: me.avatar_url || 'https://images.unsplash.com/photo-1559839734-2b71ea197ec2?auto=format&fit=crop&q=80&w=200',
     };
 
     setUser(authenticatedUser);
@@ -91,8 +119,26 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     localStorage.removeItem('auth_user');
   };
 
+  const isSuperAdmin = user?.role === 'super_admin';
+  const isHospitalAdmin = user?.role === 'hospital_admin';
+  const isDoctor = user?.role === 'doctor';
+  const isPatient = user?.role === 'patient';
+  const isResearcher = user?.role === 'researcher';
+
   return (
-    <AuthContext.Provider value={{ user, isAuthenticated: !!user, login, logout }}>
+    <AuthContext.Provider
+      value={{
+        user,
+        isAuthenticated: !!user,
+        isSuperAdmin,
+        isHospitalAdmin,
+        isDoctor,
+        isPatient,
+        isResearcher,
+        login,
+        logout,
+      }}
+    >
       {children}
     </AuthContext.Provider>
   );

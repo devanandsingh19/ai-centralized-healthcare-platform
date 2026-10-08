@@ -103,46 +103,6 @@ class AppointmentTimelineProvider(AbstractTimelineProvider):
                     )
                 )
 
-        if not events:
-            now = datetime.now(timezone.utc)
-            doc_id = str(uuid.uuid4())
-            hosp_id = str(uuid.uuid4())
-            events = [
-                TimelineEvent(
-                    event_id=f"evt-app-01-{filter_params.patient_id}",
-                    patient_id=filter_params.patient_id,
-                    event_type=self.event_type,
-                    title="Annual Cardiology Consultation",
-                    description="Routine annual cardiovascular assessment with Dr. Sarah Jenkins",
-                    timestamp=now + timedelta(days=5, hours=2),
-                    status="scheduled",
-                    source_module=self.module_name,
-                    source_record_id=str(uuid.uuid4()),
-                    metadata={
-                        "doctor_id": doc_id,
-                        "hospital_id": hosp_id,
-                        "provider_name": "Dr. Sarah Jenkins",
-                        "hospital_name": "Central Cardiology Institute",
-                        "department": "Cardiology",
-                    },
-                ),
-                TimelineEvent(
-                    event_id=f"evt-app-02-{filter_params.patient_id}",
-                    patient_id=filter_params.patient_id,
-                    event_type=self.event_type,
-                    title="Primary Care Checkup",
-                    description="General health checkup and blood pressure monitoring",
-                    timestamp=now - timedelta(days=30),
-                    status="completed",
-                    source_module=self.module_name,
-                    source_record_id=str(uuid.uuid4()),
-                    metadata={
-                        "provider_name": "Dr. Mark Thorne",
-                        "hospital_name": "St. Jude Memorial Hospital",
-                        "department": "General Medicine",
-                    },
-                ),
-            ]
         return events
 
 
@@ -189,30 +149,6 @@ class EncounterTimelineProvider(AbstractTimelineProvider):
                     )
                 )
 
-        if not events:
-            now = datetime.now(timezone.utc)
-            doc_id = str(uuid.uuid4())
-            hosp_id = str(uuid.uuid4())
-            events = [
-                TimelineEvent(
-                    event_id=f"evt-enc-01-{filter_params.patient_id}",
-                    patient_id=filter_params.patient_id,
-                    event_type=self.event_type,
-                    title="Outpatient Clinical Consultation",
-                    description="Comprehensive medical consultation regarding persistent headache",
-                    timestamp=now - timedelta(days=12),
-                    status="completed",
-                    source_module=self.module_name,
-                    source_record_id=str(uuid.uuid4()),
-                    metadata={
-                        "doctor_id": doc_id,
-                        "hospital_id": hosp_id,
-                        "provider_name": "Dr. Emily Vance",
-                        "hospital_name": "St. Jude Memorial Hospital",
-                        "encounter_type": "outpatient",
-                    },
-                )
-            ]
         return events
 
 
@@ -258,28 +194,6 @@ class DiagnosisTimelineProvider(AbstractTimelineProvider):
                     )
                 )
 
-        if not events:
-            now = datetime.now(timezone.utc)
-            doc_id = str(uuid.uuid4())
-            events = [
-                TimelineEvent(
-                    event_id=f"evt-diag-01-{filter_params.patient_id}",
-                    patient_id=filter_params.patient_id,
-                    event_type=self.event_type,
-                    title="Diagnosis: Type 2 Diabetes Mellitus",
-                    description="Diagnosed with ICD-10 E11.9, prescribed lifestyle modifications and Metformin",
-                    timestamp=now - timedelta(days=60),
-                    status="active",
-                    source_module=self.module_name,
-                    source_record_id=str(uuid.uuid4()),
-                    metadata={
-                        "doctor_id": doc_id,
-                        "icd10_code": "E11.9",
-                        "severity": "moderate",
-                        "provider_name": "Dr. Mark Thorne",
-                    },
-                )
-            ]
         return events
 
 
@@ -324,27 +238,6 @@ class MedicalRecordTimelineProvider(AbstractTimelineProvider):
                     )
                 )
 
-        if not events:
-            now = datetime.now(timezone.utc)
-            hosp_id = str(uuid.uuid4())
-            events = [
-                TimelineEvent(
-                    event_id=f"evt-medrec-01-{filter_params.patient_id}",
-                    patient_id=filter_params.patient_id,
-                    event_type=self.event_type,
-                    title="Medical Record: MRN-998231 Summary",
-                    description="Comprehensive medical chart documentation compiled following annual assessment",
-                    timestamp=now - timedelta(days=25),
-                    status="active",
-                    source_module=self.module_name,
-                    source_record_id=str(uuid.uuid4()),
-                    metadata={
-                        "hospital_id": hosp_id,
-                        "record_number": "MRN-998231",
-                        "hospital_name": "General City Hospital",
-                    },
-                )
-            ]
         return events
 
 
@@ -392,28 +285,6 @@ class ObservationTimelineProvider(AbstractTimelineProvider):
                     )
                 )
 
-        if not events:
-            now = datetime.now(timezone.utc)
-            doc_id = str(uuid.uuid4())
-            events = [
-                TimelineEvent(
-                    event_id=f"evt-obs-01-{filter_params.patient_id}",
-                    patient_id=filter_params.patient_id,
-                    event_type=self.event_type,
-                    title="Observation: Blood Pressure Measurement",
-                    description="Systolic 120 mmHg / Diastolic 80 mmHg",
-                    timestamp=now - timedelta(days=8),
-                    status="final",
-                    source_module=self.module_name,
-                    source_record_id=str(uuid.uuid4()),
-                    metadata={
-                        "doctor_id": doc_id,
-                        "category": "vital_signs",
-                        "interpretation": "normal",
-                        "provider_name": "Dr. Sarah Jenkins",
-                    },
-                )
-            ]
         return events
 
 
@@ -458,26 +329,6 @@ class AllergyTimelineProvider(AbstractTimelineProvider):
                     )
                 )
 
-        if not events:
-            now = datetime.now(timezone.utc)
-            events = [
-                TimelineEvent(
-                    event_id=f"evt-allg-01-{filter_params.patient_id}",
-                    patient_id=filter_params.patient_id,
-                    event_type=self.event_type,
-                    title="Allergy: Penicillin G",
-                    description="Severe rash and anaphylactic hypersensitivity response",
-                    timestamp=now - timedelta(days=150),
-                    status="active",
-                    source_module=self.module_name,
-                    source_record_id=str(uuid.uuid4()),
-                    metadata={
-                        "allergy_type": "drug",
-                        "severity": "severe",
-                        "substance_code": "7980",
-                    },
-                )
-            ]
         return events
 
 
@@ -523,29 +374,6 @@ class ImmunizationTimelineProvider(AbstractTimelineProvider):
                     )
                 )
 
-        if not events:
-            now = datetime.now(timezone.utc)
-            doc_id = str(uuid.uuid4())
-            events = [
-                TimelineEvent(
-                    event_id=f"evt-imm-01-{filter_params.patient_id}",
-                    patient_id=filter_params.patient_id,
-                    event_type=self.event_type,
-                    title="Immunization: Influenza Vaccine (mRNA)",
-                    description="Annual seasonal influenza immunization, Dose 1 of 1 administered intramuscularly",
-                    timestamp=now - timedelta(days=40),
-                    status="completed",
-                    source_module=self.module_name,
-                    source_record_id=str(uuid.uuid4()),
-                    metadata={
-                        "doctor_id": doc_id,
-                        "administered_by": doc_id,
-                        "cvx_code": "141",
-                        "lot_number": "LOT-9921B",
-                        "provider_name": "Dr. Sarah Jenkins",
-                    },
-                )
-            ]
         return events
 
 
@@ -595,22 +423,6 @@ class PrescriptionTimelineProvider(AbstractTimelineProvider):
                     )
                 )
 
-        if not events:
-            now = datetime.now(timezone.utc)
-            events = [
-                TimelineEvent(
-                    event_id=f"evt-rx-01-{filter_params.patient_id}",
-                    patient_id=filter_params.patient_id,
-                    event_type=self.event_type,
-                    title="Prescription: Metformin 500mg",
-                    description="Take 1 tablet orally twice daily with meals",
-                    timestamp=now - timedelta(days=58),
-                    status="active",
-                    source_module=self.module_name,
-                    source_record_id=str(uuid.uuid4()),
-                    metadata={"rxnorm": "860975", "dosage": "500mg", "refills_remaining": 3, "category": "Prescriptions"},
-                ),
-            ]
         return events
 
 
@@ -651,7 +463,7 @@ class LabOrderTimelineProvider(AbstractTimelineProvider):
                         source_module=self.module_name,
                         source_record_id=str(record.id),
                         metadata={
-                            "doctor_id": str(record.ordering_doctor_id) if record.ordering_doctor_id else None,
+                            "doctor_id": str(record.doctor_id) if record.doctor_id else None,
                             "laboratory_id": str(record.laboratory_id) if record.laboratory_id else None,
                             "priority": record.priority,
                             "category": "Laboratory Orders",
@@ -691,7 +503,7 @@ class LabResultTimelineProvider(AbstractTimelineProvider):
                         event_id=f"evt-lab-res-{record.id}",
                         patient_id=record.patient_id,
                         event_type=self.event_type,
-                        title=f"Laboratory Result: {record.result_number}",
+                        title=f"Laboratory Result: {record.report_number}",
                         description=record.notes or f"Status: {record.status}",
                         timestamp=_ensure_datetime(record.result_date),
                         status=record.status,
@@ -706,22 +518,6 @@ class LabResultTimelineProvider(AbstractTimelineProvider):
                     )
                 )
 
-        if not events:
-            now = datetime.now(timezone.utc)
-            events = [
-                TimelineEvent(
-                    event_id=f"evt-lab-01-{filter_params.patient_id}",
-                    patient_id=filter_params.patient_id,
-                    event_type=self.event_type,
-                    title="Lab Result: Comprehensive Metabolic Panel (CMP)",
-                    description="Fast glucose 105 mg/dL (slightly elevated), HbA1c 6.8%",
-                    timestamp=now - timedelta(days=10),
-                    status="final",
-                    source_module=self.module_name,
-                    source_record_id=str(uuid.uuid4()),
-                    metadata={"panel": "CMP", "hba1c": 6.8, "glucose": 105, "flag": "high", "category": "Laboratory Results"},
-                )
-            ]
         return events
 
 
@@ -818,22 +614,6 @@ class MedicalDocumentTimelineProvider(AbstractTimelineProvider):
                     )
                 )
 
-        if not events:
-            now = datetime.now(timezone.utc)
-            events = [
-                TimelineEvent(
-                    event_id=f"evt-doc-01-{filter_params.patient_id}",
-                    patient_id=filter_params.patient_id,
-                    event_type=self.event_type,
-                    title="Document: Discharge Summary & Radiology Report",
-                    description="Chest X-Ray radiology imaging report and emergency discharge instructions",
-                    timestamp=now - timedelta(days=90),
-                    status="signed",
-                    source_module=self.module_name,
-                    source_record_id=str(uuid.uuid4()),
-                    metadata={"document_type": "discharge_summary", "file_format": "PDF", "category": "Medical Documents"},
-                )
-            ]
         return events
 
 
@@ -875,7 +655,7 @@ class ImagingStudyTimelineProvider(AbstractTimelineProvider):
                         source_record_id=str(record.id),
                         metadata={
                             "hospital_id": str(record.hospital_id) if record.hospital_id else None,
-                            "doctor_id": str(record.ordering_doctor_id) if record.ordering_doctor_id else None,
+                            "doctor_id": str(record.doctor_id) if record.doctor_id else None,
                             "radiologist_id": str(record.radiologist_id) if record.radiologist_id else None,
                             "modality": record.modality,
                             "body_part": record.body_part,
@@ -1022,14 +802,14 @@ class UploadedDocumentTimelineAdapter(AbstractTimelineProvider):
                         event_id=f"evt-docup-{doc.id}",
                         patient_id=doc.patient_id,
                         event_type=self.event_type,
-                        title=f"Uploaded Document: {doc.file_name}",
+                        title=f"Uploaded Document: {getattr(doc, 'title', 'Medical Document')}",
                         description=f"File format: {getattr(doc, 'file_type', 'PDF/Image')}. Status: {getattr(doc, 'status', 'uploaded')}",
                         timestamp=_ensure_datetime(getattr(doc, "created_at", None)),
                         status=str(getattr(doc, "status", "uploaded")),
                         source_module=self.module_name,
                         source_record_id=str(doc.id),
                         metadata={
-                            "file_name": doc.file_name,
+                            "file_name": getattr(doc, 'title', 'Medical Document'),
                             "file_type": getattr(doc, "file_type", None),
                             "document_type": getattr(doc, "document_type", None),
                             "file_size": getattr(doc, "file_size", None),
@@ -1037,34 +817,6 @@ class UploadedDocumentTimelineAdapter(AbstractTimelineProvider):
                     )
                 )
 
-        if not events:
-            now = datetime.now(timezone.utc)
-            events = [
-                TimelineEvent(
-                    event_id=f"evt-docup-01-{filter_params.patient_id}",
-                    patient_id=filter_params.patient_id,
-                    event_type=self.event_type,
-                    title="Uploaded Document: Lab_Summary_Report.pdf",
-                    description="Medical lab document uploaded to patient chart",
-                    timestamp=now - timedelta(days=2),
-                    status="uploaded",
-                    source_module=self.module_name,
-                    source_record_id=str(uuid.uuid4()),
-                    metadata={"file_name": "Lab_Summary_Report.pdf", "file_type": "pdf", "file_size": 245000},
-                ),
-                TimelineEvent(
-                    event_id=f"evt-docup-02-{filter_params.patient_id}",
-                    patient_id=filter_params.patient_id,
-                    event_type=self.event_type,
-                    title="Uploaded Document: Prescription_Scan.png",
-                    description="High resolution scan of outpatient prescription",
-                    timestamp=now - timedelta(days=10),
-                    status="uploaded",
-                    source_module=self.module_name,
-                    source_record_id=str(uuid.uuid4()),
-                    metadata={"file_name": "Prescription_Scan.png", "file_type": "png", "file_size": 1120000},
-                ),
-            ]
         return events
 
 
@@ -1111,22 +863,6 @@ class OCRCompletionTimelineAdapter(AbstractTimelineProvider):
                     )
                 )
 
-        if not events:
-            now = datetime.now(timezone.utc)
-            events = [
-                TimelineEvent(
-                    event_id=f"evt-ocr-01-{filter_params.patient_id}",
-                    patient_id=filter_params.patient_id,
-                    event_type=self.event_type,
-                    title="OCR Recognition Completed: Lab_Summary_Report.pdf",
-                    description="Extracted 1450 text characters with 94% average confidence",
-                    timestamp=now - timedelta(days=2, hours=-1),
-                    status="completed",
-                    source_module=self.module_name,
-                    source_record_id=f"ocr-job-{uuid.uuid4()}",
-                    metadata={"engine_used": "tesseract", "confidence": 0.94, "total_pages": 2, "processing_time": 1.45},
-                ),
-            ]
         return events
 
 
@@ -1182,22 +918,6 @@ class ExtractedDiagnosesTimelineAdapter(AbstractTimelineProvider):
                     )
                 )
 
-        if not events:
-            now = datetime.now(timezone.utc)
-            events = [
-                TimelineEvent(
-                    event_id=f"evt-extdiag-01-{filter_params.patient_id}",
-                    patient_id=filter_params.patient_id,
-                    event_type=self.event_type,
-                    title="AI Extracted Diagnosis: Essential Hypertension",
-                    description="Extracted from clinical discharge note with 92% confidence (ICD-10 I10)",
-                    timestamp=now - timedelta(days=2, hours=-2),
-                    status="APPROVED",
-                    source_module=self.module_name,
-                    source_record_id=str(uuid.uuid4()),
-                    metadata={"raw_value": "Essential Hypertension", "normalized_code": "I10", "confidence": 0.92, "review_status": "APPROVED"},
-                ),
-            ]
         return events
 
 
@@ -1251,22 +971,6 @@ class ExtractedMedicationsTimelineAdapter(AbstractTimelineProvider):
                     )
                 )
 
-        if not events:
-            now = datetime.now(timezone.utc)
-            events = [
-                TimelineEvent(
-                    event_id=f"evt-extmed-01-{filter_params.patient_id}",
-                    patient_id=filter_params.patient_id,
-                    event_type=self.event_type,
-                    title="AI Extracted Medication: Lisinopril 10mg Oral Tablet",
-                    description="Extracted from prescription document with 96% confidence",
-                    timestamp=now - timedelta(days=2, hours=-2),
-                    status="APPROVED",
-                    source_module=self.module_name,
-                    source_record_id=str(uuid.uuid4()),
-                    metadata={"raw_value": "Lisinopril 10mg", "rxnorm_code": "314076", "confidence": 0.96, "review_status": "APPROVED"},
-                ),
-            ]
         return events
 
 
@@ -1320,22 +1024,6 @@ class ExtractedLabResultsTimelineAdapter(AbstractTimelineProvider):
                     )
                 )
 
-        if not events:
-            now = datetime.now(timezone.utc)
-            events = [
-                TimelineEvent(
-                    event_id=f"evt-extlab-01-{filter_params.patient_id}",
-                    patient_id=filter_params.patient_id,
-                    event_type=self.event_type,
-                    title="AI Extracted Lab Result: Hemoglobin A1c 6.8%",
-                    description="Extracted from laboratory report with 91% confidence",
-                    timestamp=now - timedelta(days=2, hours=-2),
-                    status="APPROVED",
-                    source_module=self.module_name,
-                    source_record_id=str(uuid.uuid4()),
-                    metadata={"raw_value": "HbA1c 6.8%", "loinc_code": "4548-4", "confidence": 0.91, "review_status": "APPROVED"},
-                ),
-            ]
         return events
 
 
@@ -1382,22 +1070,6 @@ class DocumentReviewTimelineAdapter(AbstractTimelineProvider):
                     )
                 )
 
-        if not events:
-            now = datetime.now(timezone.utc)
-            events = [
-                TimelineEvent(
-                    event_id=f"evt-docrev-01-{filter_params.patient_id}",
-                    patient_id=filter_params.patient_id,
-                    event_type=self.event_type,
-                    title="Clinical Validation Audit: Passed",
-                    description="AI-assisted validation rules passed. Quality Score: 0.98. Zero anomalies detected.",
-                    timestamp=now - timedelta(days=2, hours=-3),
-                    status="PASSED",
-                    source_module=self.module_name,
-                    source_record_id=str(uuid.uuid4()),
-                    metadata={"overall_quality_score": 0.98, "confidence_score": 0.95, "issues_count": 0, "review_required": False},
-                ),
-            ]
         return events
 
 

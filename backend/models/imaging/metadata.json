@@ -1,0 +1,13 @@
+{
+  "model_name": "MedicalVisionCNN",
+  "task": "Chest X-ray Pneumonia and Cardiomegaly Screening",
+  "classes": [
+    "Normal / Clear Lung Fields",
+    "Pneumonia / Pulmonary Consolidation Detected",
+    "Cardiomegaly / Cardiac Silhouette Enlargement"
+  ],
+  "test_accuracy": 0.3906,
+  "target_layer_gradcam": "conv4",
+  "trained_at": "2026-10-07T05:25:02.349379+00:00",
+  "framework": "PyTorch 2.8.0+cpu"
+}

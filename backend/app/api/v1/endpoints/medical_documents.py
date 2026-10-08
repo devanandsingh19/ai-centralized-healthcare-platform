@@ -63,7 +63,16 @@ from app.schemas.core.medical_document import (
     MedicalDocumentUpdate,
 )
 from app.security import RequirePermission, get_current_active_user
-from app.services.audit import log_audit_event
+from app.security.rbac import (
+    get_patient_id_for_user,
+    is_doctor,
+    is_hospital_admin,
+    is_patient,
+    is_researcher,
+    is_super_admin,
+    verify_patient_access,
+)
+from app.services.audit import log_audit_event, log_patient_access_audit
 
 logger = logging.getLogger(__name__)
 
@@ -152,6 +161,22 @@ async def create_medical_document(
     _auth: Annotated[bool, Depends(RequirePermission("medical_document", "create"))],
 ) -> MedicalDocument:
     """Register medical document."""
+    raw_user = getattr(current_user, "_user", current_user)
+    if is_researcher(raw_user):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Access denied: Researchers cannot upload medical documents.",
+        )
+    if is_patient(raw_user):
+        p_id = await get_patient_id_for_user(raw_user, db)
+        if not p_id or doc_in.patient_id != p_id:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Access denied: Patients can only upload documents for their own profile.",
+            )
+    else:
+        await verify_patient_access(current_user, doc_in.patient_id, db)
+
     user_id = current_user.id
     doc = MedicalDocument(
         document_number=doc_in.document_number,
@@ -159,7 +184,7 @@ async def create_medical_document(
         patient_id=doc_in.patient_id,
         encounter_id=doc_in.encounter_id,
         category_id=doc_in.category_id,
-        hospital_id=doc_in.hospital_id,
+        hospital_id=doc_in.hospital_id or getattr(raw_user, "hospital_id", None),
         author_id=doc_in.author_id or user_id,
         file_type=doc_in.file_type,
         mime_type=doc_in.mime_type,
@@ -200,7 +225,7 @@ async def create_medical_document(
         action="create",
         resource="medical_document",
         resource_id=str(doc.id),
-        details={"title": doc.title, "file_type": doc.file_type},
+        details={"title": doc.title, "file_type": doc.file_type, "patient_id": str(doc.patient_id)},
     )
     return doc
 
@@ -225,10 +250,27 @@ async def list_medical_documents(
     page_size: int = Query(20, ge=1, le=100),
 ) -> dict:
     """List medical documents."""
+    raw_user = getattr(current_user, "_user", current_user)
+    if is_researcher(raw_user):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Access denied: Researchers cannot access clinical medical documents.",
+        )
+
     stmt = select(MedicalDocument).where(MedicalDocument.is_deleted == False)
 
-    if patient_id:
+    if is_patient(raw_user):
+        p_id = await get_patient_id_for_user(raw_user, db)
+        if not p_id:
+            return {"items": [], "total": 0, "page": page, "page_size": page_size, "total_pages": 0}
+        stmt = stmt.where(MedicalDocument.patient_id == p_id)
+    elif (is_doctor(raw_user) or is_hospital_admin(raw_user)) and getattr(raw_user, "hospital_id", None):
+        stmt = stmt.where(MedicalDocument.hospital_id == raw_user.hospital_id)
+        if patient_id:
+            stmt = stmt.where(MedicalDocument.patient_id == patient_id)
+    elif patient_id:
         stmt = stmt.where(MedicalDocument.patient_id == patient_id)
+
     if category_id:
         stmt = stmt.where(MedicalDocument.category_id == category_id)
     if file_type:
@@ -242,7 +284,7 @@ async def list_medical_documents(
         stmt = stmt.where(MedicalDocument.title.ilike(s) | MedicalDocument.document_number.ilike(s))
 
     count_stmt = select(func.count()).select_from(stmt.subquery())
-    total = (await db.execute(count_stmt)).scalar_one()
+    total = (await db.execute(count_stmt)).scalar() or 0
 
     stmt = stmt.order_by(MedicalDocument.created_at.desc()).offset((page - 1) * page_size).limit(page_size)
     items = (await db.execute(stmt)).scalars().all()
@@ -270,10 +312,31 @@ async def get_medical_document(
     _auth: Annotated[bool, Depends(RequirePermission("medical_document", "read"))],
 ) -> MedicalDocument:
     """Get medical document details."""
+    raw_user = getattr(current_user, "_user", current_user)
+    if is_researcher(raw_user):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Access denied: Researchers cannot access clinical medical documents.",
+        )
+
     stmt = select(MedicalDocument).where(MedicalDocument.id == document_id, MedicalDocument.is_deleted == False)
     doc = (await db.execute(stmt)).scalar_one_or_none()
     if not doc:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Medical document not found")
+
+    if doc.patient_id:
+        await verify_patient_access(current_user, doc.patient_id, db)
+        try:
+            await log_patient_access_audit(
+                db=db,
+                user_id=current_user.id,
+                patient_id=doc.patient_id,
+                action="medical_document.read",
+                details={"document_id": str(doc.id), "title": doc.title},
+            )
+        except Exception as exc:
+            logger.debug("Document access audit notice: %s", exc)
+
     return doc
 
 
@@ -291,12 +354,22 @@ async def update_medical_document(
     _auth: Annotated[bool, Depends(RequirePermission("medical_document", "update"))],
 ) -> MedicalDocument:
     """Update medical document."""
-    user_id = current_user.id
+    raw_user = getattr(current_user, "_user", current_user)
+    if is_researcher(raw_user) or is_patient(raw_user):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Access denied: Only clinical providers and administrators can update document metadata.",
+        )
+
     stmt = select(MedicalDocument).where(MedicalDocument.id == document_id, MedicalDocument.is_deleted == False)
     doc = (await db.execute(stmt)).scalar_one_or_none()
     if not doc:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Medical document not found")
 
+    if doc.patient_id:
+        await verify_patient_access(current_user, doc.patient_id, db)
+
+    user_id = current_user.id
     update_data = doc_in.model_dump(exclude_unset=True)
     for field, value in update_data.items():
         setattr(doc, field, value)
@@ -334,12 +407,22 @@ async def create_document_version(
     _auth: Annotated[bool, Depends(RequirePermission("medical_document", "update"))],
 ) -> DocumentVersion:
     """Create document version."""
-    user_id = current_user.id
+    raw_user = getattr(current_user, "_user", current_user)
+    if is_researcher(raw_user) or is_patient(raw_user):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Access denied: Only clinical providers and administrators can upload document versions.",
+        )
+
     stmt = select(MedicalDocument).where(MedicalDocument.id == document_id, MedicalDocument.is_deleted == False)
     doc = (await db.execute(stmt)).scalar_one_or_none()
     if not doc:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Medical document not found")
 
+    if doc.patient_id:
+        await verify_patient_access(current_user, doc.patient_id, db)
+
+    user_id = current_user.id
     version = DocumentVersion(
         document_id=doc.id,
         version_number=version_in.version_number,
@@ -382,9 +465,24 @@ async def list_document_versions(
     page_size: int = Query(20, ge=1, le=100),
 ) -> dict:
     """List document versions."""
+    raw_user = getattr(current_user, "_user", current_user)
+    if is_researcher(raw_user):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Access denied: Researchers cannot access clinical document versions.",
+        )
+
+    doc_stmt = select(MedicalDocument).where(MedicalDocument.id == document_id, MedicalDocument.is_deleted == False)
+    doc = (await db.execute(doc_stmt)).scalar_one_or_none()
+    if not doc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Medical document not found")
+
+    if doc.patient_id:
+        await verify_patient_access(current_user, doc.patient_id, db)
+
     stmt = select(DocumentVersion).where(DocumentVersion.document_id == document_id, DocumentVersion.is_deleted == False)
     count_stmt = select(func.count()).select_from(stmt.subquery())
-    total = (await db.execute(count_stmt)).scalar_one()
+    total = (await db.execute(count_stmt)).scalar() or 0
 
     stmt = stmt.order_by(DocumentVersion.version_number.desc()).offset((page - 1) * page_size).limit(page_size)
     items = (await db.execute(stmt)).scalars().all()
@@ -451,6 +549,21 @@ async def share_document(
     _auth: Annotated[bool, Depends(RequirePermission("medical_document", "update"))],
 ) -> DocumentShare:
     """Grant document share authorization."""
+    raw_user = getattr(current_user, "_user", current_user)
+    if is_researcher(raw_user):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Access denied: Researchers cannot share clinical documents.",
+        )
+
+    stmt = select(MedicalDocument).where(MedicalDocument.id == document_id, MedicalDocument.is_deleted == False)
+    doc = (await db.execute(stmt)).scalar_one_or_none()
+    if not doc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Medical document not found")
+
+    if doc.patient_id:
+        await verify_patient_access(current_user, doc.patient_id, db)
+
     user_id = current_user.id
     share = DocumentShare(
         document_id=document_id,

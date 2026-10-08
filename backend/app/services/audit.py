@@ -19,6 +19,18 @@ from app.models.security import AuditLog
 logger = logging.getLogger("app.services.audit")
 
 
+def _sanitize_for_json(val: Any) -> Any:
+    if isinstance(val, dict):
+        return {str(k): _sanitize_for_json(v) for k, v in val.items()}
+    elif isinstance(val, (list, tuple, set)):
+        return [_sanitize_for_json(item) for item in val]
+    elif hasattr(val, "isoformat"):
+        return val.isoformat()
+    elif isinstance(val, uuid.UUID):
+        return str(val)
+    return val
+
+
 async def log_audit_event(
     db: AsyncSession,
     action: str,
@@ -39,28 +51,9 @@ async def log_audit_event(
 ) -> AuditLog:
     """
     Log an audit record to database and application log stream.
-
-    Args:
-        db: Active SQLAlchemy AsyncSession.
-        action: Audit action name (e.g. 'user.create', 'role.assign', 'password.change').
-        resource_type: Entity type name (e.g. 'user', 'organization', 'department'). Also accepts 'resource' alias.
-        user_id: Optional acting User ID (UUID or UUID string).
-        resource_id: Optional target entity UUID (UUID or UUID string).
-        module: Platform subsystem module name (e.g. 'security', 'organization', 'auth').
-        old_values: Optional snapshot dictionary before mutation.
-        new_values: Optional snapshot dictionary after mutation.
-        metadata: Optional contextual metadata. Also accepts 'details' alias.
-        ip_address: Optional client IP address.
-        user_agent: Optional client browser user-agent string.
-        severity: Event severity level ('info', 'warning', 'critical').
-        resource: Alias keyword argument for resource_type.
-        details: Alias keyword argument for metadata.
-
-    Returns:
-        AuditLog: Instantiated ORM record.
     """
     effective_resource_type = resource_type or resource or kwargs.get("resource") or ""
-    effective_metadata = metadata or details or kwargs.get("details")
+    raw_metadata = metadata or details or kwargs.get("details")
 
     parsed_user_id = user_id
     if isinstance(user_id, str):
@@ -85,9 +78,9 @@ async def log_audit_event(
         module=module,
         ip_address=ip_address,
         user_agent=user_agent[:500] if user_agent else None,
-        old_values=old_values,
-        new_values=new_values,
-        metadata_json=effective_metadata,
+        old_values=_sanitize_for_json(old_values),
+        new_values=_sanitize_for_json(new_values),
+        metadata_json=_sanitize_for_json(raw_metadata),
         severity=severity,
         created_at=datetime.now(timezone.utc),
     )

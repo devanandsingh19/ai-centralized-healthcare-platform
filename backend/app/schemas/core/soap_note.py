@@ -49,3 +49,16 @@ class SOAPNoteRead(SOAPNoteBase):
     created_by: Optional[uuid.UUID] = None
     updated_by: Optional[uuid.UUID] = None
     is_deleted: bool = False
+    author_name: Optional[str] = None
+    patient_name: Optional[str] = None
+
+
+class SOAPNotePaginatedResponse(BaseModel):
+    """Paginated list response for SOAP notes."""
+
+    items: list[SOAPNoteRead]
+    total: int = Field(..., description="Total count of matching SOAP notes")
+    page: int = Field(..., description="Current page number")
+    page_size: int = Field(..., description="Page size limit")
+    total_pages: int = Field(..., description="Total number of pages")
+

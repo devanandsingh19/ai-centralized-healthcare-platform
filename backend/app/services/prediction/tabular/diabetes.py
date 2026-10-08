@@ -1,25 +1,45 @@
 """
-Diabetes risk prediction model with SHAP explainability.
+Diabetes risk prediction model with trained Scikit-Learn pipeline and SHAP explainability.
 
-Clinically calibrated model evaluating fasting glucose, BMI, age, HbA1c,
-blood pressure, and insulin to estimate diabetes and prediabetes risk.
+Trained on the Pima Indians Diabetes Dataset (NIDDK) with 80/20 train/test evaluation.
+Uses authentic trained RandomForestClassifier and real TreeSHAP explanations.
 """
 
 from __future__ import annotations
 
+import logging
+from pathlib import Path
+from typing import Optional
+
+import joblib
+import pandas as pd
+import shap
+
 from app.schemas.ai.prediction import DiabetesPredictionInput, PredictionResponse
 from app.services.prediction.tabular.explainability import (
-    compute_shap_explanations,
-    sigmoid,
+    compute_tree_shap_explanations,
 )
+
+logger = logging.getLogger(__name__)
+MODEL_PATH = Path(__file__).resolve().parents[4] / "models" / "diabetes" / "model.joblib"
 
 
 class DiabetesPredictor:
-    """Predictor for Type 2 Diabetes Mellitus risk."""
+    """Predictor for Type 2 Diabetes Mellitus risk using trained Scikit-Learn RandomForest and TreeSHAP."""
 
     DISEASE_NAME = "Diabetes"
 
-    # Population baseline means (reference cohort)
+    FEATURE_COLS = [
+        "glucose",
+        "bmi",
+        "age",
+        "blood_pressure",
+        "insulin",
+        "pregnancies",
+        "skin_thickness",
+        "diabetes_pedigree_function",
+    ]
+
     BASELINES: dict[str, float] = {
         "glucose": 100.0,
         "bmi": 24.5,
@@ -28,82 +48,76 @@ class DiabetesPredictor:
         "insulin": 85.0,
         "pregnancies": 1.0,
         "skin_thickness": 20.0,
-        "hba1c": 5.4,
         "diabetes_pedigree_function": 0.40,
     }
-
-    # Feature standard deviations for z-score scaling
-    SCALES: dict[str, float] = {
-        "glucose": 32.0,
-        "bmi": 6.8,
-        "age": 14.0,
-        "blood_pressure": 12.0,
-        "insulin": 65.0,
-        "pregnancies": 2.5,
-        "skin_thickness": 10.0,
-        "hba1c": 1.2,
-        "diabetes_pedigree_function": 0.30,
-    }
-
-    # Clinically calibrated logistic weights
-    WEIGHTS: dict[str, float] = {
-        "glucose": 1.45,
-        "bmi": 0.85,
-        "age": 0.45,
-        "blood_pressure": 0.25,
-        "insulin": 0.30,
-        "pregnancies": 0.20,
-        "skin_thickness": 0.10,
-        "hba1c": 1.60,
-        "diabetes_pedigree_function": 0.35,
-    }
-
-    # Model intercept corresponding to baseline population prevalence (~10-12%)
-    BASE_SCORE: float = -2.10
 
     FEATURE_LABELS: dict[str, str] = {
         "glucose": "Plasma Glucose (mg/dL)",
         "bmi": "Body Mass Index (kg/m²)",
-        "age": "Patient Age",
+        "age": "Patient Age (years)",
         "blood_pressure": "Diastolic Blood Pressure (mm Hg)",
         "insulin": "Serum Insulin (μU/mL)",
         "pregnancies": "Number of Pregnancies",
         "skin_thickness": "Skin Fold Thickness (mm)",
-        "hba1c": "Glycated Hemoglobin (HbA1c %)",
         "diabetes_pedigree_function": "Genetic Pedigree Score",
     }
 
+    def __init__(self) -> None:
+        self.model = None
+        self.clf = None
+        self.imputer = None
+        self.scaler = None
+        self.explainer: Optional[shap.TreeExplainer] = None
+
+        if MODEL_PATH.exists():
+            try:
+                self.model = joblib.load(MODEL_PATH)
+                self.clf = self.model.named_steps.get("classifier")
+                self.imputer = self.model.named_steps.get("imputer")
+                self.scaler = self.model.named_steps.get("scaler")
+                if self.clf is not None:
+                    self.explainer = shap.TreeExplainer(self.clf)
+                logger.info("Loaded trained Diabetes model and initialized TreeExplainer from %s", MODEL_PATH)
+            except Exception as exc:
+                logger.warning("Failed to load Diabetes model: %s", exc)
+
     def predict(self, input_data: DiabetesPredictionInput) -> PredictionResponse:
-        """Run inference and compute SHAP explanation for diabetes risk."""
+        """Run real inference on trained Scikit-Learn model and compute TreeSHAP explanation."""
         raw_dict = input_data.model_dump(exclude_none=True)
 
-        # Build feature vector incorporating defaults for missing optional features
         features: dict[str, float] = {}
-        for feat in self.WEIGHTS:
+        for feat in self.FEATURE_COLS:
             if feat in raw_dict and raw_dict[feat] is not None:
                 features[feat] = float(raw_dict[feat])
             else:
-                features[feat] = self.BASELINES[feat]
+                features[feat] = self.BASELINES.get(feat, 0.0)
 
-        explanation = compute_shap_explanations(
+        if self.model is None:
+            raise RuntimeError("Diabetes prediction model artifact is not loaded.")
+
+        # Build DataFrame with exact feature columns in trained order
+        df = pd.DataFrame([{col: features[col] for col in self.FEATURE_COLS}])
+
+        # Real model inference
+        prob = float(self.model.predict_proba(df[self.FEATURE_COLS])[0, 1])
+
+        # Preprocess features for TreeSHAP
+        X_imp = self.imputer.transform(df[self.FEATURE_COLS]) if self.imputer else df[self.FEATURE_COLS].values
+        X_trans = self.scaler.transform(X_imp) if self.scaler else X_imp
+
+        # Compute authentic TreeSHAP feature attributions
+        explanation = compute_tree_shap_explanations(
+            explainer=self.explainer,
+            X_transformed=X_trans,
             features=features,
-            weights=self.WEIGHTS,
-            baselines=self.BASELINES,
-            scales=self.SCALES,
-            base_score=self.BASE_SCORE,
+            feature_cols=self.FEATURE_COLS,
             feature_labels=self.FEATURE_LABELS,
             disease_name=self.DISEASE_NAME,
+            disease_probability=prob,
         )
 
-        logit = self.BASE_SCORE + float(explanation["total_impact"])
-        prob = sigmoid(logit)
-        explanation["disease_probability"] = round(prob, 4)
-
-        if prob >= 0.65:
+        if prob >= 0.50:
             prediction_label = "High Risk of Diabetes (Positive)"
-            confidence = round(prob, 4)
-        elif prob >= 0.40:
-            prediction_label = "Moderate Risk / Prediabetic State"
             confidence = round(prob, 4)
         else:
             prediction_label = "Low Risk of Diabetes (Negative)"

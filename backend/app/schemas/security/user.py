@@ -14,7 +14,7 @@ from app.schemas.security.role import RoleRead
 class UserBase(BaseModel):
     """Base attributes for User DTO."""
 
-    email: EmailStr = Field(..., description="Unique user email address")
+    email: str = Field(..., max_length=255, description="Unique user email address")
     first_name: str = Field(..., max_length=100, description="First name")
     last_name: str = Field(..., max_length=100, description="Last name")
     phone: Optional[str] = Field(None, max_length=20, description="Contact phone number")
@@ -23,6 +23,7 @@ class UserBase(BaseModel):
         "pending", description="Account status (active, pending, suspended, locked, deactivated)"
     )
     hospital_id: Optional[uuid.UUID] = Field(None, description="Primary hospital affiliation ID")
+    patient_id: Optional[uuid.UUID] = Field(None, description="Linked patient profile ID if patient user")
     is_mfa_enabled: bool = Field(
         False, description="Whether Multi-Factor Authentication is enabled"
     )
@@ -70,13 +71,14 @@ class UserCreate(UserBase):
 class UserUpdate(BaseModel):
     """Schema for updating User profile."""
 
-    email: Optional[EmailStr] = None
+    email: Optional[str] = None
     first_name: Optional[str] = Field(None, max_length=100)
     last_name: Optional[str] = Field(None, max_length=100)
     phone: Optional[str] = Field(None, max_length=20)
     avatar_url: Optional[str] = Field(None, max_length=500)
     status: Optional[str] = None
     hospital_id: Optional[uuid.UUID] = None
+    patient_id: Optional[uuid.UUID] = None
     is_mfa_enabled: Optional[bool] = None
     password: Optional[str] = Field(None, min_length=8, max_length=128)
 

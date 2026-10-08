@@ -35,6 +35,15 @@ from app.schemas.core.problem_list import (
     ProblemListUpdate,
 )
 from app.security import RequirePermission, get_current_active_user
+from app.security.rbac import (
+    get_patient_id_for_user,
+    is_doctor,
+    is_hospital_admin,
+    is_patient,
+    is_researcher,
+    is_super_admin,
+    verify_patient_access,
+)
 from app.services.audit import log_audit_event, log_patient_access_audit
 
 logger = logging.getLogger(__name__)
@@ -58,6 +67,14 @@ async def create_diagnosis(
     _auth: Annotated[bool, Depends(RequirePermission("diagnosis", "create"))],
 ) -> Diagnosis:
     """Create a new diagnosis."""
+    raw_user = getattr(current_user, "_user", current_user)
+    if is_researcher(raw_user) or is_patient(raw_user):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Access denied: Only clinical providers and administrators can create diagnoses.",
+        )
+    await verify_patient_access(current_user, diagnosis_in.patient_id, db)
+
     user_id = current_user.id
     diagnosis = Diagnosis(
         encounter_id=diagnosis_in.encounter_id,
@@ -101,6 +118,7 @@ async def create_diagnosis(
 )
 async def list_diagnoses(
     db: Annotated[AsyncSession, Depends(get_db)],
+    current_user: Annotated[User, Depends(get_current_active_user)],
     _auth: Annotated[bool, Depends(RequirePermission("diagnosis", "read"))],
     patient_id: Optional[uuid.UUID] = Query(None, description="Filter by Patient ID"),
     encounter_id: Optional[uuid.UUID] = Query(None, description="Filter by Encounter ID"),
@@ -114,10 +132,28 @@ async def list_diagnoses(
     order: str = Query("desc", pattern="^(asc|desc)$", description="Sort order (asc or desc)"),
 ) -> DiagnosisPaginatedResponse:
     """Retrieve filtered and paginated diagnoses."""
+    raw_user = getattr(current_user, "_user", current_user)
+    if is_researcher(raw_user):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Access denied: Researchers cannot access clinical diagnoses.",
+        )
+
     stmt = select(Diagnosis).where(Diagnosis.is_deleted == False)
 
-    if patient_id:
+    if is_patient(raw_user):
+        p_id = await get_patient_id_for_user(raw_user, db)
+        if not p_id:
+            return DiagnosisPaginatedResponse(items=[], total=0, page=page, page_size=page_size, total_pages=0)
+        stmt = stmt.where(Diagnosis.patient_id == p_id)
+    elif (is_doctor(raw_user) or is_hospital_admin(raw_user)) and getattr(raw_user, "hospital_id", None):
+        from app.models.core.patient import Patient
+        stmt = stmt.join(Patient, Diagnosis.patient_id == Patient.id).where(Patient.hospital_id == raw_user.hospital_id)
+        if patient_id:
+            stmt = stmt.where(Diagnosis.patient_id == patient_id)
+    elif patient_id:
         stmt = stmt.where(Diagnosis.patient_id == patient_id)
+
     if encounter_id:
         stmt = stmt.where(Diagnosis.encounter_id == encounter_id)
     if doctor_id:
@@ -168,6 +204,13 @@ async def get_diagnosis(
     _auth: Annotated[bool, Depends(RequirePermission("diagnosis", "read"))],
 ) -> Diagnosis:
     """Get diagnosis by ID with HIPAA access audit logging."""
+    raw_user = getattr(current_user, "_user", current_user)
+    if is_researcher(raw_user):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Access denied: Researchers cannot access clinical diagnoses.",
+        )
+
     stmt = select(Diagnosis).where(Diagnosis.id == diagnosis_id, Diagnosis.is_deleted == False)
     diagnosis = (await db.execute(stmt)).scalar_one_or_none()
     if not diagnosis:
@@ -177,13 +220,14 @@ async def get_diagnosis(
         )
 
     if diagnosis.patient_id:
+        await verify_patient_access(current_user, diagnosis.patient_id, db)
         try:
             await log_patient_access_audit(
                 db=db,
                 user_id=current_user.id,
                 patient_id=diagnosis.patient_id,
                 action="diagnosis.read",
-                details={"diagnosis_id": str(diagnosis.id), "code": diagnosis.code},
+                details={"diagnosis_id": str(diagnosis.id), "code": diagnosis.icd10_code},
             )
         except Exception as exc:
             logger.debug("Diagnosis access audit notice: %s", exc)
@@ -205,7 +249,13 @@ async def update_diagnosis(
     _auth: Annotated[bool, Depends(RequirePermission("diagnosis", "create"))],
 ) -> Diagnosis:
     """Update existing diagnosis."""
-    user_id = current_user.id
+    raw_user = getattr(current_user, "_user", current_user)
+    if is_researcher(raw_user) or is_patient(raw_user):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Access denied: Only clinical providers and administrators can update diagnoses.",
+        )
+
     stmt = select(Diagnosis).where(Diagnosis.id == diagnosis_id, Diagnosis.is_deleted == False)
     diagnosis = (await db.execute(stmt)).scalar_one_or_none()
     if not diagnosis:
@@ -214,6 +264,10 @@ async def update_diagnosis(
             detail=f"Diagnosis '{diagnosis_id}' not found",
         )
 
+    if diagnosis.patient_id:
+        await verify_patient_access(current_user, diagnosis.patient_id, db)
+
+    user_id = current_user.id
     update_data = diagnosis_in.model_dump(exclude_unset=True)
     for field, value in update_data.items():
         setattr(diagnosis, field, value)
@@ -247,7 +301,13 @@ async def delete_diagnosis(
     _auth: Annotated[bool, Depends(RequirePermission("diagnosis", "create"))],
 ) -> None:
     """Soft delete diagnosis."""
-    user_id = current_user.id
+    raw_user = getattr(current_user, "_user", current_user)
+    if is_researcher(raw_user) or is_patient(raw_user):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Access denied: Only clinical providers and administrators can delete diagnoses.",
+        )
+
     stmt = select(Diagnosis).where(Diagnosis.id == diagnosis_id, Diagnosis.is_deleted == False)
     diagnosis = (await db.execute(stmt)).scalar_one_or_none()
     if not diagnosis:
@@ -256,6 +316,10 @@ async def delete_diagnosis(
             detail=f"Diagnosis '{diagnosis_id}' not found",
         )
 
+    if diagnosis.patient_id:
+        await verify_patient_access(current_user, diagnosis.patient_id, db)
+
+    user_id = current_user.id
     now = datetime.now(timezone.utc)
     diagnosis.is_deleted = True
     diagnosis.deleted_at = now
@@ -288,6 +352,14 @@ async def create_problem_list_item(
     _auth: Annotated[bool, Depends(RequirePermission("diagnosis", "create"))],
 ) -> ProblemList:
     """Create a new problem list entry."""
+    raw_user = getattr(current_user, "_user", current_user)
+    if is_researcher(raw_user) or is_patient(raw_user):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Access denied: Only clinical providers and administrators can create problem list entries.",
+        )
+    await verify_patient_access(current_user, problem_in.patient_id, db)
+
     user_id = current_user.id
     problem = ProblemList(
         patient_id=problem_in.patient_id,
@@ -326,6 +398,7 @@ async def create_problem_list_item(
 )
 async def list_problem_list_items(
     db: Annotated[AsyncSession, Depends(get_db)],
+    current_user: Annotated[User, Depends(get_current_active_user)],
     _auth: Annotated[bool, Depends(RequirePermission("diagnosis", "read"))],
     patient_id: Optional[uuid.UUID] = Query(None, description="Filter by Patient ID"),
     status_filter: Optional[str] = Query(None, alias="status", description="Filter by status"),
@@ -336,10 +409,28 @@ async def list_problem_list_items(
     order: str = Query("desc", pattern="^(asc|desc)$", description="Sort order (asc or desc)"),
 ) -> ProblemListPaginatedResponse:
     """Retrieve filtered and paginated problem list entries."""
+    raw_user = getattr(current_user, "_user", current_user)
+    if is_researcher(raw_user):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Access denied: Researchers cannot access clinical problem lists.",
+        )
+
     stmt = select(ProblemList).where(ProblemList.is_deleted == False)
 
-    if patient_id:
+    if is_patient(raw_user):
+        p_id = await get_patient_id_for_user(raw_user, db)
+        if not p_id:
+            return ProblemListPaginatedResponse(items=[], total=0, page=page, page_size=page_size, total_pages=0)
+        stmt = stmt.where(ProblemList.patient_id == p_id)
+    elif (is_doctor(raw_user) or is_hospital_admin(raw_user)) and getattr(raw_user, "hospital_id", None):
+        from app.models.core.patient import Patient
+        stmt = stmt.join(Patient, ProblemList.patient_id == Patient.id).where(Patient.hospital_id == raw_user.hospital_id)
+        if patient_id:
+            stmt = stmt.where(ProblemList.patient_id == patient_id)
+    elif patient_id:
         stmt = stmt.where(ProblemList.patient_id == patient_id)
+
     if status_filter:
         stmt = stmt.where(ProblemList.status == status_filter)
     if is_chronic is not None:
@@ -380,9 +471,17 @@ async def list_problem_list_items(
 async def get_problem_list_item(
     problem_id: uuid.UUID,
     db: Annotated[AsyncSession, Depends(get_db)],
+    current_user: Annotated[User, Depends(get_current_active_user)],
     _auth: Annotated[bool, Depends(RequirePermission("diagnosis", "read"))],
 ) -> ProblemList:
     """Get problem list item by ID."""
+    raw_user = getattr(current_user, "_user", current_user)
+    if is_researcher(raw_user):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Access denied: Researchers cannot access clinical problem lists.",
+        )
+
     stmt = select(ProblemList).where(ProblemList.id == problem_id, ProblemList.is_deleted == False)
     problem = (await db.execute(stmt)).scalar_one_or_none()
     if not problem:
@@ -390,6 +489,10 @@ async def get_problem_list_item(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=f"Problem list item '{problem_id}' not found",
         )
+
+    if problem.patient_id:
+        await verify_patient_access(current_user, problem.patient_id, db)
+
     return problem
 
 
@@ -407,7 +510,13 @@ async def update_problem_list_item(
     _auth: Annotated[bool, Depends(RequirePermission("diagnosis", "create"))],
 ) -> ProblemList:
     """Update existing problem list entry."""
-    user_id = current_user.id
+    raw_user = getattr(current_user, "_user", current_user)
+    if is_researcher(raw_user) or is_patient(raw_user):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Access denied: Only clinical providers and administrators can modify problem lists.",
+        )
+
     stmt = select(ProblemList).where(ProblemList.id == problem_id, ProblemList.is_deleted == False)
     problem = (await db.execute(stmt)).scalar_one_or_none()
     if not problem:
@@ -416,10 +525,14 @@ async def update_problem_list_item(
             detail=f"Problem list item '{problem_id}' not found",
         )
 
+    if problem.patient_id:
+        await verify_patient_access(current_user, problem.patient_id, db)
+
     update_data = problem_in.model_dump(exclude_unset=True)
     for field, value in update_data.items():
         setattr(problem, field, value)
 
+    user_id = current_user.id
     problem.updated_by = user_id
     problem.updated_at = datetime.now(timezone.utc)
     await db.commit()
@@ -449,7 +562,13 @@ async def delete_problem_list_item(
     _auth: Annotated[bool, Depends(RequirePermission("diagnosis", "create"))],
 ) -> None:
     """Soft delete problem list item."""
-    user_id = current_user.id
+    raw_user = getattr(current_user, "_user", current_user)
+    if is_researcher(raw_user) or is_patient(raw_user):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Access denied: Only clinical providers and administrators can modify problem lists.",
+        )
+
     stmt = select(ProblemList).where(ProblemList.id == problem_id, ProblemList.is_deleted == False)
     problem = (await db.execute(stmt)).scalar_one_or_none()
     if not problem:
@@ -458,6 +577,10 @@ async def delete_problem_list_item(
             detail=f"Problem list item '{problem_id}' not found",
         )
 
+    if problem.patient_id:
+        await verify_patient_access(current_user, problem.patient_id, db)
+
+    user_id = current_user.id
     now = datetime.now(timezone.utc)
     problem.is_deleted = True
     problem.deleted_at = now
@@ -472,3 +595,4 @@ async def delete_problem_list_item(
         resource_id=str(problem.id),
         details={"deleted_at": str(now)},
     )
+

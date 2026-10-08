@@ -75,6 +75,10 @@ class AppointmentRead(AppointmentBase):
     is_deleted: bool = False
 
     appointment_type_obj: Optional[AppointmentTypeRead] = None
+    patient_name: Optional[str] = None
+    doctor_name: Optional[str] = None
+    hospital_name: Optional[str] = None
+    department_name: Optional[str] = None
 
 
 class AppointmentPaginatedResponse(BaseModel):

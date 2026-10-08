@@ -35,6 +35,15 @@ from app.schemas.core.vital_signs import (
     VitalSignsUpdate,
 )
 from app.security import RequirePermission, get_current_active_user
+from app.security.rbac import (
+    get_patient_id_for_user,
+    is_doctor,
+    is_hospital_admin,
+    is_patient,
+    is_researcher,
+    is_super_admin,
+    verify_patient_access,
+)
 from app.services.audit import log_audit_event, log_patient_access_audit
 
 logger = logging.getLogger(__name__)
@@ -58,6 +67,14 @@ async def create_observation(
     _auth: Annotated[bool, Depends(RequirePermission("observation", "create"))],
 ) -> Observation:
     """Create a new clinical observation."""
+    raw_user = getattr(current_user, "_user", current_user)
+    if is_researcher(raw_user) or is_patient(raw_user):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Access denied: Only clinical providers and administrators can create observations.",
+        )
+    await verify_patient_access(current_user, observation_in.patient_id, db)
+
     user_id = current_user.id
     observation = Observation(
         patient_id=observation_in.patient_id,
@@ -105,6 +122,7 @@ async def create_observation(
 )
 async def list_observations(
     db: Annotated[AsyncSession, Depends(get_db)],
+    current_user: Annotated[User, Depends(get_current_active_user)],
     _auth: Annotated[bool, Depends(RequirePermission("observation", "read"))],
     patient_id: Optional[uuid.UUID] = Query(None, description="Filter by Patient ID"),
     encounter_id: Optional[uuid.UUID] = Query(None, description="Filter by Encounter ID"),
@@ -116,10 +134,28 @@ async def list_observations(
     order: str = Query("desc", pattern="^(asc|desc)$", description="Sort order (asc or desc)"),
 ) -> ObservationPaginatedResponse:
     """Retrieve filtered and paginated clinical observations."""
+    raw_user = getattr(current_user, "_user", current_user)
+    if is_researcher(raw_user):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Access denied: Researchers cannot access clinical observations.",
+        )
+
     stmt = select(Observation).where(Observation.is_deleted == False)
 
-    if patient_id:
+    if is_patient(raw_user):
+        p_id = await get_patient_id_for_user(raw_user, db)
+        if not p_id:
+            return ObservationPaginatedResponse(items=[], total=0, page=page, page_size=page_size, total_pages=0)
+        stmt = stmt.where(Observation.patient_id == p_id)
+    elif (is_doctor(raw_user) or is_hospital_admin(raw_user)) and getattr(raw_user, "hospital_id", None):
+        from app.models.core.patient import Patient
+        stmt = stmt.join(Patient, Observation.patient_id == Patient.id).where(Patient.hospital_id == raw_user.hospital_id)
+        if patient_id:
+            stmt = stmt.where(Observation.patient_id == patient_id)
+    elif patient_id:
         stmt = stmt.where(Observation.patient_id == patient_id)
+
     if encounter_id:
         stmt = stmt.where(Observation.encounter_id == encounter_id)
     if category:
@@ -166,6 +202,13 @@ async def get_observation(
     _auth: Annotated[bool, Depends(RequirePermission("observation", "read"))],
 ) -> Observation:
     """Get observation by ID with HIPAA access audit logging."""
+    raw_user = getattr(current_user, "_user", current_user)
+    if is_researcher(raw_user):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Access denied: Researchers cannot access clinical observations.",
+        )
+
     stmt = select(Observation).where(Observation.id == observation_id, Observation.is_deleted == False)
     observation = (await db.execute(stmt)).scalar_one_or_none()
     if not observation:
@@ -175,13 +218,14 @@ async def get_observation(
         )
 
     if observation.patient_id:
+        await verify_patient_access(current_user, observation.patient_id, db)
         try:
             await log_patient_access_audit(
                 db=db,
                 user_id=current_user.id,
                 patient_id=observation.patient_id,
                 action="observation.read",
-                details={"observation_id": str(observation.id), "code": observation.code},
+                details={"observation_id": str(observation.id), "code": observation.observation_code},
             )
         except Exception as exc:
             logger.debug("Observation access audit notice: %s", exc)
@@ -203,7 +247,13 @@ async def update_observation(
     _auth: Annotated[bool, Depends(RequirePermission("observation", "create"))],
 ) -> Observation:
     """Update existing observation record."""
-    user_id = current_user.id
+    raw_user = getattr(current_user, "_user", current_user)
+    if is_researcher(raw_user) or is_patient(raw_user):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Access denied: Only clinical providers and administrators can update observations.",
+        )
+
     stmt = select(Observation).where(Observation.id == observation_id, Observation.is_deleted == False)
     observation = (await db.execute(stmt)).scalar_one_or_none()
     if not observation:
@@ -212,6 +262,10 @@ async def update_observation(
             detail=f"Observation '{observation_id}' not found",
         )
 
+    if observation.patient_id:
+        await verify_patient_access(current_user, observation.patient_id, db)
+
+    user_id = current_user.id
     update_data = observation_in.model_dump(exclude_unset=True)
     for field, value in update_data.items():
         setattr(observation, field, value)
@@ -245,7 +299,13 @@ async def delete_observation(
     _auth: Annotated[bool, Depends(RequirePermission("observation", "create"))],
 ) -> None:
     """Soft delete observation."""
-    user_id = current_user.id
+    raw_user = getattr(current_user, "_user", current_user)
+    if is_researcher(raw_user) or is_patient(raw_user):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Access denied: Only clinical providers and administrators can delete observations.",
+        )
+
     stmt = select(Observation).where(Observation.id == observation_id, Observation.is_deleted == False)
     observation = (await db.execute(stmt)).scalar_one_or_none()
     if not observation:
@@ -254,6 +314,10 @@ async def delete_observation(
             detail=f"Observation '{observation_id}' not found",
         )
 
+    if observation.patient_id:
+        await verify_patient_access(current_user, observation.patient_id, db)
+
+    user_id = current_user.id
     now = datetime.now(timezone.utc)
     observation.is_deleted = True
     observation.deleted_at = now
@@ -286,6 +350,14 @@ async def create_vital_signs(
     _auth: Annotated[bool, Depends(RequirePermission("observation", "create"))],
 ) -> VitalSigns:
     """Create a new vital signs record."""
+    raw_user = getattr(current_user, "_user", current_user)
+    if is_researcher(raw_user) or is_patient(raw_user):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Access denied: Only clinical providers and administrators can record vital signs.",
+        )
+    await verify_patient_access(current_user, vitals_in.patient_id, db)
+
     user_id = current_user.id
     vitals = VitalSigns(
         patient_id=vitals_in.patient_id,
@@ -333,6 +405,7 @@ async def create_vital_signs(
 )
 async def list_vital_signs(
     db: Annotated[AsyncSession, Depends(get_db)],
+    current_user: Annotated[User, Depends(get_current_active_user)],
     _auth: Annotated[bool, Depends(RequirePermission("observation", "read"))],
     patient_id: Optional[uuid.UUID] = Query(None, description="Filter by Patient ID"),
     encounter_id: Optional[uuid.UUID] = Query(None, description="Filter by Encounter ID"),
@@ -342,10 +415,28 @@ async def list_vital_signs(
     order: str = Query("desc", pattern="^(asc|desc)$", description="Sort order (asc or desc)"),
 ) -> VitalSignsPaginatedResponse:
     """Retrieve filtered and paginated vital signs records."""
+    raw_user = getattr(current_user, "_user", current_user)
+    if is_researcher(raw_user):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Access denied: Researchers cannot access clinical vital signs.",
+        )
+
     stmt = select(VitalSigns).where(VitalSigns.is_deleted == False)
 
-    if patient_id:
+    if is_patient(raw_user):
+        p_id = await get_patient_id_for_user(raw_user, db)
+        if not p_id:
+            return VitalSignsPaginatedResponse(items=[], total=0, page=page, page_size=page_size, total_pages=0)
+        stmt = stmt.where(VitalSigns.patient_id == p_id)
+    elif (is_doctor(raw_user) or is_hospital_admin(raw_user)) and getattr(raw_user, "hospital_id", None):
+        from app.models.core.patient import Patient
+        stmt = stmt.join(Patient, VitalSigns.patient_id == Patient.id).where(Patient.hospital_id == raw_user.hospital_id)
+        if patient_id:
+            stmt = stmt.where(VitalSigns.patient_id == patient_id)
+    elif patient_id:
         stmt = stmt.where(VitalSigns.patient_id == patient_id)
+
     if encounter_id:
         stmt = stmt.where(VitalSigns.encounter_id == encounter_id)
 
@@ -388,6 +479,13 @@ async def get_vital_signs(
     _auth: Annotated[bool, Depends(RequirePermission("observation", "read"))],
 ) -> VitalSigns:
     """Get vital signs by ID with HIPAA access audit logging."""
+    raw_user = getattr(current_user, "_user", current_user)
+    if is_researcher(raw_user):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Access denied: Researchers cannot access clinical vital signs.",
+        )
+
     stmt = select(VitalSigns).where(VitalSigns.id == vitals_id, VitalSigns.is_deleted == False)
     vitals = (await db.execute(stmt)).scalar_one_or_none()
     if not vitals:
@@ -397,6 +495,7 @@ async def get_vital_signs(
         )
 
     if vitals.patient_id:
+        await verify_patient_access(current_user, vitals.patient_id, db)
         try:
             await log_patient_access_audit(
                 db=db,
@@ -425,7 +524,13 @@ async def update_vital_signs(
     _auth: Annotated[bool, Depends(RequirePermission("observation", "create"))],
 ) -> VitalSigns:
     """Update existing vital signs record."""
-    user_id = current_user.id
+    raw_user = getattr(current_user, "_user", current_user)
+    if is_researcher(raw_user) or is_patient(raw_user):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Access denied: Only clinical providers and administrators can update vital signs.",
+        )
+
     stmt = select(VitalSigns).where(VitalSigns.id == vitals_id, VitalSigns.is_deleted == False)
     vitals = (await db.execute(stmt)).scalar_one_or_none()
     if not vitals:
@@ -434,6 +539,10 @@ async def update_vital_signs(
             detail=f"Vital signs record '{vitals_id}' not found",
         )
 
+    if vitals.patient_id:
+        await verify_patient_access(current_user, vitals.patient_id, db)
+
+    user_id = current_user.id
     update_data = vitals_in.model_dump(exclude_unset=True)
     for field, value in update_data.items():
         setattr(vitals, field, value)
@@ -467,7 +576,13 @@ async def delete_vital_signs(
     _auth: Annotated[bool, Depends(RequirePermission("observation", "create"))],
 ) -> None:
     """Soft delete vital signs record."""
-    user_id = current_user.id
+    raw_user = getattr(current_user, "_user", current_user)
+    if is_researcher(raw_user) or is_patient(raw_user):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Access denied: Only clinical providers and administrators can delete vital signs.",
+        )
+
     stmt = select(VitalSigns).where(VitalSigns.id == vitals_id, VitalSigns.is_deleted == False)
     vitals = (await db.execute(stmt)).scalar_one_or_none()
     if not vitals:
@@ -476,6 +591,10 @@ async def delete_vital_signs(
             detail=f"Vital signs record '{vitals_id}' not found",
         )
 
+    if vitals.patient_id:
+        await verify_patient_access(current_user, vitals.patient_id, db)
+
+    user_id = current_user.id
     now = datetime.now(timezone.utc)
     vitals.is_deleted = True
     vitals.deleted_at = now

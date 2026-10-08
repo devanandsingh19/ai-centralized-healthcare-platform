@@ -24,11 +24,14 @@ from app.security.auth import get_current_active_user
 
 
 # ── Permission & Role Utilities ────────────────────────────────
-def check_user_role(user: User, role_name: str) -> bool:
+def check_user_role(user: Any, role_name: str) -> bool:
     """Check if the user has the specified role assigned."""
     if not user:
         return False
-    user_roles = user.__dict__.get("user_roles") or getattr(user, "user_roles", [])
+    user = getattr(user, "_user", user)
+    user_roles = user.__dict__.get("user_roles") if hasattr(user, "__dict__") else []
+    if not user_roles:
+        user_roles = getattr(user, "user_roles", [])
     for ur in user_roles:
         if getattr(ur, "is_deleted", False):
             continue
@@ -38,12 +41,15 @@ def check_user_role(user: User, role_name: str) -> bool:
     return False
 
 
-def check_user_any_role(user: User, role_names: Sequence[str]) -> bool:
+def check_user_any_role(user: Any, role_names: Sequence[str]) -> bool:
     """Check if the user has at least one of the specified roles."""
     if not user:
         return False
+    user = getattr(user, "_user", user)
     target_roles = set(role_names)
-    user_roles = user.__dict__.get("user_roles") or getattr(user, "user_roles", [])
+    user_roles = user.__dict__.get("user_roles") if hasattr(user, "__dict__") else []
+    if not user_roles:
+        user_roles = getattr(user, "user_roles", [])
     for ur in user_roles:
         if getattr(ur, "is_deleted", False):
             continue
@@ -53,7 +59,7 @@ def check_user_any_role(user: User, role_names: Sequence[str]) -> bool:
     return False
 
 
-def check_user_permission(user: User, resource: str, action: str) -> bool:
+def check_user_permission(user: Any, resource: str, action: str) -> bool:
     """
     Check if the user has permission for a specific resource and action.
 
@@ -61,8 +67,11 @@ def check_user_permission(user: User, resource: str, action: str) -> bool:
     """
     if not user:
         return False
+    user = getattr(user, "_user", user)
 
-    user_roles = user.__dict__.get("user_roles") or getattr(user, "user_roles", [])
+    user_roles = user.__dict__.get("user_roles") if hasattr(user, "__dict__") else []
+    if not user_roles:
+        user_roles = getattr(user, "user_roles", [])
 
     for ur in user_roles:
         if getattr(ur, "is_deleted", False):
@@ -294,3 +303,132 @@ def require_role(role_name: str) -> Callable[..., Any]:
         return wrapper
 
     return decorator
+
+
+# ── Enhanced Multi-Tenant Scoping & Role Helpers ──────────────
+def get_user_role_names(user: User) -> list[str]:
+    """Retrieve all active role names assigned to user."""
+    roles = []
+    user_roles = user.__dict__.get("user_roles") or getattr(user, "user_roles", [])
+    for ur in user_roles:
+        if getattr(ur, "is_deleted", False):
+            continue
+        role = getattr(ur, "role", None)
+        if role and not getattr(role, "is_deleted", False):
+            roles.append(role.name)
+    return roles
+
+
+def is_super_admin(user: User) -> bool:
+    return check_user_role(user, "super_admin")
+
+
+def is_hospital_admin(user: User) -> bool:
+    return check_user_role(user, "hospital_admin")
+
+
+def is_doctor(user: User) -> bool:
+    return check_user_role(user, "doctor")
+
+
+def is_patient(user: User) -> bool:
+    return check_user_role(user, "patient")
+
+
+def is_researcher(user: User) -> bool:
+    return check_user_role(user, "researcher")
+
+
+class RequireClinicalRole:
+    """FastAPI dependency: Requires doctor, nurse, or super_admin."""
+
+    def __call__(self, user: User = Depends(get_current_active_user)) -> User:
+        if not check_user_any_role(user, ["doctor", "nurse", "super_admin"]):
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Access denied: Clinical diagnosis and care operations are restricted to licensed physicians and clinical staff.",
+            )
+        return user
+
+
+class RequireResearchRole:
+    """FastAPI dependency: Requires researcher or super_admin."""
+
+    def __call__(self, user: User = Depends(get_current_active_user)) -> User:
+        if not check_user_any_role(user, ["researcher", "super_admin"]):
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Access denied: Research data operations are restricted to approved clinical researchers.",
+            )
+        return user
+
+
+async def verify_patient_access(current_user: Any, patient_id: uuid.UUID, db: AsyncSession) -> None:
+    """
+    Enforce multi-tenant and role-based patient record isolation.
+    - super_admin: System-wide access.
+    - hospital_admin: Can access patients registered at their hospital.
+    - doctor: Can access patients registered at their affiliated hospital.
+    - patient: Can ONLY access their own patient profile (patient_id match or email match).
+    - researcher: Denied direct clinical patient record access (403).
+    """
+    current_user = getattr(current_user, "_user", current_user)
+    if is_super_admin(current_user):
+        return
+
+    if is_researcher(current_user):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Access denied: Researchers are prohibited from accessing identifiable patient health records directly. Please use the de-identified research portal.",
+        )
+
+    # Fetch patient's hospital_id and email for validation
+    from app.models.core.patient import Patient
+    stmt = select(Patient.id, Patient.hospital_id, Patient.email).where(
+        Patient.id == patient_id, Patient.is_deleted.is_(False)
+    )
+    p_row = (await db.execute(stmt)).first()
+    if not p_row:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Patient {patient_id} not found.",
+        )
+    p_id, p_hosp_id, p_email = p_row
+
+    if is_patient(current_user):
+        # Patient can ONLY access their own record
+        if current_user.patient_id and current_user.patient_id == patient_id:
+            return
+        if current_user.email and p_email and current_user.email.lower().strip() == p_email.lower().strip():
+            return
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Access denied: You are only authorized to view your own personal health records.",
+        )
+
+    if is_hospital_admin(current_user):
+        if current_user.hospital_id and current_user.hospital_id != p_hosp_id:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Access denied: Patient belongs to another hospital facility outside your administrative domain.",
+            )
+        return
+
+    if is_doctor(current_user):
+        if current_user.hospital_id and current_user.hospital_id != p_hosp_id:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Access denied: Patient is registered with another hospital facility outside your clinical practice network.",
+            )
+        return
+
+
+async def get_patient_id_for_user(user: Any, db: AsyncSession) -> Optional[uuid.UUID]:
+    """Resolve patient_id for a patient user account."""
+    user = getattr(user, "_user", user)
+    if getattr(user, "patient_id", None):
+        return user.patient_id
+    from app.models.core.patient import Patient
+    stmt = select(Patient.id).where(Patient.email == user.email, Patient.is_deleted.is_(False))
+    return (await db.execute(stmt)).scalar_one_or_none()
+

@@ -8,7 +8,9 @@ from __future__ import annotations
 
 import io
 import logging
+from pathlib import Path
 
+import torch
 from PIL import Image
 from torchvision import transforms
 
@@ -17,6 +19,8 @@ from app.services.prediction.imaging.gradcam import GradCAM
 from app.services.prediction.imaging.model import MedicalVisionCNN
 
 logger = logging.getLogger(__name__)
+
+MODEL_WEIGHTS_PATH = Path(__file__).resolve().parents[4] / "models" / "imaging" / "pneumonia_cnn.pth"
 
 
 class ImagePredictionService:
@@ -27,6 +31,13 @@ class ImagePredictionService:
 
     def __init__(self) -> None:
         self.model = MedicalVisionCNN()
+        if MODEL_WEIGHTS_PATH.exists():
+            try:
+                state_dict = torch.load(MODEL_WEIGHTS_PATH, map_location="cpu", weights_only=True)
+                self.model.load_state_dict(state_dict)
+                logger.info("Loaded trained PyTorch imaging weights from %s", MODEL_WEIGHTS_PATH)
+            except Exception as exc:
+                logger.warning("Could not load imaging weights from %s: %s", MODEL_WEIGHTS_PATH, exc)
         self.model.eval()
         self.gradcam = GradCAM(self.model)
 

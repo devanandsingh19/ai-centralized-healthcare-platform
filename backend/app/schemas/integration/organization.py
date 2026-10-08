@@ -18,7 +18,7 @@ class OrganizationBase(BaseModel):
         "private", max_length=50, description="Organization type (government, private, etc.)"
     )
     license_number: Optional[str] = Field(None, max_length=100)
-    email: EmailStr = Field(..., description="Official contact email")
+    email: str = Field(..., description="Official contact email")
     phone: str = Field(..., max_length=20, description="Primary contact phone")
     website: Optional[str] = Field(None, max_length=500)
     address_line_1: str = Field(..., description="Primary street address")

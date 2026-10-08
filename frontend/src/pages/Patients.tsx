@@ -22,7 +22,19 @@ import {
   Building2,
   Clock
 } from 'lucide-react';
-import { usePatients, useEncounters, useLabOrders, usePrescriptions, useMedicalDocuments, useImagingStudies } from '../services/api';
+import {
+  usePatients,
+  useEncounters,
+  useLabOrders,
+  usePrescriptions,
+  useMedicalDocuments,
+  useImagingStudies,
+  usePatientTimeline,
+  usePatientVitals,
+  usePatientDiagnoses,
+  usePatientAllergies,
+  usePatientImmunizations
+} from '../services/api';
 import { Patient } from '../types';
 import { Badge } from '../components/common/Badge';
 
@@ -55,6 +67,20 @@ export const Patients: React.FC = () => {
 
   const [selectedPatient, setSelectedPatient] = useState<Patient | null>(null);
   const [isMergeModalOpen, setIsMergeModalOpen] = useState(false);
+
+  const { data: timelineEvents } = usePatientTimeline(selectedPatient?.id);
+  const { data: vitalsList } = usePatientVitals(selectedPatient?.id);
+  const { data: diagnosesList } = usePatientDiagnoses(selectedPatient?.id);
+  const { data: allergiesList } = usePatientAllergies(selectedPatient?.id);
+  const { data: immunizationsList } = usePatientImmunizations(selectedPatient?.id);
+
+  const latestVitals = vitalsList && vitalsList.length > 0 ? vitalsList[0] : null;
+  const bpDisplay = latestVitals ? `${latestVitals.systolic_bp}/${latestVitals.diastolic_bp} mmHg` : 'No recorded value';
+  const hrDisplay = latestVitals?.heart_rate ? `${latestVitals.heart_rate} bpm` : 'No recorded value';
+  const spo2Display = latestVitals?.oxygen_saturation ? `${latestVitals.oxygen_saturation}%` : 'No recorded value';
+  const bmiDisplay = latestVitals?.bmi ? `${latestVitals.bmi}` : 'No recorded value';
+  const tempDisplay = latestVitals?.temperature ? `${latestVitals.temperature} ${latestVitals.temperature_unit || '°F'}` : 'No recorded value';
+  const rrDisplay = latestVitals?.respiratory_rate ? `${latestVitals.respiratory_rate} /min` : 'No recorded value';
 
   useEffect(() => {
     if (patients && patients.length > 0) {
@@ -266,19 +292,19 @@ export const Patients: React.FC = () => {
                     <div className="grid grid-cols-2 gap-3 text-xs">
                       <div className="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800">
                         <span className="text-[10px] text-slate-400 font-bold">Blood Pressure</span>
-                        <p className="font-bold text-slate-900 dark:text-white mt-0.5">{selectedPatient.vitals.bloodPressure}</p>
+                        <p className="font-bold text-slate-900 dark:text-white mt-0.5">{bpDisplay}</p>
                       </div>
                       <div className="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800">
                         <span className="text-[10px] text-slate-400 font-bold">Heart Rate</span>
-                        <p className="font-bold text-slate-900 dark:text-white mt-0.5">{selectedPatient.vitals.heartRate} bpm</p>
+                        <p className="font-bold text-slate-900 dark:text-white mt-0.5">{hrDisplay}</p>
                       </div>
                       <div className="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800">
                         <span className="text-[10px] text-slate-400 font-bold">SpO2 Oxygen</span>
-                        <p className="font-bold text-slate-900 dark:text-white mt-0.5">{selectedPatient.vitals.oxygenSaturation}%</p>
+                        <p className="font-bold text-slate-900 dark:text-white mt-0.5">{spo2Display}</p>
                       </div>
                       <div className="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800">
                         <span className="text-[10px] text-slate-400 font-bold">BMI</span>
-                        <p className="font-bold text-slate-900 dark:text-white mt-0.5">{selectedPatient.vitals.bmi}</p>
+                        <p className="font-bold text-slate-900 dark:text-white mt-0.5">{bmiDisplay}</p>
                       </div>
                     </div>
                   </div>
@@ -314,24 +340,33 @@ export const Patients: React.FC = () => {
             {activeTab === 'Timeline' && (
               <div className="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-6">
                 <h3 className="text-sm font-bold text-slate-900 dark:text-white">Longitudinal Clinical Timeline</h3>
-                <div className="space-y-6 relative before:absolute before:left-3.5 before:top-2 before:bottom-2 before:w-0.5 before:bg-blue-200 dark:before:bg-blue-900">
-                  <div className="relative pl-10">
-                    <span className="absolute left-2 top-1 w-3.5 h-3.5 rounded-full bg-blue-600 ring-4 ring-white dark:ring-slate-900" />
-                    <h4 className="text-xs font-bold text-slate-900 dark:text-white">Outpatient Consultation & SOAP Note</h4>
-                    <p className="text-[11px] text-slate-400">2026-08-05 by Dr. Sarah Jenkins</p>
-                    <p className="text-xs text-slate-600 dark:text-slate-300 mt-1">
-                      Reviewed HbA1c lab result (6.8%). Metformin dosage maintained at 1000mg BID.
-                    </p>
+                {(!timelineEvents || timelineEvents.length === 0) ? (
+                  <div className="p-8 text-center text-xs text-slate-400 bg-slate-50 dark:bg-slate-800/50 rounded-2xl">
+                    No timeline events recorded for this patient yet.
                   </div>
-                  <div className="relative pl-10">
-                    <span className="absolute left-2 top-1 w-3.5 h-3.5 rounded-full bg-purple-600 ring-4 ring-white dark:ring-slate-900" />
-                    <h4 className="text-xs font-bold text-slate-900 dark:text-white">Inpatient Discharge Record Processed</h4>
-                    <p className="text-[11px] text-slate-400">2026-07-28 • Cardiology Department</p>
-                    <p className="text-xs text-slate-600 dark:text-slate-300 mt-1">
-                      Discharged in stable condition. Scheduled 1-week follow-up.
-                    </p>
+                ) : (
+                  <div className="space-y-6 relative before:absolute before:left-3.5 before:top-2 before:bottom-2 before:w-0.5 before:bg-blue-200 dark:before:bg-blue-900">
+                    {timelineEvents.map((ev: any, idx: number) => (
+                      <div key={ev.event_id || idx} className="relative pl-10">
+                        <span className="absolute left-2 top-1 w-3.5 h-3.5 rounded-full bg-blue-600 ring-4 ring-white dark:ring-slate-900" />
+                        <div className="flex items-center gap-2">
+                          <h4 className="text-xs font-bold text-slate-900 dark:text-white">{ev.title}</h4>
+                          <span className="text-[10px] uppercase font-mono px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400">
+                            {ev.event_type}
+                          </span>
+                        </div>
+                        <p className="text-[11px] text-slate-400">
+                          {new Date(ev.timestamp).toLocaleDateString()} {new Date(ev.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} • {ev.source_module}
+                        </p>
+                        {ev.description && (
+                          <p className="text-xs text-slate-600 dark:text-slate-300 mt-1">
+                            {ev.description}
+                          </p>
+                        )}
+                      </div>
+                    ))}
                   </div>
-                </div>
+                )}
               </div>
             )}
 
@@ -383,22 +418,28 @@ export const Patients: React.FC = () => {
             {activeTab === 'Diagnoses' && (
               <div className="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-4">
                 <h3 className="text-sm font-bold text-slate-900 dark:text-white">Active Condition & Diagnosis Roster</h3>
-                <div className="space-y-3">
-                  {selectedPatient.conditions.map(cnd => (
-                    <div key={cnd.id} className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800 flex items-center justify-between">
-                      <div>
-                        <div className="flex items-center gap-2">
-                          <span className="text-xs font-mono font-bold px-2 py-0.5 rounded bg-blue-100 dark:bg-blue-950 text-blue-700 dark:text-blue-300">
-                            {cnd.icd10Code}
-                          </span>
-                          <h4 className="text-xs font-bold text-slate-900 dark:text-white">{cnd.description}</h4>
+                {(!diagnosesList || diagnosesList.length === 0) ? (
+                  <div className="p-8 text-center text-xs text-slate-400 bg-slate-50 dark:bg-slate-800/50 rounded-2xl">
+                    No active diagnoses recorded for this patient.
+                  </div>
+                ) : (
+                  <div className="space-y-3">
+                    {diagnosesList.map(cnd => (
+                      <div key={cnd.id} className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800 flex items-center justify-between">
+                        <div>
+                          <div className="flex items-center gap-2">
+                            <span className="text-xs font-mono font-bold px-2 py-0.5 rounded bg-blue-100 dark:bg-blue-950 text-blue-700 dark:text-blue-300">
+                              {cnd.icd10Code}
+                            </span>
+                            <h4 className="text-xs font-bold text-slate-900 dark:text-white">{cnd.description}</h4>
+                          </div>
+                          <p className="text-[11px] text-slate-500 mt-1">Diagnosed on {cnd.diagnosedDate} by {cnd.diagnosedBy}</p>
                         </div>
-                        <p className="text-[11px] text-slate-500 mt-1">Diagnosed on {cnd.diagnosedDate} by {cnd.diagnosedBy}</p>
+                        <Badge variant="success" size="sm">{cnd.status}</Badge>
                       </div>
-                      <Badge variant="success" size="sm">{cnd.status}</Badge>
-                    </div>
-                  ))}
-                </div>
+                    ))}
+                  </div>
+                )}
               </div>
             )}
 
@@ -406,17 +447,23 @@ export const Patients: React.FC = () => {
             {activeTab === 'Allergies' && (
               <div className="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-4">
                 <h3 className="text-sm font-bold text-slate-900 dark:text-white">Known Drug & Environmental Allergies</h3>
-                <div className="space-y-3">
-                  {selectedPatient.allergies.map(alg => (
-                    <div key={alg.id} className="p-4 rounded-2xl bg-rose-50/50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-800/60 flex items-center justify-between">
-                      <div>
-                        <h4 className="text-xs font-bold text-rose-900 dark:text-rose-200">{alg.allergen}</h4>
-                        <p className="text-[11px] text-rose-700 dark:text-rose-300 mt-0.5">Reaction: {alg.reaction}</p>
+                {(!allergiesList || allergiesList.length === 0) ? (
+                  <div className="p-8 text-center text-xs text-slate-400 bg-slate-50 dark:bg-slate-800/50 rounded-2xl">
+                    No allergies documented for this patient.
+                  </div>
+                ) : (
+                  <div className="space-y-3">
+                    {allergiesList.map(alg => (
+                      <div key={alg.id} className="p-4 rounded-2xl bg-rose-50/50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-800/60 flex items-center justify-between">
+                        <div>
+                          <h4 className="text-xs font-bold text-rose-900 dark:text-rose-200">{alg.allergen}</h4>
+                          <p className="text-[11px] text-rose-700 dark:text-rose-300 mt-0.5">Reaction: {alg.reaction}</p>
+                        </div>
+                        <Badge variant="danger">{alg.severity}</Badge>
                       </div>
-                      <Badge variant="danger">{alg.severity}</Badge>
-                    </div>
-                  ))}
-                </div>
+                    ))}
+                  </div>
+                )}
               </div>
             )}
 
@@ -424,17 +471,23 @@ export const Patients: React.FC = () => {
             {activeTab === 'Immunizations' && (
               <div className="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-4">
                 <h3 className="text-sm font-bold text-slate-900 dark:text-white">Immunization Records</h3>
-                <div className="space-y-3">
-                  {selectedPatient.immunizations.map(imm => (
-                    <div key={imm.id} className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800 flex items-center justify-between">
-                      <div>
-                        <h4 className="text-xs font-bold text-slate-900 dark:text-white">{imm.vaccineName}</h4>
-                        <p className="text-[11px] text-slate-500 mt-0.5">Administered {imm.dateAdministered} by {imm.administeredBy}</p>
+                {(!immunizationsList || immunizationsList.length === 0) ? (
+                  <div className="p-8 text-center text-xs text-slate-400 bg-slate-50 dark:bg-slate-800/50 rounded-2xl">
+                    No immunization records recorded for this patient.
+                  </div>
+                ) : (
+                  <div className="space-y-3">
+                    {immunizationsList.map(imm => (
+                      <div key={imm.id} className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800 flex items-center justify-between">
+                        <div>
+                          <h4 className="text-xs font-bold text-slate-900 dark:text-white">{imm.vaccineName}</h4>
+                          <p className="text-[11px] text-slate-500 mt-0.5">Administered {imm.dateAdministered} by {imm.administeredBy}</p>
+                        </div>
+                        <Badge variant="success" size="sm">{imm.status}</Badge>
                       </div>
-                      <Badge variant="success" size="sm">{imm.status}</Badge>
-                    </div>
-                  ))}
-                </div>
+                    ))}
+                  </div>
+                )}
               </div>
             )}
 
@@ -445,15 +498,27 @@ export const Patients: React.FC = () => {
                 <div className="grid grid-cols-2 md:grid-cols-3 gap-4 text-xs">
                   <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800">
                     <span className="text-slate-400 font-bold">Blood Pressure</span>
-                    <p className="text-base font-extrabold text-blue-600 mt-1">{selectedPatient.vitals.bloodPressure}</p>
+                    <p className="text-base font-extrabold text-blue-600 mt-1">{bpDisplay}</p>
                   </div>
                   <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800">
                     <span className="text-slate-400 font-bold">Heart Rate</span>
-                    <p className="text-base font-extrabold text-indigo-600 mt-1">{selectedPatient.vitals.heartRate} bpm</p>
+                    <p className="text-base font-extrabold text-indigo-600 mt-1">{hrDisplay}</p>
                   </div>
                   <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800">
                     <span className="text-slate-400 font-bold">Temperature</span>
-                    <p className="text-base font-extrabold text-emerald-600 mt-1">{selectedPatient.vitals.temperature} °F</p>
+                    <p className="text-base font-extrabold text-emerald-600 mt-1">{tempDisplay}</p>
+                  </div>
+                  <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800">
+                    <span className="text-slate-400 font-bold">SpO2 Oxygen</span>
+                    <p className="text-base font-extrabold text-sky-600 mt-1">{spo2Display}</p>
+                  </div>
+                  <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800">
+                    <span className="text-slate-400 font-bold">Body Mass Index</span>
+                    <p className="text-base font-extrabold text-purple-600 mt-1">{bmiDisplay}</p>
+                  </div>
+                  <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800">
+                    <span className="text-slate-400 font-bold">Respiratory Rate</span>
+                    <p className="text-base font-extrabold text-amber-600 mt-1">{rrDisplay}</p>
                   </div>
                 </div>
               </div>

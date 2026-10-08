@@ -66,6 +66,12 @@ class User(BaseModel):
         nullable=True,
         index=True,
     )
+    patient_id: Mapped[Optional[uuid.UUID]] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("core.patients.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
+    )
     is_mfa_enabled: Mapped[bool] = mapped_column(
         Boolean,
         nullable=False,

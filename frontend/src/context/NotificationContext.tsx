@@ -12,12 +12,13 @@ interface NotificationContextType {
   markAsRead: (id: string) => void;
   markAllAsRead: () => void;
   clearNotifications: () => void;
+  addNotification: (item: { title: string; message: string; type?: 'info' | 'warning' | 'alert' | 'success' }) => void;
 }
 
 const NotificationContext = createContext<NotificationContextType | undefined>(undefined);
 
 export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [notifications, setNotifications] = useState<NotificationItem[]>(mockNotifications);
+  const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   const [isPanelOpen, setIsPanelOpen] = useState(false);
 
   const unreadCount = notifications.filter(n => !n.read).length;
@@ -40,6 +41,18 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
     setNotifications([]);
   };
 
+  const addNotification = (item: { title: string; message: string; type?: 'info' | 'warning' | 'alert' | 'success' }) => {
+    const newItem: NotificationItem = {
+      id: `notif-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`,
+      title: item.title,
+      message: item.message,
+      type: item.type || 'info',
+      timestamp: new Date().toISOString(),
+      read: false,
+    };
+    setNotifications(prev => [newItem, ...prev]);
+  };
+
   return (
     <NotificationContext.Provider
       value={{
@@ -51,7 +64,8 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
         togglePanel,
         markAsRead,
         markAllAsRead,
-        clearNotifications
+        clearNotifications,
+        addNotification
       }}
     >
       {children}
@@ -66,3 +80,5 @@ export const useNotificationsContext = () => {
   }
   return context;
 };
+
+export const useNotification = useNotificationsContext;

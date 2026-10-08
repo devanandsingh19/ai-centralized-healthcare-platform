@@ -61,7 +61,16 @@ from app.schemas.core.patient_search import (
 )
 from app.core.cache import get_cache_service
 from app.schemas.response import StandardResponse, create_standard_response
-from app.security import RequirePermission
+from app.security.rbac import (
+    RequirePermission,
+    get_patient_id_for_user,
+    is_doctor,
+    is_hospital_admin,
+    is_patient,
+    is_researcher,
+    is_super_admin,
+    verify_patient_access,
+)
 from app.services.audit import log_audit_event, log_patient_access_audit
 from app.services.mpi.patient_matching_service import PatientMatchingService
 from app.services.patient_search_service import EnterprisePatientSearchService
@@ -88,6 +97,12 @@ def _get_patient_options():
 
 # ── 1. Create Patient ────────────────────────────────────────────────────────
 @router.post(
+    "",
+    response_model=PatientRead,
+    status_code=status.HTTP_201_CREATED,
+    include_in_schema=False,
+)
+@router.post(
     "/",
     response_model=PatientRead,
     status_code=status.HTTP_201_CREATED,
@@ -100,7 +115,18 @@ async def create_patient(
     user: Annotated[dict, Depends(RequirePermission("patient", "create"))],
 ) -> PatientRead:
     """Create a new patient record."""
+    raw_user = getattr(user, "_user", user)
+    if is_researcher(raw_user) or is_patient(raw_user):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Access denied: Only clinical staff and administrators can create patient profiles.",
+        )
+
     patient_data = request.model_dump(exclude_unset=True)
+
+    # Scoping hospital admin to their own facility
+    if is_hospital_admin(raw_user) and raw_user.hospital_id:
+        patient_data["hospital_id"] = raw_user.hospital_id
 
     # Automatically create canonical MPI record if mpi_id is not supplied
     if not patient_data.get("mpi_id"):
@@ -141,6 +167,12 @@ async def create_patient(
 
 # ── 2. Search / List Patients ────────────────────────────────────────────────
 @router.get(
+    "",
+    response_model=PatientPaginatedResponse,
+    status_code=status.HTTP_200_OK,
+    include_in_schema=False,
+)
+@router.get(
     "/",
     response_model=PatientPaginatedResponse,
     status_code=status.HTTP_200_OK,
@@ -162,13 +194,34 @@ async def list_patients(
     limit: Annotated[int, Query(ge=1, le=100)] = 20,
 ) -> PatientPaginatedResponse:
     """Search and paginate patient profiles."""
+    raw_user = getattr(user, "_user", user)
+
+    # 1. Researchers are strictly barred from clinical patient rosters
+    if is_researcher(raw_user):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Access denied: Researchers cannot access identifiable patient lists. Please use the de-identified research portal.",
+        )
+
     stmt = select(Patient).options(*_get_patient_options())
 
     if not include_deleted:
         stmt = stmt.where(Patient.is_deleted.is_(False))
 
-    if hospital_id:
+    # 2. Scoping based on role
+    if is_patient(raw_user):
+        # Patient can ONLY list their own self profile
+        p_id = await get_patient_id_for_user(raw_user, db)
+        if not p_id:
+            return PatientPaginatedResponse(items=[], total=0, page=page, limit=limit, total_pages=0)
+        stmt = stmt.where(Patient.id == p_id)
+    elif (is_hospital_admin(raw_user) or is_doctor(raw_user)) and raw_user.hospital_id:
+        # Hospital Admin and Doctor are scoped to their assigned facility
+        stmt = stmt.where(Patient.hospital_id == raw_user.hospital_id)
+    elif hospital_id:
+        # Super admin explicitly filtering by hospital
         stmt = stmt.where(Patient.hospital_id == hospital_id)
+
     if first_name:
         stmt = stmt.where(Patient.first_name.ilike(f"%{first_name.strip()}%"))
     if last_name:
@@ -222,6 +275,20 @@ async def search_patients_advanced(
     user: Annotated[dict, Depends(RequirePermission("patient", "read"))],
 ) -> EnterprisePatientSearchResponse:
     """Execute Enterprise Patient Search with advanced filters."""
+    raw_user = getattr(user, "_user", user)
+    if is_researcher(raw_user):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Access denied: Researchers cannot access identifiable patient lists. Please use the de-identified research portal.",
+        )
+    if is_patient(raw_user):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Access denied: Patients cannot execute global enterprise search queries.",
+        )
+    if (is_hospital_admin(raw_user) or is_doctor(raw_user)) and raw_user.hospital_id:
+        request.hospital_id = raw_user.hospital_id
+
     search_service = EnterprisePatientSearchService(db=db)
     return await search_service.search_patients_async(request)
 
@@ -257,6 +324,20 @@ async def search_patients_query(
     page_size: Annotated[int, Query(ge=1, le=100)] = 20,
 ) -> EnterprisePatientSearchResponse:
     """Execute Enterprise Patient Search with query parameters."""
+    raw_user = getattr(user, "_user", user)
+    if is_researcher(raw_user):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Access denied: Researchers cannot access identifiable patient lists.",
+        )
+    if is_patient(raw_user):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Access denied: Patients cannot execute global enterprise search queries.",
+        )
+
+    target_hospital_id = raw_user.hospital_id if ((is_hospital_admin(raw_user) or is_doctor(raw_user)) and raw_user.hospital_id) else None
+
     request = EnterprisePatientSearchRequest(
         query_string=query_string,
         eupid=eupid,
@@ -271,6 +352,7 @@ async def search_patients_query(
         national_id=national_id,
         blood_group=blood_group,
         gender=gender,
+        hospital_id=target_hospital_id,
         exact_match=exact_match,
         include_deleted=include_deleted,
         sort_by=sort_by,
@@ -296,6 +378,12 @@ async def merge_patients(
     user: Annotated[dict, Depends(RequirePermission("patient", "update"))],
 ) -> PatientMergeResponse:
     """Execute human-approved patient record merge."""
+    raw_user = getattr(user, "_user", user)
+    if not (is_super_admin(raw_user) or is_hospital_admin(raw_user)):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Access denied: Only system or hospital administrators may execute patient record merges.",
+        )
     matching_service = PatientMatchingService(db=db)
     try:
         merge_history = await matching_service.execute_patient_merge_async(merge_req=request)
@@ -326,6 +414,8 @@ async def get_patient(
     request: Request = None,
 ) -> PatientRead:
     """Retrieve single patient record by UUID with caching and HIPAA access logging."""
+    await verify_patient_access(user, patient_id, db)
+
     cache = get_cache_service()
     cache_key = f"patient:{patient_id}"
 
@@ -372,6 +462,8 @@ async def get_patient_profile(
     request: Request = None,
 ) -> StandardResponse[PatientRead]:
     """Retrieve comprehensive patient profile wrapped in standardized envelope with HIPAA access logging."""
+    await verify_patient_access(user, patient_id, db)
+
     cache = get_cache_service()
     cache_key = f"patient:{patient_id}"
 
@@ -425,6 +517,11 @@ async def update_patient(
     user: Annotated[dict, Depends(RequirePermission("patient", "update"))],
 ) -> PatientRead:
     """Update patient demographic profile."""
+    await verify_patient_access(user, patient_id, db)
+    raw_user = getattr(user, "_user", user)
+    if is_researcher(raw_user):
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Access denied: Researchers cannot edit patient profiles.")
+
     stmt = select(Patient).options(*_get_patient_options()).where(Patient.id == patient_id)
     res = await db.scalars(stmt)
     patient = res.first()
@@ -435,6 +532,11 @@ async def update_patient(
         )
 
     update_data = request.model_dump(exclude_unset=True)
+    # Prevent patients from changing their hospital assignment
+    if is_patient(raw_user):
+        update_data.pop("hospital_id", None)
+        update_data.pop("mpi_id", None)
+
     for field, val in update_data.items():
         setattr(patient, field, val)
 
@@ -474,6 +576,14 @@ async def delete_patient(
     user: Annotated[dict, Depends(RequirePermission("patient", "delete"))],
 ) -> dict[str, str]:
     """Soft delete a patient profile."""
+    raw_user = getattr(user, "_user", user)
+    if not (is_super_admin(raw_user) or is_hospital_admin(raw_user)):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Access denied: Only system or hospital administrators may delete patient profiles.",
+        )
+    await verify_patient_access(user, patient_id, db)
+
     stmt = select(Patient).where(Patient.id == patient_id)
     res = await db.scalars(stmt)
     patient = res.first()
@@ -521,6 +631,7 @@ async def add_patient_identifier(
     user: Annotated[dict, Depends(RequirePermission("patient", "update"))],
 ) -> PatientIdentifierRead:
     """Add a new identifier to a patient profile."""
+    await verify_patient_access(user, patient_id, db)
     stmt = select(Patient).where(Patient.id == patient_id)
     res = await db.scalars(stmt)
     patient = res.first()
@@ -557,6 +668,7 @@ async def list_patient_identifiers(
     user: Annotated[dict, Depends(RequirePermission("patient", "read"))],
 ) -> list[PatientIdentifierRead]:
     """Fetch patient identifiers."""
+    await verify_patient_access(user, patient_id, db)
     stmt = select(PatientIdentifier).where(
         PatientIdentifier.patient_id == patient_id,
         PatientIdentifier.is_deleted.is_(False),
@@ -579,6 +691,7 @@ async def delete_patient_identifier(
     user: Annotated[dict, Depends(RequirePermission("patient", "update"))],
 ) -> dict[str, str]:
     """Soft delete patient identifier."""
+    await verify_patient_access(user, patient_id, db)
     stmt = select(PatientIdentifier).where(
         PatientIdentifier.id == identifier_id,
         PatientIdentifier.patient_id == patient_id,
@@ -612,6 +725,7 @@ async def add_emergency_contact(
     user: Annotated[dict, Depends(RequirePermission("patient", "update"))],
 ) -> PatientEmergencyContactRead:
     """Create a new emergency contact for a patient."""
+    await verify_patient_access(user, patient_id, db)
     stmt = select(Patient).where(Patient.id == patient_id)
     res = await db.scalars(stmt)
     patient = res.first()
@@ -643,6 +757,7 @@ async def list_emergency_contacts(
     user: Annotated[dict, Depends(RequirePermission("patient", "read"))],
 ) -> list[PatientEmergencyContactRead]:
     """Fetch emergency contacts."""
+    await verify_patient_access(user, patient_id, db)
     stmt = select(PatientEmergencyContact).where(
         PatientEmergencyContact.patient_id == patient_id,
         PatientEmergencyContact.is_deleted.is_(False),
@@ -667,6 +782,7 @@ async def update_emergency_contact(
     user: Annotated[dict, Depends(RequirePermission("patient", "update"))],
 ) -> PatientEmergencyContactRead:
     """Update an existing emergency contact."""
+    await verify_patient_access(user, patient_id, db)
     stmt = select(PatientEmergencyContact).where(
         PatientEmergencyContact.id == contact_id,
         PatientEmergencyContact.patient_id == patient_id,
@@ -702,6 +818,7 @@ async def delete_emergency_contact(
     user: Annotated[dict, Depends(RequirePermission("patient", "update"))],
 ) -> dict[str, str]:
     """Soft delete emergency contact."""
+    await verify_patient_access(user, patient_id, db)
     stmt = select(PatientEmergencyContact).where(
         PatientEmergencyContact.id == contact_id,
         PatientEmergencyContact.patient_id == patient_id,
@@ -735,6 +852,7 @@ async def add_patient_insurance(
     user: Annotated[dict, Depends(RequirePermission("patient", "update"))],
 ) -> PatientInsuranceRead:
     """Create a new insurance policy for a patient."""
+    await verify_patient_access(user, patient_id, db)
     stmt = select(Patient).where(Patient.id == patient_id)
     res = await db.scalars(stmt)
     patient = res.first()
@@ -766,6 +884,7 @@ async def list_patient_insurance(
     user: Annotated[dict, Depends(RequirePermission("patient", "read"))],
 ) -> list[PatientInsuranceRead]:
     """Fetch patient insurance policies."""
+    await verify_patient_access(user, patient_id, db)
     stmt = select(PatientInsurance).where(
         PatientInsurance.patient_id == patient_id,
         PatientInsurance.is_deleted.is_(False),
@@ -790,6 +909,7 @@ async def update_patient_insurance(
     user: Annotated[dict, Depends(RequirePermission("patient", "update"))],
 ) -> PatientInsuranceRead:
     """Update patient insurance policy."""
+    await verify_patient_access(user, patient_id, db)
     stmt = select(PatientInsurance).where(
         PatientInsurance.id == policy_id,
         PatientInsurance.patient_id == patient_id,
@@ -825,6 +945,7 @@ async def delete_patient_insurance(
     user: Annotated[dict, Depends(RequirePermission("patient", "update"))],
 ) -> dict[str, str]:
     """Soft delete patient insurance policy."""
+    await verify_patient_access(user, patient_id, db)
     stmt = select(PatientInsurance).where(
         PatientInsurance.id == policy_id,
         PatientInsurance.patient_id == patient_id,

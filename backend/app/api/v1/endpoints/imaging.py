@@ -48,7 +48,16 @@ from app.schemas.core.imaging_study import (
     ImagingStudyUpdate,
 )
 from app.security import RequirePermission, get_current_active_user
-from app.services.audit import log_audit_event
+from app.security.rbac import (
+    get_patient_id_for_user,
+    is_doctor,
+    is_hospital_admin,
+    is_patient,
+    is_researcher,
+    is_super_admin,
+    verify_patient_access,
+)
+from app.services.audit import log_audit_event, log_patient_access_audit
 
 logger = logging.getLogger(__name__)
 
@@ -71,13 +80,21 @@ async def create_imaging_study(
     _auth: Annotated[bool, Depends(RequirePermission("imaging_study", "create"))],
 ) -> ImagingStudy:
     """Create imaging study."""
+    raw_user = getattr(current_user, "_user", current_user)
+    if is_researcher(raw_user) or is_patient(raw_user):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Access denied: Only clinical providers and administrators can register imaging studies.",
+        )
+    await verify_patient_access(current_user, study_in.patient_id, db)
+
     user_id = current_user.id
     study = ImagingStudy(
         study_instance_uid=study_in.study_instance_uid,
         study_number=study_in.study_number,
         patient_id=study_in.patient_id,
         encounter_id=study_in.encounter_id,
-        hospital_id=study_in.hospital_id,
+        hospital_id=study_in.hospital_id or getattr(raw_user, "hospital_id", None),
         study_date=study_in.study_date,
         modality=study_in.modality,
         body_part=study_in.body_part,
@@ -103,7 +120,7 @@ async def create_imaging_study(
         action="create",
         resource="imaging_study",
         resource_id=str(study.id),
-        details={"study_number": study.study_number, "modality": study.modality, "body_part": study.body_part},
+        details={"study_number": study.study_number, "modality": study.modality, "body_part": study.body_part, "patient_id": str(study.patient_id)},
     )
     return study
 
@@ -127,10 +144,27 @@ async def list_imaging_studies(
     page_size: int = Query(20, ge=1, le=100),
 ) -> dict:
     """List imaging studies."""
+    raw_user = getattr(current_user, "_user", current_user)
+    if is_researcher(raw_user):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Access denied: Researchers cannot access clinical imaging studies.",
+        )
+
     stmt = select(ImagingStudy).where(ImagingStudy.is_deleted == False)
 
-    if patient_id:
+    if is_patient(raw_user):
+        p_id = await get_patient_id_for_user(raw_user, db)
+        if not p_id:
+            return {"items": [], "total": 0, "page": page, "page_size": page_size, "total_pages": 0}
+        stmt = stmt.where(ImagingStudy.patient_id == p_id)
+    elif (is_doctor(raw_user) or is_hospital_admin(raw_user)) and getattr(raw_user, "hospital_id", None):
+        stmt = stmt.where(ImagingStudy.hospital_id == raw_user.hospital_id)
+        if patient_id:
+            stmt = stmt.where(ImagingStudy.patient_id == patient_id)
+    elif patient_id:
         stmt = stmt.where(ImagingStudy.patient_id == patient_id)
+
     if modality:
         stmt = stmt.where(ImagingStudy.modality.ilike(f"%{modality.strip()}%"))
     if body_part:
@@ -142,7 +176,7 @@ async def list_imaging_studies(
         stmt = stmt.where(ImagingStudy.study_number.ilike(s) | ImagingStudy.accession_number.ilike(s))
 
     count_stmt = select(func.count()).select_from(stmt.subquery())
-    total = (await db.execute(count_stmt)).scalar_one()
+    total = (await db.execute(count_stmt)).scalar() or 0
 
     stmt = stmt.order_by(ImagingStudy.study_date.desc()).offset((page - 1) * page_size).limit(page_size)
     items = (await db.execute(stmt)).scalars().all()
@@ -170,10 +204,31 @@ async def get_imaging_study(
     _auth: Annotated[bool, Depends(RequirePermission("imaging_study", "read"))],
 ) -> ImagingStudy:
     """Get imaging study by ID."""
+    raw_user = getattr(current_user, "_user", current_user)
+    if is_researcher(raw_user):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Access denied: Researchers cannot access clinical imaging studies.",
+        )
+
     stmt = select(ImagingStudy).where(ImagingStudy.id == study_id, ImagingStudy.is_deleted == False)
     study = (await db.execute(stmt)).scalar_one_or_none()
     if not study:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Imaging study not found")
+
+    if study.patient_id:
+        await verify_patient_access(current_user, study.patient_id, db)
+        try:
+            await log_patient_access_audit(
+                db=db,
+                user_id=current_user.id,
+                patient_id=study.patient_id,
+                action="imaging_study.read",
+                details={"study_id": str(study.id), "study_number": study.study_number},
+            )
+        except Exception as exc:
+            logger.debug("Imaging access audit notice: %s", exc)
+
     return study
 
 
@@ -191,12 +246,22 @@ async def update_imaging_study(
     _auth: Annotated[bool, Depends(RequirePermission("imaging_study", "update"))],
 ) -> ImagingStudy:
     """Update imaging study."""
-    user_id = current_user.id
+    raw_user = getattr(current_user, "_user", current_user)
+    if is_researcher(raw_user) or is_patient(raw_user):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Access denied: Only clinical providers and administrators can update imaging studies.",
+        )
+
     stmt = select(ImagingStudy).where(ImagingStudy.id == study_id, ImagingStudy.is_deleted == False)
     study = (await db.execute(stmt)).scalar_one_or_none()
     if not study:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Imaging study not found")
 
+    if study.patient_id:
+        await verify_patient_access(current_user, study.patient_id, db)
+
+    user_id = current_user.id
     update_data = study_in.model_dump(exclude_unset=True)
     for field, value in update_data.items():
         setattr(study, field, value)
@@ -234,6 +299,13 @@ async def create_imaging_series(
     _auth: Annotated[bool, Depends(RequirePermission("imaging_study", "create"))],
 ) -> ImagingSeries:
     """Create imaging series."""
+    raw_user = getattr(current_user, "_user", current_user)
+    if is_researcher(raw_user) or is_patient(raw_user):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Access denied: Only clinical providers and administrators can create imaging series.",
+        )
+
     user_id = current_user.id
     series = ImagingSeries(
         study_id=study_id,
@@ -268,6 +340,13 @@ async def create_imaging_instance(
     _auth: Annotated[bool, Depends(RequirePermission("imaging_study", "create"))],
 ) -> ImagingInstance:
     """Register imaging instance file reference."""
+    raw_user = getattr(current_user, "_user", current_user)
+    if is_researcher(raw_user) or is_patient(raw_user):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Access denied: Only clinical providers and administrators can register image instances.",
+        )
+
     user_id = current_user.id
     instance = ImagingInstance(
         series_id=series_id,
@@ -303,6 +382,13 @@ async def create_imaging_report(
     _auth: Annotated[bool, Depends(RequirePermission("imaging_study", "create"))],
 ) -> ImagingReport:
     """Create radiology report."""
+    raw_user = getattr(current_user, "_user", current_user)
+    if is_researcher(raw_user) or is_patient(raw_user):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Access denied: Only clinical providers and radiologists can record imaging reports.",
+        )
+
     user_id = current_user.id
     report = ImagingReport(
         report_number=report_in.report_number,
@@ -348,7 +434,22 @@ async def list_imaging_reports(
     page_size: int = Query(20, ge=1, le=100),
 ) -> dict:
     """List radiology reports."""
+    raw_user = getattr(current_user, "_user", current_user)
+    if is_researcher(raw_user):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Access denied: Researchers cannot access clinical radiology reports.",
+        )
+
     stmt = select(ImagingReport).where(ImagingReport.is_deleted == False)
+
+    if is_patient(raw_user):
+        p_id = await get_patient_id_for_user(raw_user, db)
+        if not p_id:
+            return {"items": [], "total": 0, "page": page, "page_size": page_size, "total_pages": 0}
+        stmt = stmt.join(ImagingStudy, ImagingReport.study_id == ImagingStudy.id).where(ImagingStudy.patient_id == p_id)
+    elif (is_doctor(raw_user) or is_hospital_admin(raw_user)) and getattr(raw_user, "hospital_id", None):
+        stmt = stmt.join(ImagingStudy, ImagingReport.study_id == ImagingStudy.id).where(ImagingStudy.hospital_id == raw_user.hospital_id)
 
     if study_id:
         stmt = stmt.where(ImagingReport.study_id == study_id)
@@ -358,7 +459,7 @@ async def list_imaging_reports(
         stmt = stmt.where(ImagingReport.status == status.lower().strip())
 
     count_stmt = select(func.count()).select_from(stmt.subquery())
-    total = (await db.execute(count_stmt)).scalar_one()
+    total = (await db.execute(count_stmt)).scalar() or 0
 
     stmt = stmt.order_by(ImagingReport.reported_at.desc()).offset((page - 1) * page_size).limit(page_size)
     items = (await db.execute(stmt)).scalars().all()

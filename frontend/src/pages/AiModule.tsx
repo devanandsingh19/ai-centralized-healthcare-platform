@@ -27,9 +27,10 @@ import {
   DiabetesInput,
   HeartInput,
   KidneyInput,
+  LiverInput,
 } from '../services/aiService';
 
-type ActiveModel = 'diabetes' | 'heart' | 'kidney' | 'radiograph';
+type ActiveModel = 'diabetes' | 'heart' | 'kidney' | 'liver' | 'radiograph';
 
 // Preset scenarios for demonstration
 const DIABETES_PRESETS = {
@@ -107,6 +108,33 @@ const KIDNEY_PRESETS = {
   },
 };
 
+const LIVER_PRESETS = {
+  highRisk: {
+    age: 45.0,
+    gender: 'Male',
+    total_bilirubin: 1.2,
+    direct_bilirubin: 0.4,
+    alkaline_phosphotase: 210.0,
+    alamine_aminotransferase: 55.0,
+    aspartate_aminotransferase: 48.0,
+    total_proteins: 6.8,
+    albumin: 3.8,
+    albumin_and_globulin_ratio: 1.1,
+  },
+  lowRisk: {
+    age: 25.0,
+    gender: 'Female',
+    total_bilirubin: 0.7,
+    direct_bilirubin: 0.2,
+    alkaline_phosphotase: 140.0,
+    alamine_aminotransferase: 20.0,
+    aspartate_aminotransferase: 22.0,
+    total_proteins: 7.2,
+    albumin: 4.3,
+    albumin_and_globulin_ratio: 1.4,
+  },
+};
+
 export const AiModule: React.FC = () => {
   const [activeModel, setActiveModel] = useState<ActiveModel>('diabetes');
   const [loading, setLoading] = useState(false);
@@ -116,6 +144,7 @@ export const AiModule: React.FC = () => {
   const [diabetesForm, setDiabetesForm] = useState<DiabetesInput>(DIABETES_PRESETS.highRisk);
   const [heartForm, setHeartForm] = useState<HeartInput>(HEART_PRESETS.highRisk);
   const [kidneyForm, setKidneyForm] = useState<KidneyInput>(KIDNEY_PRESETS.highRisk);
+  const [liverForm, setLiverForm] = useState<LiverInput>(LIVER_PRESETS.highRisk);
 
   // Image Upload State
   const [selectedImageFile, setSelectedImageFile] = useState<File | null>(null);
@@ -130,67 +159,8 @@ export const AiModule: React.FC = () => {
     handleRunTabularPrediction('diabetes', DIABETES_PRESETS.highRisk);
   }, []);
 
-  // Helper to generate a synthetic radiograph for quick demo if user has no file
-  const generateSyntheticChestXrayBlob = (): Promise<Blob> => {
-    return new Promise((resolve) => {
-      const canvas = document.createElement('canvas');
-      canvas.width = 224;
-      canvas.height = 224;
-      const ctx = canvas.getContext('2d');
-      if (ctx) {
-        // Dark background
-        ctx.fillStyle = '#080c14';
-        ctx.fillRect(0, 0, 224, 224);
-
-        // Thoracic rib cage outline
-        ctx.strokeStyle = '#2d3748';
-        ctx.lineWidth = 4;
-        ctx.strokeRect(30, 20, 164, 180);
-
-        // Lungs radiolucency gradients
-        const leftLung = ctx.createRadialGradient(75, 110, 10, 75, 110, 50);
-        leftLung.addColorStop(0, '#4a5568');
-        leftLung.addColorStop(1, '#1a202c');
-        ctx.fillStyle = leftLung;
-        ctx.beginPath();
-        ctx.ellipse(75, 110, 35, 60, 0, 0, Math.PI * 2);
-        ctx.fill();
-
-        const rightLung = ctx.createRadialGradient(145, 110, 10, 145, 110, 50);
-        rightLung.addColorStop(0, '#4a5568');
-        rightLung.addColorStop(1, '#1a202c');
-        ctx.fillStyle = rightLung;
-        ctx.beginPath();
-        ctx.ellipse(145, 110, 35, 60, 0, 0, Math.PI * 2);
-        ctx.fill();
-
-        // Mediastinum / Cardiac silhouette
-        ctx.fillStyle = '#e2e8f0';
-        ctx.beginPath();
-        ctx.ellipse(112, 130, 26, 42, -0.2, 0, Math.PI * 2);
-        ctx.fill();
-
-        // Spine column
-        ctx.fillStyle = '#718096';
-        ctx.fillRect(108, 20, 8, 180);
-
-        // Infiltration opacity in right mid zone
-        const lesion = ctx.createRadialGradient(145, 115, 2, 145, 115, 22);
-        lesion.addColorStop(0, 'rgba(255, 255, 255, 0.85)');
-        lesion.addColorStop(1, 'rgba(200, 200, 200, 0.05)');
-        ctx.fillStyle = lesion;
-        ctx.beginPath();
-        ctx.arc(145, 115, 22, 0, Math.PI * 2);
-        ctx.fill();
-      }
-      canvas.toBlob((blob) => {
-        resolve(blob || new Blob([]));
-      }, 'image/png');
-    });
-  };
-
   const handleRunTabularPrediction = async (
-    targetModel: 'diabetes' | 'heart' | 'kidney',
+    targetModel: 'diabetes' | 'heart' | 'kidney' | 'liver',
     payloadOverride?: any
   ) => {
     setLoading(true);
@@ -201,8 +171,10 @@ export const AiModule: React.FC = () => {
         res = await aiService.predictDiabetes(payloadOverride || diabetesForm);
       } else if (targetModel === 'heart') {
         res = await aiService.predictHeart(payloadOverride || heartForm);
-      } else {
+      } else if (targetModel === 'kidney') {
         res = await aiService.predictKidney(payloadOverride || kidneyForm);
+      } else {
+        res = await aiService.predictLiver(payloadOverride || liverForm);
       }
       setTabularResult(res);
       setImagingResult(null);
@@ -219,16 +191,14 @@ export const AiModule: React.FC = () => {
   };
 
   const handleRunImagePrediction = async (fileToPredict?: File | Blob) => {
+    const targetFile = fileToPredict || selectedImageFile;
+    if (!targetFile) {
+      setError('Please browse and select an authentic chest radiograph image file (PNG / JPEG) to perform AI analysis.');
+      return;
+    }
     setLoading(true);
     setError(null);
     try {
-      let targetFile = fileToPredict || selectedImageFile;
-      if (!targetFile) {
-        // Generate high fidelity synthetic radiograph
-        const blob = await generateSyntheticChestXrayBlob();
-        targetFile = blob;
-        setImagePreviewUrl(URL.createObjectURL(blob));
-      }
       const res = await aiService.predictImage(targetFile);
       setImagingResult(res);
       setTabularResult(null);
@@ -351,10 +321,22 @@ export const AiModule: React.FC = () => {
 
         <button
           onClick={() => {
+            setActiveModel('liver');
+            handleRunTabularPrediction('liver');
+          }}
+          className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition-all ${
+            activeModel === 'liver'
+              ? 'bg-teal-600 text-white shadow-md'
+              : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+          }`}
+        >
+          <Activity className="w-4 h-4" />
+          Hepatic / Liver Disease (SHAP)
+        </button>
+
+        <button
+          onClick={() => {
             setActiveModel('radiograph');
-            if (!imagingResult) {
-              handleRunImagePrediction();
-            }
           }}
           className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition-all ${
             activeModel === 'radiograph'
@@ -394,12 +376,15 @@ export const AiModule: React.FC = () => {
                       } else if (activeModel === 'heart') {
                         setHeartForm(HEART_PRESETS.highRisk);
                         handleRunTabularPrediction('heart', HEART_PRESETS.highRisk);
-                      } else {
+                      } else if (activeModel === 'kidney') {
                         setKidneyForm(KIDNEY_PRESETS.highRisk);
                         handleRunTabularPrediction('kidney', KIDNEY_PRESETS.highRisk);
+                      } else {
+                        setLiverForm(LIVER_PRESETS.highRisk);
+                        handleRunTabularPrediction('liver', LIVER_PRESETS.highRisk);
                       }
                     }}
-                    className="px-2.5 py-1 text-[11px] font-bold rounded-lg bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800 hover:bg-rose-100 transition-colors"
+                    className="px-2.5 py-1 text-[11px] font-bold rounded-lg bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800 hover:bg-rose-100 transition-colors cursor-pointer"
                   >
                     High Risk
                   </button>
@@ -411,12 +396,15 @@ export const AiModule: React.FC = () => {
                       } else if (activeModel === 'heart') {
                         setHeartForm(HEART_PRESETS.lowRisk);
                         handleRunTabularPrediction('heart', HEART_PRESETS.lowRisk);
-                      } else {
+                      } else if (activeModel === 'kidney') {
                         setKidneyForm(KIDNEY_PRESETS.lowRisk);
                         handleRunTabularPrediction('kidney', KIDNEY_PRESETS.lowRisk);
+                      } else {
+                        setLiverForm(LIVER_PRESETS.lowRisk);
+                        handleRunTabularPrediction('liver', LIVER_PRESETS.lowRisk);
                       }
                     }}
-                    className="px-2.5 py-1 text-[11px] font-bold rounded-lg bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 hover:bg-emerald-100 transition-colors"
+                    className="px-2.5 py-1 text-[11px] font-bold rounded-lg bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 hover:bg-emerald-100 transition-colors cursor-pointer"
                   >
                     Normal
                   </button>
@@ -790,6 +778,207 @@ export const AiModule: React.FC = () => {
               </div>
             )}
 
+            {/* Tabular Form: Liver Disease */}
+            {activeModel === 'liver' && (
+              <div className="space-y-4">
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                      Patient Age (years)
+                    </label>
+                    <input
+                      type="number"
+                      value={liverForm.age}
+                      onChange={(e) =>
+                        setLiverForm({ ...liverForm, age: parseFloat(e.target.value) || 0 })
+                      }
+                      className="w-full px-3 py-2 text-sm rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-teal-500"
+                    />
+                    <span className="text-[10px] text-slate-400">Target Range: 18 - 90</span>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                      Biological Sex
+                    </label>
+                    <select
+                      value={liverForm.gender}
+                      onChange={(e) =>
+                        setLiverForm({ ...liverForm, gender: e.target.value })
+                      }
+                      className="w-full px-3 py-2 text-sm rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-teal-500"
+                    >
+                      <option value="Male">Male</option>
+                      <option value="Female">Female</option>
+                    </select>
+                    <span className="text-[10px] text-slate-400">Baseline distribution</span>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                      Total Bilirubin (mg/dL)
+                    </label>
+                    <input
+                      type="number"
+                      step="0.1"
+                      value={liverForm.total_bilirubin}
+                      onChange={(e) =>
+                        setLiverForm({
+                          ...liverForm,
+                          total_bilirubin: parseFloat(e.target.value) || 0,
+                        })
+                      }
+                      className="w-full px-3 py-2 text-sm rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-teal-500"
+                    />
+                    <span className="text-[10px] text-slate-400">Normal: 0.1 - 1.2 mg/dL</span>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                      Direct Bilirubin (mg/dL)
+                    </label>
+                    <input
+                      type="number"
+                      step="0.1"
+                      value={liverForm.direct_bilirubin}
+                      onChange={(e) =>
+                        setLiverForm({
+                          ...liverForm,
+                          direct_bilirubin: parseFloat(e.target.value) || 0,
+                        })
+                      }
+                      className="w-full px-3 py-2 text-sm rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-teal-500"
+                    />
+                    <span className="text-[10px] text-slate-400">Normal: 0.0 - 0.3 mg/dL</span>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                      Alkaline Phosphatase (IU/L)
+                    </label>
+                    <input
+                      type="number"
+                      value={liverForm.alkaline_phosphotase}
+                      onChange={(e) =>
+                        setLiverForm({
+                          ...liverForm,
+                          alkaline_phosphotase: parseFloat(e.target.value) || 0,
+                        })
+                      }
+                      className="w-full px-3 py-2 text-sm rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-teal-500"
+                    />
+                    <span className="text-[10px] text-slate-400">Normal: 44 - 147 IU/L</span>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                      Alamine Aminotransferase (ALT)
+                    </label>
+                    <input
+                      type="number"
+                      value={liverForm.alamine_aminotransferase}
+                      onChange={(e) =>
+                        setLiverForm({
+                          ...liverForm,
+                          alamine_aminotransferase: parseFloat(e.target.value) || 0,
+                        })
+                      }
+                      className="w-full px-3 py-2 text-sm rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-teal-500"
+                    />
+                    <span className="text-[10px] text-slate-400">Normal: 7 - 56 IU/L</span>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                      Aspartate Aminotransferase (AST)
+                    </label>
+                    <input
+                      type="number"
+                      value={liverForm.aspartate_aminotransferase}
+                      onChange={(e) =>
+                        setLiverForm({
+                          ...liverForm,
+                          aspartate_aminotransferase: parseFloat(e.target.value) || 0,
+                        })
+                      }
+                      className="w-full px-3 py-2 text-sm rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-teal-500"
+                    />
+                    <span className="text-[10px] text-slate-400">Normal: 10 - 40 IU/L</span>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                      Total Proteins (g/dL)
+                    </label>
+                    <input
+                      type="number"
+                      step="0.1"
+                      value={liverForm.total_proteins}
+                      onChange={(e) =>
+                        setLiverForm({
+                          ...liverForm,
+                          total_proteins: parseFloat(e.target.value) || 0,
+                        })
+                      }
+                      className="w-full px-3 py-2 text-sm rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-teal-500"
+                    />
+                    <span className="text-[10px] text-slate-400">Normal: 6.0 - 8.3 g/dL</span>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                      Albumin (g/dL)
+                    </label>
+                    <input
+                      type="number"
+                      step="0.1"
+                      value={liverForm.albumin}
+                      onChange={(e) =>
+                        setLiverForm({
+                          ...liverForm,
+                          albumin: parseFloat(e.target.value) || 0,
+                        })
+                      }
+                      className="w-full px-3 py-2 text-sm rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-teal-500"
+                    />
+                    <span className="text-[10px] text-slate-400">Normal: 3.4 - 5.4 g/dL</span>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                      A/G Ratio
+                    </label>
+                    <input
+                      type="number"
+                      step="0.1"
+                      value={liverForm.albumin_and_globulin_ratio}
+                      onChange={(e) =>
+                        setLiverForm({
+                          ...liverForm,
+                          albumin_and_globulin_ratio: parseFloat(e.target.value) || 0,
+                        })
+                      }
+                      className="w-full px-3 py-2 text-sm rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-teal-500"
+                    />
+                    <span className="text-[10px] text-slate-400">Normal: 1.0 - 2.2</span>
+                  </div>
+                </div>
+
+                <button
+                  onClick={() => handleRunTabularPrediction('liver')}
+                  disabled={loading}
+                  className="w-full mt-2 py-3 px-4 rounded-2xl bg-teal-600 hover:bg-teal-700 active:scale-[0.99] text-white font-extrabold text-sm flex items-center justify-center gap-2 shadow-lg shadow-teal-600/25 transition-all disabled:opacity-50"
+                >
+                  {loading ? (
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                  ) : (
+                    <Zap className="w-4 h-4" />
+                  )}
+                  Execute Liver Disease AI Prediction
+                </button>
+              </div>
+            )}
+
             {/* Image Upload Form: Radiograph Vision */}
             {activeModel === 'radiograph' && (
               <div className="space-y-4">
@@ -835,7 +1024,7 @@ export const AiModule: React.FC = () => {
                   <button
                     onClick={() => handleRunImagePrediction()}
                     disabled={loading}
-                    className="flex-1 py-3 px-4 rounded-2xl bg-blue-600 hover:bg-blue-700 active:scale-[0.99] text-white font-extrabold text-sm flex items-center justify-center gap-2 shadow-lg shadow-blue-600/25 transition-all disabled:opacity-50"
+                    className="w-full py-3 px-4 rounded-2xl bg-blue-600 hover:bg-blue-700 active:scale-[0.99] text-white font-extrabold text-sm flex items-center justify-center gap-2 shadow-lg shadow-blue-600/25 transition-all disabled:opacity-50"
                   >
                     {loading ? (
                       <Loader2 className="w-4 h-4 animate-spin" />
@@ -843,19 +1032,6 @@ export const AiModule: React.FC = () => {
                       <ImageIcon className="w-4 h-4" />
                     )}
                     Analyze Radiograph (Grad-CAM)
-                  </button>
-
-                  <button
-                    onClick={async () => {
-                      const blob = await generateSyntheticChestXrayBlob();
-                      setSelectedImageFile(null);
-                      setImagePreviewUrl(URL.createObjectURL(blob));
-                      handleRunImagePrediction(blob);
-                    }}
-                    title="Load Synthetic Sample X-Ray"
-                    className="p-3 rounded-2xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-slate-700 dark:text-slate-300 transition-colors"
-                  >
-                    <RefreshCw className="w-4 h-4" />
                   </button>
                 </div>
               </div>
@@ -898,36 +1074,46 @@ export const AiModule: React.FC = () => {
                 </div>
               </div>
 
-              {/* Confidence Meter Bar */}
-              <div className="space-y-2">
-                <div className="flex justify-between text-xs font-bold">
-                  <span className="text-slate-600 dark:text-slate-400">Calibrated Risk Probability</span>
-                  <span className="text-slate-900 dark:text-white">
-                    {(tabularResult.confidence * 100).toFixed(1)}%
-                  </span>
-                </div>
-                <div className="h-3 w-full bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden p-0.5">
-                  <div
-                    className={`h-full rounded-full transition-all duration-500 ${
-                      tabularResult.confidence > 0.65
-                        ? 'bg-gradient-to-r from-amber-500 to-rose-600'
-                        : tabularResult.confidence > 0.4
-                        ? 'bg-gradient-to-r from-emerald-500 to-amber-500'
-                        : 'bg-gradient-to-r from-emerald-600 to-teal-500'
-                    }`}
-                    style={{ width: `${Math.min(100, Math.max(5, tabularResult.confidence * 100))}%` }}
-                  />
-                </div>
-              </div>
+              {/* Calibrated Disease Risk Meter */}
+              {(() => {
+                const riskProb = tabularResult.explanation?.disease_probability ?? (
+                  tabularResult.prediction.toLowerCase().includes('high risk') ||
+                  tabularResult.prediction.toLowerCase().includes('positive')
+                    ? tabularResult.confidence
+                    : 1 - tabularResult.confidence
+                );
+                return (
+                  <div className="space-y-2">
+                    <div className="flex justify-between text-xs font-bold">
+                      <span className="text-slate-600 dark:text-slate-400">Calibrated Disease Risk Probability</span>
+                      <span className="text-slate-900 dark:text-white">
+                        {(riskProb * 100).toFixed(1)}%
+                      </span>
+                    </div>
+                    <div className="h-3 w-full bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden p-0.5">
+                      <div
+                        className={`h-full rounded-full transition-all duration-500 ${
+                          riskProb >= 0.50
+                            ? 'bg-gradient-to-r from-amber-500 to-rose-600'
+                            : riskProb >= 0.35
+                            ? 'bg-gradient-to-r from-emerald-500 to-amber-500'
+                            : 'bg-gradient-to-r from-emerald-600 to-teal-500'
+                        }`}
+                        style={{ width: `${Math.min(100, Math.max(3, riskProb * 100))}%` }}
+                      />
+                    </div>
+                  </div>
+                );
+              })()}
 
               {/* SHAP Feature Attribution Breakdown */}
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
                   <h4 className="text-xs font-extrabold text-slate-800 dark:text-slate-200 uppercase tracking-wider flex items-center gap-1.5">
                     <Brain className="w-4 h-4 text-purple-600 dark:text-purple-400" />
-                    SHAP Explainable AI (Additive Feature Impact)
+                    TreeSHAP Explainable AI (Additive Feature Impact)
                   </h4>
-                  <span className="text-[11px] text-slate-400">Method: TreeSHAP / LinearSHAP</span>
+                  <span className="text-[11px] text-slate-400 font-mono">Method: TreeSHAP</span>
                 </div>
 
                 <div className="space-y-2">

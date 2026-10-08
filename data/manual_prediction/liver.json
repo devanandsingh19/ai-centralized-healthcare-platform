@@ -1,0 +1,222 @@
+[
+  {
+    "case_id": "HEP-001",
+    "description": "Healthy young female, normal transaminases and bilirubin",
+    "input": {
+      "age": 25.0,
+      "gender": "Female",
+      "total_bilirubin": 0.7,
+      "direct_bilirubin": 0.2,
+      "alkaline_phosphotase": 140.0,
+      "alamine_aminotransferase": 20.0,
+      "aspartate_aminotransferase": 22.0,
+      "total_proteins": 7.2,
+      "albumin": 4.3,
+      "albumin_and_globulin_ratio": 1.4
+    },
+    "empirical_model_output": {
+      "prediction": "Low Risk of Hepatic / Liver Disease (Negative)",
+      "confidence": 0.6041,
+      "probability": 0.3959,
+      "top_risk_factor": null
+    }
+  },
+  {
+    "case_id": "HEP-002",
+    "description": "Healthy middle-aged male, baseline liver panel",
+    "input": {
+      "age": 38.0,
+      "gender": "Male",
+      "total_bilirubin": 0.9,
+      "direct_bilirubin": 0.3,
+      "alkaline_phosphotase": 165.0,
+      "alamine_aminotransferase": 28.0,
+      "aspartate_aminotransferase": 26.0,
+      "total_proteins": 6.9,
+      "albumin": 4.0,
+      "albumin_and_globulin_ratio": 1.3
+    },
+    "empirical_model_output": {
+      "prediction": "High Risk of Hepatic / Liver Disease (Positive)",
+      "confidence": 0.5343,
+      "probability": 0.5343,
+      "top_risk_factor": null
+    }
+  },
+  {
+    "case_id": "HEP-003",
+    "description": "Mild benign non-alcoholic fatty liver changes with borderline transaminitis",
+    "input": {
+      "age": 45.0,
+      "gender": "Male",
+      "total_bilirubin": 1.2,
+      "direct_bilirubin": 0.4,
+      "alkaline_phosphotase": 210.0,
+      "alamine_aminotransferase": 55.0,
+      "aspartate_aminotransferase": 48.0,
+      "total_proteins": 6.8,
+      "albumin": 3.8,
+      "albumin_and_globulin_ratio": 1.1
+    },
+    "empirical_model_output": {
+      "prediction": "High Risk of Hepatic / Liver Disease (Positive)",
+      "confidence": 0.7466,
+      "probability": 0.7466,
+      "top_risk_factor": null
+    }
+  },
+  {
+    "case_id": "HEP-004",
+    "description": "Acute viral hepatitis presentation with prominent ALT and AST spike",
+    "input": {
+      "age": 34.0,
+      "gender": "Male",
+      "total_bilirubin": 4.5,
+      "direct_bilirubin": 2.1,
+      "alkaline_phosphotase": 285.0,
+      "alamine_aminotransferase": 420.0,
+      "aspartate_aminotransferase": 360.0,
+      "total_proteins": 6.5,
+      "albumin": 3.6,
+      "albumin_and_globulin_ratio": 1.0
+    },
+    "empirical_model_output": {
+      "prediction": "High Risk of Hepatic / Liver Disease (Positive)",
+      "confidence": 0.9849,
+      "probability": 0.9849,
+      "top_risk_factor": null
+    }
+  },
+  {
+    "case_id": "HEP-005",
+    "description": "Chronic hepatic cirrhosis with hypoalbuminemia, reversed A/G ratio, and jaundice",
+    "input": {
+      "age": 58.0,
+      "gender": "Male",
+      "total_bilirubin": 6.8,
+      "direct_bilirubin": 3.4,
+      "alkaline_phosphotase": 380.0,
+      "alamine_aminotransferase": 115.0,
+      "aspartate_aminotransferase": 140.0,
+      "total_proteins": 5.4,
+      "albumin": 2.4,
+      "albumin_and_globulin_ratio": 0.7
+    },
+    "empirical_model_output": {
+      "prediction": "High Risk of Hepatic / Liver Disease (Positive)",
+      "confidence": 0.9584,
+      "probability": 0.9584,
+      "top_risk_factor": null
+    }
+  },
+  {
+    "case_id": "HEP-006",
+    "description": "Obstructive cholestatic injury with marked alkaline phosphatase elevation",
+    "input": {
+      "age": 52.0,
+      "gender": "Female",
+      "total_bilirubin": 5.2,
+      "direct_bilirubin": 3.8,
+      "alkaline_phosphotase": 620.0,
+      "alamine_aminotransferase": 75.0,
+      "aspartate_aminotransferase": 82.0,
+      "total_proteins": 6.4,
+      "albumin": 3.5,
+      "albumin_and_globulin_ratio": 0.9
+    },
+    "empirical_model_output": {
+      "prediction": "High Risk of Hepatic / Liver Disease (Positive)",
+      "confidence": 0.9775,
+      "probability": 0.9775,
+      "top_risk_factor": null
+    }
+  },
+  {
+    "case_id": "HEP-007",
+    "description": "Elderly male with isolated mild elevation of alkaline phosphatase",
+    "input": {
+      "age": 72.0,
+      "gender": "Male",
+      "total_bilirubin": 0.8,
+      "direct_bilirubin": 0.2,
+      "alkaline_phosphotase": 230.0,
+      "alamine_aminotransferase": 32.0,
+      "aspartate_aminotransferase": 30.0,
+      "total_proteins": 6.6,
+      "albumin": 3.7,
+      "albumin_and_globulin_ratio": 1.1
+    },
+    "empirical_model_output": {
+      "prediction": "High Risk of Hepatic / Liver Disease (Positive)",
+      "confidence": 0.7178,
+      "probability": 0.7178,
+      "top_risk_factor": null
+    }
+  },
+  {
+    "case_id": "HEP-008",
+    "description": "Asymptomatic Gilbert syndrome profile (isolated mild unconjugated bilirubin)",
+    "input": {
+      "age": 29.0,
+      "gender": "Male",
+      "total_bilirubin": 2.4,
+      "direct_bilirubin": 0.3,
+      "alkaline_phosphotase": 150.0,
+      "alamine_aminotransferase": 24.0,
+      "aspartate_aminotransferase": 22.0,
+      "total_proteins": 7.0,
+      "albumin": 4.2,
+      "albumin_and_globulin_ratio": 1.4
+    },
+    "empirical_model_output": {
+      "prediction": "High Risk of Hepatic / Liver Disease (Positive)",
+      "confidence": 0.5355,
+      "probability": 0.5355,
+      "top_risk_factor": null
+    }
+  },
+  {
+    "case_id": "HEP-009",
+    "description": "Alcoholic liver disease suspect with AST > ALT transaminase ratio",
+    "input": {
+      "age": 49.0,
+      "gender": "Male",
+      "total_bilirubin": 3.2,
+      "direct_bilirubin": 1.6,
+      "alkaline_phosphotase": 310.0,
+      "alamine_aminotransferase": 68.0,
+      "aspartate_aminotransferase": 155.0,
+      "total_proteins": 6.1,
+      "albumin": 3.1,
+      "albumin_and_globulin_ratio": 0.8
+    },
+    "empirical_model_output": {
+      "prediction": "High Risk of Hepatic / Liver Disease (Positive)",
+      "confidence": 0.969,
+      "probability": 0.969,
+      "top_risk_factor": null
+    }
+  },
+  {
+    "case_id": "HEP-010",
+    "description": "End-stage decompensated liver failure with severe synthetic compromise",
+    "input": {
+      "age": 65.0,
+      "gender": "Male",
+      "total_bilirubin": 12.5,
+      "direct_bilirubin": 6.4,
+      "alkaline_phosphotase": 440.0,
+      "alamine_aminotransferase": 85.0,
+      "aspartate_aminotransferase": 110.0,
+      "total_proteins": 4.8,
+      "albumin": 1.9,
+      "albumin_and_globulin_ratio": 0.5
+    },
+    "empirical_model_output": {
+      "prediction": "High Risk of Hepatic / Liver Disease (Positive)",
+      "confidence": 0.9718,
+      "probability": 0.9718,
+      "top_risk_factor": null
+    }
+  }
+]

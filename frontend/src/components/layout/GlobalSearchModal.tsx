@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Search, X, Users, Stethoscope, Building2, FileText, ArrowRight } from 'lucide-react';
-import { mockPatients, mockDoctors, mockHospitals, mockEncounters } from '../../services/mockData';
+import { usePatients, useDoctors, useHospitals, useEncounters } from '../../services/api';
 
 interface GlobalSearchModalProps {
   isOpen: boolean;
@@ -11,6 +11,11 @@ interface GlobalSearchModalProps {
 export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({ isOpen, onClose }) => {
   const [query, setQuery] = useState('');
   const navigate = useNavigate();
+
+  const { data: patients } = usePatients();
+  const { data: doctors } = useDoctors();
+  const { data: hospitals } = useHospitals();
+  const { data: encounters } = useEncounters();
 
   // Keyboard shortcut listener (⌘K / Ctrl+K)
   useEffect(() => {
@@ -35,43 +40,43 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({ isOpen, on
 
   const trimmed = query.trim().toLowerCase();
 
-  const filteredPatients = trimmed
-    ? mockPatients.filter(
+  const filteredPatients = trimmed && patients
+    ? patients.filter(
         p =>
           p.name.toLowerCase().includes(trimmed) ||
           p.mrn.toLowerCase().includes(trimmed) ||
           p.mpiId.toLowerCase().includes(trimmed) ||
           p.summary.toLowerCase().includes(trimmed)
-      )
+      ).slice(0, 5)
     : [];
 
-  const filteredDoctors = trimmed
-    ? mockDoctors.filter(
+  const filteredDoctors = trimmed && doctors
+    ? doctors.filter(
         d =>
           d.name.toLowerCase().includes(trimmed) ||
           d.specialization.toLowerCase().includes(trimmed) ||
           d.department.toLowerCase().includes(trimmed) ||
           d.hospitalName.toLowerCase().includes(trimmed)
-      )
+      ).slice(0, 5)
     : [];
 
-  const filteredHospitals = trimmed
-    ? mockHospitals.filter(
+  const filteredHospitals = trimmed && hospitals
+    ? hospitals.filter(
         h =>
           h.name.toLowerCase().includes(trimmed) ||
           h.code.toLowerCase().includes(trimmed) ||
           h.departments.some(d => d.toLowerCase().includes(trimmed))
-      )
+      ).slice(0, 5)
     : [];
 
-  const filteredEncounters = trimmed
-    ? mockEncounters.filter(
+  const filteredEncounters = trimmed && encounters
+    ? encounters.filter(
         e =>
           e.patientName.toLowerCase().includes(trimmed) ||
           e.doctorName.toLowerCase().includes(trimmed) ||
           e.chiefComplaint.toLowerCase().includes(trimmed) ||
           e.diagnosis.toLowerCase().includes(trimmed)
-      )
+      ).slice(0, 5)
     : [];
 
   const hasResults =

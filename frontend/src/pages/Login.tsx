@@ -189,40 +189,56 @@ export const Login: React.FC = () => {
             {/* Presentation Quick Login Preset Buttons */}
             <div className="mt-8 pt-6 border-t border-slate-200 dark:border-slate-800">
               <p className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-3">
-                Reviewer One-Click Real Demo Accounts
+                Select Persona for Real Role-Based Evaluation
               </p>
-              <div className="grid grid-cols-2 gap-2">
-                <button
-                  type="button"
-                  onClick={() => handleQuickDemoLogin('doctor1@centralhealth.local', 'DoctorDemo#2026!Care')}
-                  className="px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-blue-50 dark:hover:bg-blue-950/60 text-slate-700 dark:text-slate-300 text-xs font-medium text-left flex items-center gap-2 border border-slate-200 dark:border-slate-700"
-                >
-                  <Activity className="w-4 h-4 text-emerald-600 shrink-0" />
-                  <span className="truncate">Attending Doctor</span>
-                </button>
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                 <button
                   type="button"
                   onClick={() => handleQuickDemoLogin('admin1@centralhealth.local', 'AdminDemo#2026!Secure')}
                   className="px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-blue-50 dark:hover:bg-blue-950/60 text-slate-700 dark:text-slate-300 text-xs font-medium text-left flex items-center gap-2 border border-slate-200 dark:border-slate-700"
                 >
                   <ShieldCheck className="w-4 h-4 text-blue-600 shrink-0" />
-                  <span className="truncate">System Admin</span>
+                  <span className="truncate">1. Super Admin</span>
                 </button>
                 <button
                   type="button"
-                  onClick={() => handleQuickDemoLogin('researcher1@centralhealth.local', 'ResearchDemo#2026!Study')}
-                  className="px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-blue-50 dark:hover:bg-blue-950/60 text-slate-700 dark:text-slate-300 text-xs font-medium text-left flex items-center gap-2 border border-slate-200 dark:border-slate-700"
-                >
-                  <Lock className="w-4 h-4 text-amber-600 shrink-0" />
-                  <span className="truncate">Researcher</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleQuickDemoLogin('hospitaladmin1@centralhealth.local', 'HospAdmin#Sync2026!Net')}
+                  onClick={() => handleQuickDemoLogin('hospitaladmin1@centralhealth.local', 'AdminDemo#2026!Secure')}
                   className="px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-blue-50 dark:hover:bg-blue-950/60 text-slate-700 dark:text-slate-300 text-xs font-medium text-left flex items-center gap-2 border border-slate-200 dark:border-slate-700"
                 >
                   <HospitalIcon className="w-4 h-4 text-indigo-600 shrink-0" />
-                  <span className="truncate">Hospital Admin</span>
+                  <span className="truncate">2. Hosp Admin (A)</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleQuickDemoLogin('doctor1@centralhealth.local', 'DoctorDemo#2026!Care')}
+                  className="px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-blue-50 dark:hover:bg-blue-950/60 text-slate-700 dark:text-slate-300 text-xs font-medium text-left flex items-center gap-2 border border-slate-200 dark:border-slate-700"
+                >
+                  <Activity className="w-4 h-4 text-emerald-600 shrink-0" />
+                  <span className="truncate">3. Doctor (Cardio A)</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleQuickDemoLogin('patient1@centralhealth.local', 'PatientDemo#2026!Self')}
+                  className="px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-blue-50 dark:hover:bg-blue-950/60 text-slate-700 dark:text-slate-300 text-xs font-medium text-left flex items-center gap-2 border border-slate-200 dark:border-slate-700"
+                >
+                  <CheckCircle2 className="w-4 h-4 text-teal-600 shrink-0" />
+                  <span className="truncate">4. Patient (A)</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleQuickDemoLogin('researcher1@centralhealth.local', 'ResearchDemo#2026!Data')}
+                  className="px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-blue-50 dark:hover:bg-blue-950/60 text-slate-700 dark:text-slate-300 text-xs font-medium text-left flex items-center gap-2 border border-slate-200 dark:border-slate-700"
+                >
+                  <Lock className="w-4 h-4 text-amber-600 shrink-0" />
+                  <span className="truncate">5. Researcher</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleQuickDemoLogin('hospitaladmin2@centralhealth.local', 'AdminDemo#2026!Secure')}
+                  className="px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-blue-50 dark:hover:bg-blue-950/60 text-slate-700 dark:text-slate-300 text-xs font-medium text-left flex items-center gap-2 border border-slate-200 dark:border-slate-700"
+                >
+                  <HospitalIcon className="w-4 h-4 text-purple-600 shrink-0" />
+                  <span className="truncate">6. Hosp Admin (B)</span>
                 </button>
               </div>
             </div>

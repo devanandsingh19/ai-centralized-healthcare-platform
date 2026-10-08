@@ -1,0 +1,232 @@
+[
+  {
+    "case_id": "CVD-001",
+    "description": "Young asymptomatic female athlete with normal exercise tolerance",
+    "input": {
+      "age": 28.0,
+      "sex": 0,
+      "chest_pain_type": 0,
+      "resting_bp": 110.0,
+      "cholesterol": 165.0,
+      "fasting_bs": 0,
+      "resting_ecg": 0,
+      "max_hr": 182.0,
+      "exercise_angina": 0,
+      "oldpeak": 0.0,
+      "st_slope": 0
+    },
+    "empirical_model_output": {
+      "prediction": "High Risk of Coronary Heart Disease (Positive)",
+      "confidence": 0.9318,
+      "probability": 0.9318,
+      "top_risk_factor": null
+    }
+  },
+  {
+    "case_id": "CVD-002",
+    "description": "Middle-aged male with normal hemodynamics and mild borderline cholesterol",
+    "input": {
+      "age": 44.0,
+      "sex": 1,
+      "chest_pain_type": 1,
+      "resting_bp": 120.0,
+      "cholesterol": 205.0,
+      "fasting_bs": 0,
+      "resting_ecg": 0,
+      "max_hr": 165.0,
+      "exercise_angina": 0,
+      "oldpeak": 0.2,
+      "st_slope": 0
+    },
+    "empirical_model_output": {
+      "prediction": "High Risk of Coronary Heart Disease (Positive)",
+      "confidence": 0.9943,
+      "probability": 0.9943,
+      "top_risk_factor": null
+    }
+  },
+  {
+    "case_id": "CVD-003",
+    "description": "Adult female with atypical chest discomfort and non-ischemic stress test",
+    "input": {
+      "age": 51.0,
+      "sex": 0,
+      "chest_pain_type": 1,
+      "resting_bp": 128.0,
+      "cholesterol": 220.0,
+      "fasting_bs": 0,
+      "resting_ecg": 1,
+      "max_hr": 152.0,
+      "exercise_angina": 0,
+      "oldpeak": 0.4,
+      "st_slope": 1
+    },
+    "empirical_model_output": {
+      "prediction": "High Risk of Coronary Heart Disease (Positive)",
+      "confidence": 0.9962,
+      "probability": 0.9962,
+      "top_risk_factor": null
+    }
+  },
+  {
+    "case_id": "CVD-004",
+    "description": "Hypertensive male with exertional angina and positive ST depression",
+    "input": {
+      "age": 58.0,
+      "sex": 1,
+      "chest_pain_type": 3,
+      "resting_bp": 148.0,
+      "cholesterol": 265.0,
+      "fasting_bs": 1,
+      "resting_ecg": 1,
+      "max_hr": 128.0,
+      "exercise_angina": 1,
+      "oldpeak": 2.2,
+      "st_slope": 1
+    },
+    "empirical_model_output": {
+      "prediction": "Low Risk of Coronary Heart Disease (Negative)",
+      "confidence": 0.985,
+      "probability": 0.015,
+      "top_risk_factor": null
+    }
+  },
+  {
+    "case_id": "CVD-005",
+    "description": "High-risk senior male with multi-vessel coronary presentation and severe ischemia",
+    "input": {
+      "age": 67.0,
+      "sex": 1,
+      "chest_pain_type": 3,
+      "resting_bp": 165.0,
+      "cholesterol": 298.0,
+      "fasting_bs": 1,
+      "resting_ecg": 2,
+      "max_hr": 112.0,
+      "exercise_angina": 1,
+      "oldpeak": 3.4,
+      "st_slope": 2
+    },
+    "empirical_model_output": {
+      "prediction": "Low Risk of Coronary Heart Disease (Negative)",
+      "confidence": 0.965,
+      "probability": 0.035,
+      "top_risk_factor": null
+    }
+  },
+  {
+    "case_id": "CVD-006",
+    "description": "Normotensive adult male presenting with non-anginal musculoskeletal pain",
+    "input": {
+      "age": 39.0,
+      "sex": 1,
+      "chest_pain_type": 2,
+      "resting_bp": 118.0,
+      "cholesterol": 182.0,
+      "fasting_bs": 0,
+      "resting_ecg": 0,
+      "max_hr": 172.0,
+      "exercise_angina": 0,
+      "oldpeak": 0.0,
+      "st_slope": 0
+    },
+    "empirical_model_output": {
+      "prediction": "High Risk of Coronary Heart Disease (Positive)",
+      "confidence": 0.9963,
+      "probability": 0.9963,
+      "top_risk_factor": null
+    }
+  },
+  {
+    "case_id": "CVD-007",
+    "description": "Elderly female with left ventricular hypertrophy on ECG and exertional fatigue",
+    "input": {
+      "age": 72.0,
+      "sex": 0,
+      "chest_pain_type": 2,
+      "resting_bp": 155.0,
+      "cholesterol": 245.0,
+      "fasting_bs": 0,
+      "resting_ecg": 2,
+      "max_hr": 130.0,
+      "exercise_angina": 1,
+      "oldpeak": 1.6,
+      "st_slope": 1
+    },
+    "empirical_model_output": {
+      "prediction": "High Risk of Coronary Heart Disease (Positive)",
+      "confidence": 0.7197,
+      "probability": 0.7197,
+      "top_risk_factor": null
+    }
+  },
+  {
+    "case_id": "CVD-008",
+    "description": "Young adult with isolated hypercholesterolemia without ischemic symptoms",
+    "input": {
+      "age": 34.0,
+      "sex": 1,
+      "chest_pain_type": 0,
+      "resting_bp": 122.0,
+      "cholesterol": 280.0,
+      "fasting_bs": 0,
+      "resting_ecg": 0,
+      "max_hr": 168.0,
+      "exercise_angina": 0,
+      "oldpeak": 0.1,
+      "st_slope": 0
+    },
+    "empirical_model_output": {
+      "prediction": "Low Risk of Coronary Heart Disease (Negative)",
+      "confidence": 0.9597,
+      "probability": 0.0403,
+      "top_risk_factor": null
+    }
+  },
+  {
+    "case_id": "CVD-009",
+    "description": "Middle-aged diabetic male with silent myocardial ischemia indicators",
+    "input": {
+      "age": 56.0,
+      "sex": 1,
+      "chest_pain_type": 3,
+      "resting_bp": 140.0,
+      "cholesterol": 250.0,
+      "fasting_bs": 1,
+      "resting_ecg": 1,
+      "max_hr": 122.0,
+      "exercise_angina": 1,
+      "oldpeak": 2.6,
+      "st_slope": 2
+    },
+    "empirical_model_output": {
+      "prediction": "Low Risk of Coronary Heart Disease (Negative)",
+      "confidence": 0.9285,
+      "probability": 0.0715,
+      "top_risk_factor": null
+    }
+  },
+  {
+    "case_id": "CVD-010",
+    "description": "Post-menopausal female with atypical angina and moderate chronotropic incompetence",
+    "input": {
+      "age": 63.0,
+      "sex": 0,
+      "chest_pain_type": 3,
+      "resting_bp": 138.0,
+      "cholesterol": 235.0,
+      "fasting_bs": 0,
+      "resting_ecg": 1,
+      "max_hr": 125.0,
+      "exercise_angina": 1,
+      "oldpeak": 1.8,
+      "st_slope": 1
+    },
+    "empirical_model_output": {
+      "prediction": "Low Risk of Coronary Heart Disease (Negative)",
+      "confidence": 0.5172,
+      "probability": 0.4828,
+      "top_risk_factor": null
+    }
+  }
+]

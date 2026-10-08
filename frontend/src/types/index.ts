@@ -179,6 +179,8 @@ export interface MedicalDocument {
   status: 'Processed' | 'Pending OCR' | 'Archived';
   ocrStatus: 'Coming in Sprint 7' | 'Processed' | 'Failed';
   fileUrl?: string;
+  notes?: string;
+  description?: string;
 }
 
 export interface ImagingStudy {
@@ -245,3 +247,21 @@ export interface NotificationItem {
   read: boolean;
   link?: string;
 }
+
+export interface AppointmentItem {
+  id: string;
+  patientId: string;
+  patientName: string;
+  doctorId?: string;
+  doctorName?: string;
+  hospitalId: string;
+  hospitalName?: string;
+  departmentName?: string;
+  appointmentType: 'consultation' | 'follow_up' | 'procedure' | 'lab' | 'imaging' | 'vaccination' | 'teleconsult';
+  status: 'scheduled' | 'confirmed' | 'checked_in' | 'in_progress' | 'completed' | 'cancelled' | 'no_show' | 'rescheduled';
+  scheduledStart: string;
+  scheduledEnd: string;
+  reason?: string;
+  notes?: string;
+}
+

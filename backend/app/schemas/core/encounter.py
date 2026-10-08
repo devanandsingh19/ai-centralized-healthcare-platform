@@ -10,6 +10,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from app.schemas.core.encounter_participant import EncounterParticipantRead
 from app.schemas.core.encounter_status import EncounterStatusRead
+from app.schemas.core.soap_note import SOAPNoteRead
 from app.schemas.core.visit_type import VisitTypeRead
 
 
@@ -87,9 +88,13 @@ class EncounterRead(EncounterBase):
     updated_by: Optional[uuid.UUID] = None
     is_deleted: bool = False
 
+    patient_name: Optional[str] = None
+    doctor_name: Optional[str] = None
+    hospital_name: Optional[str] = None
     visit_type_ref: Optional[VisitTypeRead] = None
     status_ref: Optional[EncounterStatusRead] = None
     participants: list[EncounterParticipantRead] = Field(default_factory=list)
+    soap_notes: list[SOAPNoteRead] = Field(default_factory=list)
 
 
 class EncounterPaginatedResponse(BaseModel):

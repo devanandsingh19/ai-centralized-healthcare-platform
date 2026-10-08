@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { NavLink } from 'react-router-dom';
 import {
   LayoutDashboard,
@@ -19,8 +19,10 @@ import {
   Settings,
   ChevronLeft,
   ChevronRight,
-  Activity
+  Activity,
+  HeartPulse
 } from 'lucide-react';
+import { useAuth } from '../../context/AuthContext';
 
 interface SidebarProps {
   collapsed: boolean;
@@ -42,67 +44,201 @@ interface NavGroup {
 }
 
 export const Sidebar: React.FC<SidebarProps> = ({ collapsed, onToggleCollapse }) => {
-  const navGroups: NavGroup[] = [
-    {
-      items: [
-        { name: 'Dashboard', path: '/', icon: LayoutDashboard }
-      ]
-    },
-    {
-      groupName: 'Clinical Network',
-      items: [
-        { name: 'Hospitals', path: '/hospitals', icon: Building2, badge: '12' },
-        { name: 'Doctors', path: '/doctors', icon: Stethoscope, badge: '84' },
-        { name: 'Patients', path: '/patients', icon: Users, badge: 'MPI' },
-        { name: 'Appointments', path: '/appointments', icon: Calendar, badge: '38' },
-        { name: 'Medical Records', path: '/medical-records', icon: FileText },
-        { name: 'Laboratory', path: '/laboratory', icon: TestTube2, badge: 'Critical', badgeColor: 'bg-red-500 text-white' },
-        { name: 'Prescriptions', path: '/prescriptions', icon: Pill },
-        { name: 'Medical Documents', path: '/medical-documents', icon: FolderKanban },
-        { name: 'Medical Imaging', path: '/medical-imaging', icon: Binary }
-      ]
-    },
-    {
-      groupName: 'Platform Core',
-      items: [
+  const { user, isSuperAdmin, isHospitalAdmin, isDoctor, isPatient, isResearcher } = useAuth();
+
+  // Dynamically compute role-scoped navigation groups
+  const getNavGroups = (): NavGroup[] => {
+    if (isPatient) {
+      return [
         {
-          name: 'Integration Engine',
-          path: '/integration',
-          icon: Network,
-          badge: 'HL7/FHIR',
-          badgeColor: 'bg-blue-600 text-white shadow-sm',
-          highlight: true
-        }
-      ]
-    },
-    {
-      groupName: 'Innovation Hub',
-      items: [
-        {
-          name: 'AI Intelligence',
-          path: '/ai',
-          icon: Sparkles,
-          badge: 'Sprint 8',
-          badgeColor: 'bg-purple-100 dark:bg-purple-950/80 text-purple-700 dark:text-purple-300 border border-purple-200 dark:border-purple-800'
+          items: [
+            { name: 'Patient Portal', path: '/', icon: LayoutDashboard }
+          ]
         },
         {
-          name: 'Research & Privacy',
-          path: '/research',
-          icon: DatabaseZap,
-          badge: 'Sprint 9',
-          badgeColor: 'bg-amber-100 dark:bg-amber-950/80 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800'
+          groupName: 'My Health Care',
+          items: [
+            { name: 'My Appointments', path: '/appointments', icon: Calendar },
+            { name: 'Medical Records', path: '/medical-records', icon: FileText },
+            { name: 'Lab Results', path: '/laboratory', icon: TestTube2 },
+            { name: 'Prescriptions', path: '/prescriptions', icon: Pill },
+            { name: 'My Documents', path: '/medical-documents', icon: FolderKanban },
+            { name: 'Imaging Studies', path: '/medical-imaging', icon: Binary }
+          ]
+        },
+        {
+          groupName: 'Account',
+          items: [
+            { name: 'Settings', path: '/settings', icon: Settings }
+          ]
         }
-      ]
-    },
-    {
-      groupName: 'Governance & Security',
-      items: [
-        { name: 'Security', path: '/security', icon: ShieldCheck },
-        { name: 'Audit Logs', path: '/audit-logs', icon: ClipboardList },
-        { name: 'Settings', path: '/settings', icon: Settings }
-      ]
+      ];
     }
-  ];
+
+    if (isResearcher) {
+      return [
+        {
+          items: [
+            { name: 'Research Dashboard', path: '/', icon: LayoutDashboard }
+          ]
+        },
+        {
+          groupName: 'Research Informatics',
+          items: [
+            {
+              name: 'Safe Harbor Datasets',
+              path: '/research',
+              icon: DatabaseZap,
+              highlight: true
+            },
+            { name: 'Research Audit Logs', path: '/audit-logs', icon: ClipboardList }
+          ]
+        },
+        {
+          groupName: 'System',
+          items: [
+            { name: 'Settings', path: '/settings', icon: Settings }
+          ]
+        }
+      ];
+    }
+
+    if (isDoctor) {
+      return [
+        {
+          items: [
+            { name: 'Clinical Dashboard', path: '/', icon: LayoutDashboard }
+          ]
+        },
+        {
+          groupName: 'Patient Care',
+          items: [
+            { name: 'My Patients', path: '/patients', icon: Users },
+            { name: 'Appointments Schedule', path: '/appointments', icon: Calendar },
+            { name: 'Encounters & Notes', path: '/medical-records', icon: FileText },
+            { name: 'Laboratory Orders', path: '/laboratory', icon: TestTube2 },
+            { name: 'Prescriptions & Rx', path: '/prescriptions', icon: Pill },
+            { name: 'Medical Documents', path: '/medical-documents', icon: FolderKanban },
+            { name: 'Medical Imaging', path: '/medical-imaging', icon: Binary }
+          ]
+        },
+        {
+          groupName: 'Clinical Decision Support',
+          items: [
+            {
+              name: 'Clinical AI Insights',
+              path: '/ai',
+              icon: Sparkles,
+              highlight: true
+            }
+          ]
+        },
+        {
+          groupName: 'System',
+          items: [
+            { name: 'Audit Logs', path: '/audit-logs', icon: ClipboardList },
+            { name: 'Settings', path: '/settings', icon: Settings }
+          ]
+        }
+      ];
+    }
+
+    if (isHospitalAdmin) {
+      return [
+        {
+          items: [
+            { name: 'Hospital Operations', path: '/', icon: LayoutDashboard }
+          ]
+        },
+        {
+          groupName: 'Facility Care & Staff',
+          items: [
+            { name: 'Facility Doctors', path: '/doctors', icon: Stethoscope },
+            { name: 'Hospital Patients', path: '/patients', icon: Users },
+            { name: 'Scheduling Roster', path: '/appointments', icon: Calendar },
+            { name: 'Laboratory Orders', path: '/laboratory', icon: TestTube2 },
+            { name: 'Medical Documents', path: '/medical-documents', icon: FolderKanban },
+            { name: 'Medical Imaging', path: '/medical-imaging', icon: Binary }
+          ]
+        },
+        {
+          groupName: 'Interoperability & Audit',
+          items: [
+            {
+              name: 'Integration Connectors',
+              path: '/integration',
+              icon: Network,
+              highlight: true
+            },
+            { name: 'Facility Audit Logs', path: '/audit-logs', icon: ClipboardList },
+            { name: 'Settings', path: '/settings', icon: Settings }
+          ]
+        }
+      ];
+    }
+
+    // Default: Super Admin
+    return [
+      {
+        items: [
+          { name: 'System Dashboard', path: '/', icon: LayoutDashboard }
+        ]
+      },
+      {
+        groupName: 'Platform Network',
+        items: [
+          { name: 'Hospitals', path: '/hospitals', icon: Building2 },
+          { name: 'Physicians & Staff', path: '/doctors', icon: Stethoscope },
+          { name: 'Master Patient Index', path: '/patients', icon: Users },
+          { name: 'System Appointments', path: '/appointments', icon: Calendar },
+          { name: 'Clinical Records', path: '/medical-records', icon: FileText },
+          { name: 'Laboratory', path: '/laboratory', icon: TestTube2 },
+          { name: 'Prescriptions', path: '/prescriptions', icon: Pill },
+          { name: 'Medical Documents', path: '/medical-documents', icon: FolderKanban },
+          { name: 'Medical Imaging', path: '/medical-imaging', icon: Binary }
+        ]
+      },
+      {
+        groupName: 'Platform Core',
+        items: [
+          {
+            name: 'Integration Engine',
+            path: '/integration',
+            icon: Network,
+            highlight: true
+          },
+          {
+            name: 'Clinical AI Engine',
+            path: '/ai',
+            icon: Sparkles
+          },
+          {
+            name: 'Research Pipeline',
+            path: '/research',
+            icon: DatabaseZap
+          }
+        ]
+      },
+      {
+        groupName: 'Governance & Security',
+        items: [
+          { name: 'Security & IAM', path: '/security', icon: ShieldCheck },
+          { name: 'Platform Audit Logs', path: '/audit-logs', icon: ClipboardList },
+          { name: 'Settings', path: '/settings', icon: Settings }
+        ]
+      }
+    ];
+  };
+
+  const navGroups = getNavGroups();
+
+  const getRoleBadge = () => {
+    if (isPatient) return 'Patient Portal';
+    if (isResearcher) return 'Research Analytics';
+    if (isDoctor) return 'Clinical Care';
+    if (isHospitalAdmin) return 'Hospital Operations';
+    return 'Platform Governance';
+  };
 
   return (
     <aside
@@ -114,15 +250,15 @@ export const Sidebar: React.FC<SidebarProps> = ({ collapsed, onToggleCollapse })
       <div className="h-16 flex items-center justify-between px-4 border-b border-slate-200/80 dark:border-slate-800/80">
         <NavLink to="/" className="flex items-center gap-3 overflow-hidden">
           <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-blue-700 to-indigo-500 flex items-center justify-center text-white shadow-md shadow-blue-500/20 shrink-0">
-            <Activity className="w-6 h-6" />
+            {isPatient ? <HeartPulse className="w-6 h-6" /> : <Activity className="w-6 h-6" />}
           </div>
           {!collapsed && (
             <div className="flex flex-col overflow-hidden">
               <span className="font-bold text-slate-900 dark:text-white tracking-tight text-base leading-tight truncate">
                 OmniHealth
               </span>
-              <span className="text-[11px] font-semibold tracking-wider text-blue-600 dark:text-blue-400 uppercase truncate">
-                Enterprise Hub
+              <span className="text-[10px] font-semibold tracking-wider text-blue-600 dark:text-blue-400 uppercase truncate">
+                {getRoleBadge()}
               </span>
             </div>
           )}
@@ -202,7 +338,6 @@ export const Sidebar: React.FC<SidebarProps> = ({ collapsed, onToggleCollapse })
                       {collapsed && (
                         <div className="absolute left-full ml-3 px-2.5 py-1.5 bg-slate-900 text-white text-xs font-semibold rounded-md shadow-xl whitespace-nowrap opacity-0 pointer-events-none group-hover:opacity-100 transition-opacity z-50">
                           {item.name}
-                          {item.badge && ` (${item.badge})`}
                         </div>
                       )}
                     </>
@@ -214,26 +349,27 @@ export const Sidebar: React.FC<SidebarProps> = ({ collapsed, onToggleCollapse })
         ))}
       </div>
 
-      {/* System Health Badge at Sidebar Footer */}
+      {/* Role & Facility Status Footer */}
       <div className="p-3 border-t border-slate-200/80 dark:border-slate-800/80 bg-slate-50/50 dark:bg-slate-950/40">
         {!collapsed ? (
           <div className="flex items-center justify-between p-2.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700/80 shadow-xs">
-            <div className="flex items-center gap-2.5">
-              <span className="relative flex h-2.5 w-2.5">
+            <div className="flex items-center gap-2.5 overflow-hidden">
+              <span className="relative flex h-2.5 w-2.5 shrink-0">
                 <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
                 <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500"></span>
               </span>
-              <div className="flex flex-col">
-                <span className="text-xs font-semibold text-slate-800 dark:text-slate-200">HL7 / FHIR Gateway</span>
-                <span className="text-[10px] text-slate-500 dark:text-slate-400">99.98% Operational</span>
+              <div className="flex flex-col overflow-hidden">
+                <span className="text-xs font-semibold text-slate-800 dark:text-slate-200 truncate">
+                  {user?.roleDisplayName || 'Authenticated User'}
+                </span>
+                <span className="text-[10px] text-slate-500 dark:text-slate-400 truncate">
+                  {user?.hospitalName || 'Central Platform'}
+                </span>
               </div>
             </div>
-            <span className="text-[10px] font-extrabold px-1.5 py-0.5 rounded bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300">
-              Sprint 6
-            </span>
           </div>
         ) : (
-          <div className="flex justify-center p-1" title="HL7/FHIR Gateway: 99.98% Operational">
+          <div className="flex justify-center p-1" title={`${user?.roleDisplayName}: ${user?.hospitalName}`}>
             <span className="relative flex h-3 w-3">
               <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
               <span className="relative inline-flex rounded-full h-3 w-3 bg-emerald-500"></span>

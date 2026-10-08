@@ -134,10 +134,10 @@ export const Security: React.FC = () => {
             <h3 className="text-base font-bold text-slate-900 dark:text-white">API Keys & Tokens</h3>
             <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800 flex items-center justify-between text-xs">
               <div>
-                <h4 className="font-mono font-bold text-slate-900 dark:text-white">key_live_fhir_stjude_991823</h4>
-                <p className="text-slate-500 mt-0.5">Expires: 2027-12-31 • Full Read/Write</p>
+                <h4 className="font-mono font-bold text-slate-900 dark:text-white">demo_api_key_********</h4>
+                <p className="text-slate-500 mt-0.5">Expires: 2027-12-31 • Role-scoped synthetic token</p>
               </div>
-              <Badge variant="info" size="sm">Active</Badge>
+              <Badge variant="info" size="sm">Active (Masked)</Badge>
             </div>
           </div>
         </div>

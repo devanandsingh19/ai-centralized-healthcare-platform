@@ -89,7 +89,7 @@ def create_application() -> FastAPI:
 
     # ── Security & Utility Middlewares ─────────────────────────
     # Note: Middlewares added via add_middleware wrap in reverse order (outermost first)
-    app.add_middleware(RateLimitMiddleware, requests_per_minute=120)
+    app.add_middleware(RateLimitMiddleware, requests_per_minute=600)
     app.add_middleware(SecurityHeadersMiddleware)
     app.add_middleware(RequestLoggingMiddleware)
     app.add_middleware(CorrelationIdMiddleware)
@@ -109,7 +109,15 @@ def create_application() -> FastAPI:
     app.add_exception_handler(SQLAlchemyError, sqlalchemy_exception_handler)
     app.add_exception_handler(Exception, global_unhandled_exception_handler)
 
+    # ── Static Files (Medical Imaging & Documents) ────────────
+    from pathlib import Path
+    from fastapi.staticfiles import StaticFiles
+    static_img_dir = Path(__file__).resolve().parents[3] / "data" / "imaging" / "test_images"
+    if static_img_dir.exists():
+        app.mount("/static/imaging", StaticFiles(directory=str(static_img_dir)), name="imaging_static")
+
     # ── Routers ──────────────────────────────────────────────
     app.include_router(api_router)
 
     return app
+

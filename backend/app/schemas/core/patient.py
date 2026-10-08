@@ -34,7 +34,7 @@ class PatientBase(BaseModel):
     preferred_language: Optional[str] = Field("English", max_length=50)
     religion: Optional[str] = Field(None, max_length=100)
     ethnicity: Optional[str] = Field(None, max_length=100)
-    email: Optional[EmailStr] = None
+    email: Optional[str] = Field(None, max_length=255)
     phone: Optional[str] = Field(None, max_length=20)
     national_id: Optional[str] = Field(None, max_length=50)
     address_line_1: Optional[str] = None
@@ -99,7 +99,7 @@ class PatientUpdate(BaseModel):
     preferred_language: Optional[str] = Field(None, max_length=50)
     religion: Optional[str] = Field(None, max_length=100)
     ethnicity: Optional[str] = Field(None, max_length=100)
-    email: Optional[EmailStr] = None
+    email: Optional[str] = Field(None, max_length=255)
     phone: Optional[str] = Field(None, max_length=20)
     national_id: Optional[str] = Field(None, max_length=50)
     address_line_1: Optional[str] = None

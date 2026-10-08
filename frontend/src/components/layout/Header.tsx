@@ -158,7 +158,7 @@ export const Header: React.FC<HeaderProps> = ({ onOpenSearch }) => {
                 {user?.name || 'Dr. Alexandra Vance'}
               </span>
               <span className="text-[10px] text-slate-500 dark:text-slate-400 font-medium">
-                {user?.role || 'CMIO & Admin'}
+                {user?.roleDisplayName || user?.title || 'User'}
               </span>
             </div>
             <ChevronDown className="w-4 h-4 text-slate-400 hidden lg:block" />

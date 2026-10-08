@@ -72,6 +72,15 @@ from app.schemas.core.laboratory_test import (
     LaboratoryTestUpdate,
 )
 from app.security import RequirePermission, get_current_active_user
+from app.security.rbac import (
+    get_patient_id_for_user,
+    is_doctor,
+    is_hospital_admin,
+    is_patient,
+    is_researcher,
+    is_super_admin,
+    verify_patient_access,
+)
 from app.services.audit import log_audit_event, log_patient_access_audit
 
 logger = logging.getLogger(__name__)
@@ -284,6 +293,14 @@ async def create_laboratory_order(
     _auth: Annotated[bool, Depends(RequirePermission("laboratory", "create"))],
 ) -> LaboratoryOrder:
     """Create laboratory order."""
+    raw_user = getattr(current_user, "_user", current_user)
+    if is_researcher(raw_user) or is_patient(raw_user):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Access denied: Only clinical providers and administrators can create laboratory orders.",
+        )
+    await verify_patient_access(current_user, order_in.patient_id, db)
+
     user_id = current_user.id
     order = LaboratoryOrder(
         order_number=order_in.order_number,
@@ -331,9 +348,28 @@ async def list_laboratory_orders(
     page_size: int = Query(20, ge=1, le=100),
 ) -> dict:
     """List laboratory orders."""
+    raw_user = getattr(current_user, "_user", current_user)
+    if is_researcher(raw_user):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Access denied: Researchers cannot access clinical laboratory orders.",
+        )
+
     stmt = select(LaboratoryOrder).options(selectinload(LaboratoryOrder.items)).where(LaboratoryOrder.is_deleted == False)
-    if patient_id:
+
+    if is_patient(raw_user):
+        p_id = await get_patient_id_for_user(raw_user, db)
+        if not p_id:
+            return {"items": [], "total": 0, "page": page, "page_size": page_size, "total_pages": 0}
+        stmt = stmt.where(LaboratoryOrder.patient_id == p_id)
+    elif (is_doctor(raw_user) or is_hospital_admin(raw_user)) and getattr(raw_user, "hospital_id", None):
+        from app.models.core.patient import Patient
+        stmt = stmt.join(Patient, LaboratoryOrder.patient_id == Patient.id).where(Patient.hospital_id == raw_user.hospital_id)
+        if patient_id:
+            stmt = stmt.where(LaboratoryOrder.patient_id == patient_id)
+    elif patient_id:
         stmt = stmt.where(LaboratoryOrder.patient_id == patient_id)
+
     if encounter_id:
         stmt = stmt.where(LaboratoryOrder.encounter_id == encounter_id)
     if status:
@@ -342,7 +378,7 @@ async def list_laboratory_orders(
         stmt = stmt.where(LaboratoryOrder.priority == priority.lower().strip())
 
     count_stmt = select(func.count()).select_from(stmt.subquery())
-    total = (await db.execute(count_stmt)).scalar_one()
+    total = (await db.execute(count_stmt)).scalar() or 0
 
     stmt = stmt.order_by(LaboratoryOrder.ordered_at.desc()).offset((page - 1) * page_size).limit(page_size)
     items = (await db.execute(stmt)).scalars().all()
@@ -370,6 +406,13 @@ async def get_laboratory_order(
     _auth: Annotated[bool, Depends(RequirePermission("laboratory", "read"))],
 ) -> LaboratoryOrder:
     """Get laboratory order by ID."""
+    raw_user = getattr(current_user, "_user", current_user)
+    if is_researcher(raw_user):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Access denied: Researchers cannot access clinical laboratory orders.",
+        )
+
     stmt = (
         select(LaboratoryOrder)
         .options(selectinload(LaboratoryOrder.items))
@@ -380,6 +423,7 @@ async def get_laboratory_order(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Laboratory order not found")
 
     if order.patient_id:
+        await verify_patient_access(current_user, order.patient_id, db)
         try:
             await log_patient_access_audit(
                 db=db,
@@ -408,12 +452,22 @@ async def update_laboratory_order(
     _auth: Annotated[bool, Depends(RequirePermission("laboratory", "update"))],
 ) -> LaboratoryOrder:
     """Update laboratory order."""
-    user_id = current_user.id
+    raw_user = getattr(current_user, "_user", current_user)
+    if is_researcher(raw_user) or is_patient(raw_user):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Access denied: Only clinical providers and administrators can update laboratory orders.",
+        )
+
     stmt = select(LaboratoryOrder).where(LaboratoryOrder.id == order_id, LaboratoryOrder.is_deleted == False)
     order = (await db.execute(stmt)).scalar_one_or_none()
     if not order:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Laboratory order not found")
 
+    if order.patient_id:
+        await verify_patient_access(current_user, order.patient_id, db)
+
+    user_id = current_user.id
     update_data = order_in.model_dump(exclude_unset=True)
     for field, value in update_data.items():
         setattr(order, field, value)
@@ -450,6 +504,14 @@ async def create_laboratory_result(
     _auth: Annotated[bool, Depends(RequirePermission("laboratory", "create"))],
 ) -> LabResult:
     """Create laboratory result."""
+    raw_user = getattr(current_user, "_user", current_user)
+    if is_researcher(raw_user) or is_patient(raw_user):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Access denied: Only clinical providers and administrators can create laboratory results.",
+        )
+    await verify_patient_access(current_user, result_in.patient_id, db)
+
     user_id = current_user.id
     result = LabResult(
         result_number=result_in.result_number,
@@ -496,6 +558,13 @@ async def list_laboratory_results(
     page_size: int = Query(20, ge=1, le=100),
 ) -> dict:
     """List laboratory results."""
+    raw_user = getattr(current_user, "_user", current_user)
+    if is_researcher(raw_user):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Access denied: Researchers cannot access clinical laboratory results.",
+        )
+
     stmt = (
         select(LabResult)
         .options(
@@ -506,15 +575,27 @@ async def list_laboratory_results(
         )
         .where(LabResult.is_deleted == False)
     )
-    if patient_id:
+
+    if is_patient(raw_user):
+        p_id = await get_patient_id_for_user(raw_user, db)
+        if not p_id:
+            return {"items": [], "total": 0, "page": page, "page_size": page_size, "total_pages": 0}
+        stmt = stmt.where(LabResult.patient_id == p_id)
+    elif (is_doctor(raw_user) or is_hospital_admin(raw_user)) and getattr(raw_user, "hospital_id", None):
+        from app.models.core.patient import Patient
+        stmt = stmt.join(Patient, LabResult.patient_id == Patient.id).where(Patient.hospital_id == raw_user.hospital_id)
+        if patient_id:
+            stmt = stmt.where(LabResult.patient_id == patient_id)
+    elif patient_id:
         stmt = stmt.where(LabResult.patient_id == patient_id)
+
     if order_id:
         stmt = stmt.where(LabResult.order_id == order_id)
     if status:
         stmt = stmt.where(LabResult.status == status.lower().strip())
 
     count_stmt = select(func.count()).select_from(stmt.subquery())
-    total = (await db.execute(count_stmt)).scalar_one()
+    total = (await db.execute(count_stmt)).scalar() or 0
 
     stmt = stmt.order_by(LabResult.result_date.desc()).offset((page - 1) * page_size).limit(page_size)
     items = (await db.execute(stmt)).scalars().all()
@@ -542,6 +623,13 @@ async def get_laboratory_result(
     _auth: Annotated[bool, Depends(RequirePermission("laboratory", "read"))],
 ) -> LabResult:
     """Get laboratory result by ID."""
+    raw_user = getattr(current_user, "_user", current_user)
+    if is_researcher(raw_user):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Access denied: Researchers cannot access clinical laboratory results.",
+        )
+
     stmt = (
         select(LabResult)
         .options(
@@ -557,6 +645,7 @@ async def get_laboratory_result(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Laboratory result not found")
 
     if result.patient_id:
+        await verify_patient_access(current_user, result.patient_id, db)
         try:
             await log_patient_access_audit(
                 db=db,
@@ -585,6 +674,14 @@ async def record_critical_value(
     _auth: Annotated[bool, Depends(RequirePermission("laboratory", "create"))],
 ) -> CriticalValue:
     """Record critical value alert."""
+    raw_user = getattr(current_user, "_user", current_user)
+    if is_researcher(raw_user) or is_patient(raw_user):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Access denied: Only clinical providers and administrators can record critical values.",
+        )
+    await verify_patient_access(current_user, cv_in.patient_id, db)
+
     user_id = current_user.id
     cv = CriticalValue(
         result_item_id=cv_in.result_item_id,

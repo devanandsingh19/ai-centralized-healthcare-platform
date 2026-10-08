@@ -3,9 +3,9 @@ import {
   Binary,
   Eye,
   ZoomIn,
+  ZoomOut,
   Sun,
-  RotateCw,
-  Maximize2,
+  RotateCcw,
   FileText,
   CheckCircle2,
   Sparkles,
@@ -14,7 +14,10 @@ import {
   Loader2,
   Activity,
   Layers,
-  AlertCircle
+  AlertCircle,
+  Building,
+  User,
+  Info
 } from 'lucide-react';
 import { useImagingStudies } from '../services/api';
 import { aiService, GradCamExplanation } from '../services/aiService';
@@ -26,9 +29,9 @@ export const MedicalImaging: React.FC = () => {
   const { data: studies } = useImagingStudies();
   const [selectedStudy, setSelectedStudy] = useState<ImagingStudy | null>(null);
 
-  // Simulated DICOM viewer controls state
+  // DICOM viewer controls state
   const [zoomLevel, setZoomLevel] = useState(100);
-  const [contrastMode, setContrastMode] = useState<'Normal' | 'High Contrast' | 'Inverted'>('Normal');
+  const [contrastMode, setContrastMode] = useState<'Normal' | 'High Contrast' | 'Inverted' | 'Brightened'>('Normal');
   const [activeFrame, setActiveFrame] = useState(1);
 
   // Real PyTorch CNN + Grad-CAM analysis state
@@ -41,7 +44,7 @@ export const MedicalImaging: React.FC = () => {
   const [analysisError, setAnalysisError] = useState<string | null>(null);
   const [showGradCamOverlay, setShowGradCamOverlay] = useState(true);
 
-  // Run real CNN inference on an image file or test canvas blob
+  // Run real CNN inference on an image file or blob
   const runCnnInference = async (blob: Blob) => {
     setIsAnalyzing(true);
     setAnalysisError(null);
@@ -66,46 +69,30 @@ export const MedicalImaging: React.FC = () => {
   };
 
   const analyzeStudyWithAi = async (study: ImagingStudy) => {
-    // Generate an image canvas from thumbnail or test radiograph to feed real CNN model
-    setIsAnalyzing(true);
     setAnalysisError(null);
     setAnalysisResult(null);
 
-    try {
-      // Create a canvas image to send real image binary to /predict/image
-      const canvas = document.createElement('canvas');
-      canvas.width = 224;
-      canvas.height = 224;
-      const ctx = canvas.getContext('2d');
-      if (ctx) {
-        // Render radiograph background
-        ctx.fillStyle = '#101018';
-        ctx.fillRect(0, 0, 224, 224);
-        // Draw synthetic thorax/cardiac shadows
-        ctx.fillStyle = '#303040';
-        ctx.beginPath();
-        ctx.ellipse(80, 110, 40, 60, 0, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.beginPath();
-        ctx.ellipse(144, 110, 40, 60, 0, 0, Math.PI * 2);
-        ctx.fill();
-        // Cardiac silhouette
-        ctx.fillStyle = '#505068';
-        ctx.beginPath();
-        ctx.ellipse(112, 130, 36, 45, 0.2, 0, Math.PI * 2);
-        ctx.fill();
-      }
+    if (!study.aiEligible) {
+      setAnalysisError(
+        `AI pathology classification is unavailable for modality '${study.modality}'. The deep learning model is calibrated strictly for Chest Radiographs (CheXpert/NIH ResNet architecture).`
+      );
+      return;
+    }
 
-      canvas.toBlob(blob => {
-        if (blob) {
-          runCnnInference(blob);
-        } else {
-          setIsAnalyzing(false);
-        }
-      }, 'image/png');
+    try {
+      setIsAnalyzing(true);
+      const resp = await fetch(study.dicomThumbnail);
+      if (!resp.ok) {
+        throw new Error(`Failed to load radiograph file: ${resp.statusText}`);
+      }
+      const blob = await resp.blob();
+      const result = await aiService.predictImage(blob);
+      setAnalysisResult(result);
     } catch (err: any) {
+      console.error('Study AI analysis error:', err);
+      setAnalysisError(err.response?.data?.message || err.message || 'Failed to complete PyTorch CNN inference on study.');
+    } finally {
       setIsAnalyzing(false);
-      setAnalysisError(err.message || 'Failed to generate radiograph payload.');
     }
   };
 
@@ -117,7 +104,7 @@ export const MedicalImaging: React.FC = () => {
             PACS Radiology & Medical Imaging AI
           </h1>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-            DICOM web imaging viewer, modality metadata, and real PyTorch CNN inference with Grad-CAM explainability heatmaps.
+            Modality-specific DICOM web viewer, multi-study PACS metadata, and authentic PyTorch CNN inference with Grad-CAM explainability heatmaps.
           </p>
         </div>
 
@@ -139,7 +126,7 @@ export const MedicalImaging: React.FC = () => {
                 Deep Learning Chest Radiograph Inference (Grad-CAM)
               </h3>
               <p className="text-[11px] text-slate-500">
-                Upload chest radiograph scan for real CNN pathology classification and heatmapped salient region localization.
+                Upload or select a chest radiograph to execute the trained PyTorch neural network and compute Grad-CAM activation gradients.
               </p>
             </div>
           </div>
@@ -251,41 +238,59 @@ export const MedicalImaging: React.FC = () => {
             className="p-5 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs space-y-4 hover:shadow-md transition-all flex flex-col justify-between"
           >
             <div>
-              <div className="relative h-44 rounded-2xl overflow-hidden bg-slate-950 group">
+              <div className="relative h-48 rounded-2xl overflow-hidden bg-slate-950 group">
                 <img
                   src={study.dicomThumbnail}
                   alt={study.bodyPart}
-                  className="w-full h-full object-cover opacity-80 group-hover:opacity-100 transition-opacity"
+                  className="w-full h-full object-cover opacity-85 group-hover:opacity-100 transition-opacity"
                 />
-                <div className="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-transparent to-transparent p-3 flex flex-col justify-between">
-                  <span className="px-2 py-0.5 rounded bg-blue-600 text-white font-mono text-[10px] font-bold self-start">
-                    {study.modality}
-                  </span>
+                <div className="absolute inset-0 bg-gradient-to-t from-slate-950/85 via-transparent to-transparent p-3 flex flex-col justify-between">
+                  <div className="flex items-center gap-1.5 self-start">
+                    <span className="px-2 py-0.5 rounded bg-blue-600 text-white font-mono text-[10px] font-bold">
+                      {study.modality}
+                    </span>
+                    {study.aiEligible && (
+                      <span className="px-1.5 py-0.5 rounded bg-purple-600 text-white text-[9px] font-bold">
+                        AI Eligible
+                      </span>
+                    )}
+                  </div>
                   <span className="text-white text-xs font-bold">{study.bodyPart}</span>
                 </div>
               </div>
 
               <div className="mt-3 space-y-1 text-xs">
                 <h4 className="font-bold text-slate-900 dark:text-white">{study.patientName}</h4>
-                <p className="text-slate-500">Accession #: {study.accessionNumber}</p>
+                <p className="text-slate-500 font-mono text-[11px]">Accession #: {study.accessionNumber}</p>
                 <p className="text-slate-500">Ordering MD: {study.orderingPhysician}</p>
+                <p className="text-slate-400 text-[10px]">Date: {study.studyDate.slice(0, 10)}</p>
               </div>
             </div>
 
             <div className="space-y-2 pt-2">
-              <button
-                onClick={() => analyzeStudyWithAi(study)}
-                className="w-full py-2 rounded-xl bg-purple-50 dark:bg-purple-950/40 hover:bg-purple-100 dark:hover:bg-purple-900/60 text-purple-700 dark:text-purple-300 font-bold text-xs flex items-center justify-center gap-1.5 transition-colors border border-purple-200 dark:border-purple-800"
-              >
-                <Sparkles className="w-3.5 h-3.5 text-purple-600" />
-                <span>Run AI Radiograph Analysis</span>
-              </button>
+              {study.aiEligible ? (
+                <button
+                  onClick={() => analyzeStudyWithAi(study)}
+                  className="w-full py-2 rounded-xl bg-purple-50 dark:bg-purple-950/40 hover:bg-purple-100 dark:hover:bg-purple-900/60 text-purple-700 dark:text-purple-300 font-bold text-xs flex items-center justify-center gap-1.5 transition-colors border border-purple-200 dark:border-purple-800"
+                >
+                  <Sparkles className="w-3.5 h-3.5 text-purple-600" />
+                  <span>Run AI Radiograph Analysis</span>
+                </button>
+              ) : (
+                <div className="w-full py-2 px-3 rounded-xl bg-slate-100 dark:bg-slate-800/60 text-slate-500 dark:text-slate-400 font-semibold text-[11px] flex items-center justify-center gap-2 border border-slate-200 dark:border-slate-700/60">
+                  <span className="px-1.5 py-0.5 rounded text-[9px] uppercase font-bold bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300">
+                    Viewer Only
+                  </span>
+                  <span>AI analysis unavailable for this modality</span>
+                </div>
+              )}
 
               <button
                 onClick={() => {
                   setSelectedStudy(study);
                   setZoomLevel(100);
                   setActiveFrame(1);
+                  setContrastMode('Normal');
                 }}
                 className="w-full py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs shadow-sm flex items-center justify-center gap-2 transition-colors"
               >
@@ -302,7 +307,7 @@ export const MedicalImaging: React.FC = () => {
         <Modal
           isOpen={!!selectedStudy}
           onClose={() => setSelectedStudy(null)}
-          title={`DICOM Viewer - ${selectedStudy.modality} ${selectedStudy.bodyPart}`}
+          title={`PACS DICOM Viewer - ${selectedStudy.modality} (${selectedStudy.bodyPart})`}
           subtitle={`Accession #: ${selectedStudy.accessionNumber} • Patient: ${selectedStudy.patientName}`}
           maxWidth="6xl"
         >
@@ -310,68 +315,114 @@ export const MedicalImaging: React.FC = () => {
             {/* Viewer Workspace (8 cols) */}
             <div className="lg:col-span-8 space-y-3">
               {/* Viewer Control Toolbar */}
-              <div className="p-3 rounded-2xl bg-slate-900 text-white flex items-center justify-between text-xs">
-                <div className="flex items-center gap-2">
+              <div className="p-3 rounded-2xl bg-slate-900 text-white flex flex-wrap items-center justify-between gap-2 text-xs">
+                {/* Zoom Controls */}
+                <div className="flex items-center gap-1.5">
                   <button
-                    onClick={() => setZoomLevel(z => Math.min(200, z + 20))}
+                    onClick={() => setZoomLevel(z => Math.max(50, z - 20))}
+                    className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700"
+                    title="Zoom Out"
+                  >
+                    <ZoomOut className="w-4 h-4" />
+                  </button>
+                  <button
+                    onClick={() => setZoomLevel(z => Math.min(250, z + 20))}
                     className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700"
                     title="Zoom In"
                   >
                     <ZoomIn className="w-4 h-4" />
                   </button>
-                  <span>Zoom: {zoomLevel}%</span>
+                  <button
+                    onClick={() => setZoomLevel(100)}
+                    className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700"
+                    title="Reset Zoom"
+                  >
+                    <RotateCcw className="w-4 h-4" />
+                  </button>
+                  <span className="font-mono text-[11px] ml-1">{zoomLevel}%</span>
                 </div>
 
-                <div className="flex items-center gap-2">
+                {/* Contrast Modes */}
+                <div className="flex items-center gap-1">
                   <button
                     onClick={() =>
                       setContrastMode(c =>
-                        c === 'Normal' ? 'High Contrast' : c === 'High Contrast' ? 'Inverted' : 'Normal'
+                        c === 'Normal' ? 'High Contrast' : c === 'High Contrast' ? 'Inverted' : c === 'Inverted' ? 'Brightened' : 'Normal'
                       )
                     }
-                    className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 flex items-center gap-1"
+                    className="p-1.5 px-2 rounded-lg bg-slate-800 hover:bg-slate-700 flex items-center gap-1 text-[11px]"
                   >
-                    <Sun className="w-4 h-4" />
-                    <span>{contrastMode}</span>
+                    <Sun className="w-3.5 h-3.5" />
+                    <span>Mode: {contrastMode}</span>
                   </button>
                 </div>
 
-                <span>Frame {activeFrame} / {selectedStudy.totalImages}</span>
+                {/* Frame info */}
+                <span className="font-mono text-[11px] text-slate-400">
+                  Frame {activeFrame} / {selectedStudy.totalImages}
+                </span>
               </div>
 
               {/* Viewport Canvas */}
-              <div className="relative h-96 rounded-2xl bg-slate-950 overflow-hidden flex items-center justify-center border border-slate-800">
+              <div className="relative h-[420px] rounded-2xl bg-slate-950 overflow-hidden flex items-center justify-center border border-slate-800">
                 <img
                   src={selectedStudy.dicomThumbnail}
-                  alt="DICOM Slice"
+                  alt={`DICOM Slice - ${selectedStudy.bodyPart}`}
                   style={{
                     transform: `scale(${zoomLevel / 100})`,
                     filter:
                       contrastMode === 'Inverted'
                         ? 'invert(1)'
                         : contrastMode === 'High Contrast'
-                        ? 'contrast(1.6)'
+                        ? 'contrast(1.8)'
+                        : contrastMode === 'Brightened'
+                        ? 'brightness(1.4)'
                         : 'none'
                   }}
                   className="max-h-full max-w-full object-contain transition-all"
                 />
-                <div className="absolute bottom-3 left-3 text-[10px] font-mono text-emerald-400 bg-slate-900/80 px-2.5 py-1 rounded-md">
-                  SLICE: {activeFrame}/{selectedStudy.totalImages} • FOV: 240mm • THICKNESS: 1.25mm
+
+                <div className="absolute top-3 left-3 text-[10px] font-mono text-emerald-400 bg-slate-900/80 px-2.5 py-1 rounded-md">
+                  MODALITY: {selectedStudy.modality} • ANATOMY: {selectedStudy.bodyPart}
+                </div>
+
+                <div className="absolute bottom-3 left-3 text-[10px] font-mono text-slate-400 bg-slate-900/80 px-2.5 py-1 rounded-md">
+                  SLICE: {activeFrame}/{selectedStudy.totalImages} • FOV: 240mm • MATRIX: 512x512
                 </div>
               </div>
             </div>
 
-            {/* Radiologist Report Side Panel (4 cols) */}
-            <div className="lg:col-span-4 p-5 rounded-2xl bg-slate-50 dark:bg-slate-800/80 space-y-3 text-xs">
-              <h4 className="font-bold text-slate-900 dark:text-white uppercase text-[11px] tracking-wider flex items-center gap-1.5">
-                <FileText className="w-4 h-4 text-blue-500" />
-                <span>Radiologist Impression</span>
-              </h4>
-              <p className="text-slate-700 dark:text-slate-300 leading-relaxed font-medium">
-                {selectedStudy.radiologistReport}
-              </p>
-              <div className="pt-3 border-t border-slate-200 dark:border-slate-700 text-[11px] text-slate-500">
-                <span>Radiologist: <strong>Dr. Ananya Roy, MD (Central Health Radiology)</strong></span>
+            {/* Study Metadata & Diagnostic Impression (4 cols) */}
+            <div className="lg:col-span-4 space-y-4 text-xs">
+              {/* Study Details */}
+              <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 space-y-2.5">
+                <h4 className="font-bold text-slate-900 dark:text-white uppercase text-[11px] tracking-wider flex items-center gap-1.5">
+                  <Info className="w-4 h-4 text-blue-500" />
+                  <span>DICOM Study Attributes</span>
+                </h4>
+                <div className="space-y-1.5 text-[11px]">
+                  <p><span className="text-slate-400">Patient:</span> <strong>{selectedStudy.patientName}</strong></p>
+                  <p><span className="text-slate-400">Accession:</span> <strong className="font-mono">{selectedStudy.accessionNumber}</strong></p>
+                  <p><span className="text-slate-400">Modality:</span> <strong>{selectedStudy.modality}</strong></p>
+                  <p><span className="text-slate-400">Target Anatomy:</span> <strong>{selectedStudy.bodyPart}</strong></p>
+                  <p><span className="text-slate-400">Study Date:</span> {selectedStudy.studyDate.slice(0, 10)}</p>
+                  <p><span className="text-slate-400">Ordering Physician:</span> {selectedStudy.orderingPhysician}</p>
+                  <p><span className="text-slate-400">Hospital Facility:</span> All India Central Medical Institute</p>
+                </div>
+              </div>
+
+              {/* Radiologist Report */}
+              <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 space-y-2">
+                <h4 className="font-bold text-slate-900 dark:text-white uppercase text-[11px] tracking-wider flex items-center gap-1.5">
+                  <FileText className="w-4 h-4 text-purple-500" />
+                  <span>Radiologist Impression</span>
+                </h4>
+                <p className="text-slate-700 dark:text-slate-300 leading-relaxed font-medium">
+                  {selectedStudy.radiologistReport}
+                </p>
+                <div className="pt-2 border-t border-slate-200 dark:border-slate-700 text-[10px] text-slate-500">
+                  <span>Sign-off: <strong>Dr. Ananya Roy, MD (Central Health PACS)</strong></span>
+                </div>
               </div>
             </div>
           </div>

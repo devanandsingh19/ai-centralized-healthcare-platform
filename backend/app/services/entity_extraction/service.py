@@ -27,12 +27,14 @@ from app.models.ai.entity_extraction import (
 )
 from app.models.core import (
     Diagnosis,
+    Encounter,
     LabResult,
     MedicalDocument,
     Patient,
     Prescription,
     VitalSigns,
 )
+from app.models.integration import Organization
 from app.schemas.ai.entity_extraction import (
     ApplyApprovedEntitiesResult,
     EntityReviewItem,
@@ -265,6 +267,30 @@ class MedicalEntityExtractionService:
         if not patient:
             raise ValueError(f"Patient {pid} not found.")
 
+        # Ensure encounter exists for clinical documentation linkage
+        stmt_enc = select(Encounter).where(Encounter.patient_id == pid, Encounter.is_deleted == False).order_by(Encounter.created_at.desc())
+        enc_res = await db.execute(stmt_enc)
+        encounter = enc_res.scalars().first()
+
+        # Resolve valid hospital_id
+        hosp_id = getattr(patient, "hospital_id", None)
+        if not hosp_id:
+            hosp_res = await db.execute(select(Organization.id).limit(1))
+            hosp_id = hosp_res.scalar_one_or_none() or uuid.uuid4()
+
+        if not encounter:
+            encounter = Encounter(
+                patient_id=pid,
+                hospital_id=hosp_id,
+                doctor_id=user_id,
+                encounter_type="outpatient",
+                status="completed",
+                admission_date=datetime.now(timezone.utc),
+                created_by=user_id,
+            )
+            db.add(encounter)
+            await db.flush()
+
         applied_details: dict[str, int] = {
             "diagnoses": 0,
             "vitals": 0,
@@ -283,12 +309,15 @@ class MedicalEntityExtractionService:
             if ent.entity_type == EntityTypeEnum.DIAGNOSIS.value:
                 desc = value_dict.get("description") or ent.raw_value
                 diag = Diagnosis(
+                    encounter_id=encounter.id,
                     patient_id=pid,
+                    doctor_id=user_id,
                     clinical_status="active",
-                    verification_status="confirmed",
-                    icd10_code=value_dict.get("icd10_code"),
-                    diagnosis_text=desc,
-                    recorded_date=datetime.now(timezone.utc).date(),
+                    diagnosis_type="primary" if applied_details["diagnoses"] == 0 else "secondary",
+                    icd10_code=value_dict.get("icd10_code") or "R69",
+                    icd10_description=desc,
+                    diagnosis_date=datetime.now(timezone.utc).date(),
+                    notes=f"Extracted from document entity {ent.id}",
                     created_by=user_id,
                 )
                 db.add(diag)
@@ -303,12 +332,14 @@ class MedicalEntityExtractionService:
 
                 vital = VitalSigns(
                     patient_id=pid,
-                    measured_at=datetime.now(timezone.utc),
-                    systolic_bp=sys_val,
-                    diastolic_bp=dia_val,
-                    heart_rate=v_val if v_type == "heart_rate" else None,
-                    temperature=v_val if v_type == "temperature" else None,
-                    spo2=v_val if v_type == "spo2" else None,
+                    encounter_id=encounter.id,
+                    recorded_at=datetime.now(timezone.utc),
+                    recorded_by=user_id,
+                    systolic_bp=int(sys_val) if sys_val is not None else None,
+                    diastolic_bp=int(dia_val) if dia_val is not None else None,
+                    heart_rate=int(v_val) if v_type == "heart_rate" and v_val is not None else None,
+                    temperature=float(v_val) if v_type == "temperature" and v_val is not None else None,
+                    oxygen_saturation=float(v_val) if v_type == "spo2" and v_val is not None else None,
                     created_by=user_id,
                 )
                 db.add(vital)
@@ -320,9 +351,13 @@ class MedicalEntityExtractionService:
                 dose = value_dict.get("dosage") or ""
                 freq = value_dict.get("frequency") or ""
                 rx = Prescription(
+                    prescription_number=f"RX-{uuid.uuid4().hex[:8].upper()}",
                     patient_id=pid,
+                    encounter_id=encounter.id,
+                    doctor_id=user_id,
+                    hospital_id=hosp_id,
                     status="active",
-                    prescribed_date=datetime.now(timezone.utc).date(),
+                    prescribed_date=datetime.now(timezone.utc),
                     notes=f"{drug} {dose} {freq}".strip(),
                     created_by=user_id,
                 )

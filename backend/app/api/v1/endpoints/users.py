@@ -42,13 +42,84 @@ from app.schemas.security import (
 )
 from app.security import (
     RequirePermission,
+    get_current_active_user,
     hash_password,
+)
+from app.security.rbac import (
+    is_hospital_admin,
+    is_super_admin,
 )
 from app.services.audit import log_audit_event
 
 logger = logging.getLogger("app.api.v1.users")
 
 router = APIRouter(prefix="/users", tags=["User Management"])
+
+
+def _verify_hospital_user_access(actor: User, target_user: User) -> None:
+    """Enforce that hospital_admin can only view and manage users within their assigned hospital."""
+    raw_actor = getattr(actor, "_user", actor)
+    if is_super_admin(raw_actor):
+        return
+    if is_hospital_admin(raw_actor):
+        if raw_actor.hospital_id and target_user.hospital_id != raw_actor.hospital_id:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Access denied: Cannot access or modify user account belonging to another hospital facility.",
+            )
+        return
+    raise HTTPException(
+        status_code=status.HTTP_403_FORBIDDEN,
+        detail="Access denied: Administrative privileges required.",
+    )
+
+
+def _to_user_read(u: User) -> UserRead:
+    """Safely map User ORM model to UserRead DTO with eagerly loaded roles."""
+    roles = []
+    try:
+        for ur in (u.user_roles or []):
+            if ur.role and not getattr(ur.role, "is_deleted", False):
+                role_obj = ur.role
+                roles.append(RoleRead(
+                    id=role_obj.id,
+                    name=role_obj.name,
+                    display_name=role_obj.display_name,
+                    description=role_obj.description,
+                    is_system_role=role_obj.is_system_role,
+                    hospital_id=role_obj.hospital_id,
+                    hierarchy_level=role_obj.hierarchy_level,
+                    created_at=role_obj.created_at,
+                    updated_at=role_obj.updated_at,
+                    created_by=role_obj.created_by,
+                    updated_by=role_obj.updated_by,
+                    is_deleted=role_obj.is_deleted,
+                    permissions=[],
+                ))
+    except Exception:
+        pass
+    return UserRead(
+        id=u.id,
+        email=u.email,
+        first_name=u.first_name,
+        last_name=u.last_name,
+        phone=u.phone,
+        avatar_url=u.avatar_url,
+        status=u.status,
+        hospital_id=u.hospital_id,
+        is_mfa_enabled=u.is_mfa_enabled,
+        email_verified_at=u.email_verified_at,
+        failed_login_attempts=u.failed_login_attempts,
+        locked_until=u.locked_until,
+        last_login_at=u.last_login_at,
+        password_changed_at=u.password_changed_at,
+        created_at=u.created_at,
+        updated_at=u.updated_at,
+        created_by=u.created_by,
+        updated_by=u.updated_by,
+        is_deleted=u.is_deleted,
+        roles=roles,
+    )
 
 
 async def _get_user_or_404(db: AsyncSession, user_id: uuid.UUID) -> User:
@@ -82,9 +153,19 @@ async def _get_user_or_404(db: AsyncSession, user_id: uuid.UUID) -> User:
 async def create_user(
     body: UserCreate,
     db: Annotated[AsyncSession, Depends(get_db)],
+    current_user: Annotated[User, Depends(get_current_active_user)],
     _auth: Annotated[bool, Depends(RequirePermission("user", "create"))],
 ) -> UserRead:
     """Create a new user account."""
+    raw_actor = getattr(current_user, "_user", current_user)
+    if is_hospital_admin(raw_actor):
+        if body.hospital_id and raw_actor.hospital_id and body.hospital_id != raw_actor.hospital_id:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Access denied: Hospital administrators can only create users within their assigned facility.",
+            )
+        body.hospital_id = raw_actor.hospital_id
+
     email_clean = body.email.lower().strip()
     stmt = select(User).where(User.email == email_clean, User.is_deleted.is_(False))
     existing_user = (await db.execute(stmt)).scalar_one_or_none()
@@ -105,6 +186,7 @@ async def create_user(
         avatar_url=body.avatar_url,
         status=body.status,
         hospital_id=body.hospital_id,
+        patient_id=body.patient_id,
         is_mfa_enabled=body.is_mfa_enabled,
     )
     db.add(new_user)
@@ -115,6 +197,12 @@ async def create_user(
             role_stmt = select(Role).where(Role.id == r_id, Role.is_deleted.is_(False))
             role_obj = (await db.execute(role_stmt)).scalar_one_or_none()
             if role_obj:
+                # Hospital admin cannot assign super_admin role
+                if is_hospital_admin(raw_actor) and role_obj.name == "super_admin":
+                    raise HTTPException(
+                        status_code=status.HTTP_403_FORBIDDEN,
+                        detail="Access denied: Hospital administrators cannot grant super_admin privileges.",
+                    )
                 user_role = UserRole(user_id=new_user.id, role_id=role_obj.id)
                 db.add(user_role)
 
@@ -143,7 +231,7 @@ async def create_user(
         ) from exc
 
     logger.info("Created new user '%s' (ID: %s)", new_user.email, new_user.id)
-    return await _get_user_or_404(db, new_user.id)
+    return _to_user_read(await _get_user_or_404(db, new_user.id))
 
 
 @router.get(
@@ -154,6 +242,7 @@ async def create_user(
 )
 async def list_users(
     db: Annotated[AsyncSession, Depends(get_db)],
+    current_user: Annotated[User, Depends(get_current_active_user)],
     _auth: Annotated[bool, Depends(RequirePermission("user", "read"))],
     page: int = Query(1, ge=1, description="Page number"),
     limit: int = Query(20, ge=1, le=100, description="Items per page"),
@@ -164,12 +253,16 @@ async def list_users(
     order: str = Query("desc", description="Sort order (asc or desc)"),
 ) -> UserPaginatedResponse:
     """List users with pagination, filtering, and sorting."""
+    raw_actor = getattr(current_user, "_user", current_user)
     stmt = select(User).where(User.is_deleted.is_(False))
+
+    if is_hospital_admin(raw_actor) and raw_actor.hospital_id:
+        stmt = stmt.where(User.hospital_id == raw_actor.hospital_id)
+    elif hospital_id:
+        stmt = stmt.where(User.hospital_id == hospital_id)
 
     if user_status:
         stmt = stmt.where(User.status == user_status)
-    if hospital_id:
-        stmt = stmt.where(User.hospital_id == hospital_id)
     if role:
         stmt = (
             stmt.join(UserRole, User.id == UserRole.user_id)
@@ -197,7 +290,7 @@ async def list_users(
     total_pages = math.ceil(total / limit) if total > 0 else 0
 
     return UserPaginatedResponse(
-        items=list(users),
+        items=[_to_user_read(u) for u in users],
         total=total,
         page=page,
         limit=limit,
@@ -213,12 +306,14 @@ async def list_users(
 )
 async def search_users(
     db: Annotated[AsyncSession, Depends(get_db)],
+    current_user: Annotated[User, Depends(get_current_active_user)],
     _auth: Annotated[bool, Depends(RequirePermission("user", "read"))],
     q: str = Query(..., min_length=1, description="Search query term"),
     page: int = Query(1, ge=1),
     limit: int = Query(20, ge=1, le=100),
 ) -> UserPaginatedResponse:
     """Search users by name or email query."""
+    raw_actor = getattr(current_user, "_user", current_user)
     search_term = f"%{q.strip()}%"
     stmt = select(User).where(
         User.is_deleted.is_(False),
@@ -228,6 +323,8 @@ async def search_users(
             | User.email.ilike(search_term)
         ),
     )
+    if is_hospital_admin(raw_actor) and raw_actor.hospital_id:
+        stmt = stmt.where(User.hospital_id == raw_actor.hospital_id)
 
     count_stmt = select(func.count(distinct(User.id))).select_from(stmt.subquery())
     total = (await db.execute(count_stmt)).scalar() or 0
@@ -244,7 +341,7 @@ async def search_users(
     total_pages = math.ceil(total / limit) if total > 0 else 0
 
     return UserPaginatedResponse(
-        items=list(users),
+        items=[_to_user_read(u) for u in users],
         total=total,
         page=page,
         limit=limit,
@@ -261,10 +358,13 @@ async def search_users(
 async def get_user(
     user_id: uuid.UUID,
     db: Annotated[AsyncSession, Depends(get_db)],
+    current_user: Annotated[User, Depends(get_current_active_user)],
     _auth: Annotated[bool, Depends(RequirePermission("user", "read"))],
 ) -> UserRead:
-    """Get single user profile by ID."""
-    return await _get_user_or_404(db, user_id)
+    """Get single user profile by ID with hospital isolation."""
+    user = await _get_user_or_404(db, user_id)
+    _verify_hospital_user_access(current_user, user)
+    return _to_user_read(user)
 
 
 @router.put(
@@ -277,10 +377,18 @@ async def update_user(
     user_id: uuid.UUID,
     body: UserUpdate,
     db: Annotated[AsyncSession, Depends(get_db)],
+    current_user: Annotated[User, Depends(get_current_active_user)],
     _auth: Annotated[bool, Depends(RequirePermission("user", "update"))],
 ) -> UserRead:
-    """Update user account details."""
+    """Update user account details with hospital isolation."""
     user = await _get_user_or_404(db, user_id)
+    _verify_hospital_user_access(current_user, user)
+    raw_actor = getattr(current_user, "_user", current_user)
+    if is_hospital_admin(raw_actor) and body.hospital_id and body.hospital_id != raw_actor.hospital_id:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Access denied: Cannot reassign user outside your facility.",
+        )
 
     if body.email and body.email.lower().strip() != user.email:
         stmt = select(User).where(
@@ -325,7 +433,7 @@ async def update_user(
         new_values={"email": user.email, "status": user.status},
     )
     await db.commit()
-    return await _get_user_or_404(db, user_id)
+    return _to_user_read(await _get_user_or_404(db, user_id))
 
 
 @router.delete(
@@ -337,10 +445,12 @@ async def update_user(
 async def delete_user(
     user_id: uuid.UUID,
     db: Annotated[AsyncSession, Depends(get_db)],
+    current_user: Annotated[User, Depends(get_current_active_user)],
     _auth: Annotated[bool, Depends(RequirePermission("user", "delete"))],
 ) -> Response:
-    """Soft-delete user record."""
+    """Soft-delete user record with hospital isolation."""
     user = await _get_user_or_404(db, user_id)
+    _verify_hospital_user_access(current_user, user)
     user.is_deleted = True
     user.deleted_at = datetime.now(timezone.utc)
     await log_audit_event(
@@ -364,10 +474,13 @@ async def assign_roles(
     user_id: uuid.UUID,
     body: UserRoleAssignRequest,
     db: Annotated[AsyncSession, Depends(get_db)],
+    current_user: Annotated[User, Depends(get_current_active_user)],
     _auth: Annotated[bool, Depends(RequirePermission("user", "manage"))],
 ) -> UserRead:
-    """Assign role(s) to a user."""
+    """Assign role(s) to a user with hospital isolation."""
     user = await _get_user_or_404(db, user_id)
+    _verify_hospital_user_access(current_user, user)
+    raw_actor = getattr(current_user, "_user", current_user)
 
     for role_id in body.role_ids:
         role_stmt = select(Role).where(Role.id == role_id, Role.is_deleted.is_(False))
@@ -376,6 +489,11 @@ async def assign_roles(
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND,
                 detail=f"Role with ID '{role_id}' not found",
+            )
+        if is_hospital_admin(raw_actor) and role_obj.name == "super_admin":
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Access denied: Hospital administrators cannot assign super_admin role.",
             )
 
         ur_stmt = select(UserRole).where(
@@ -396,7 +514,7 @@ async def assign_roles(
         metadata={"role_ids": [str(r) for r in body.role_ids]},
     )
     await db.commit()
-    return await _get_user_or_404(db, user_id)
+    return _to_user_read(await _get_user_or_404(db, user_id))
 
 
 @router.delete(
@@ -409,10 +527,12 @@ async def remove_roles(
     user_id: uuid.UUID,
     body: UserRoleRemoveRequest,
     db: Annotated[AsyncSession, Depends(get_db)],
+    current_user: Annotated[User, Depends(get_current_active_user)],
     _auth: Annotated[bool, Depends(RequirePermission("user", "manage"))],
 ) -> UserRead:
-    """Revoke role(s) from a user."""
-    await _get_user_or_404(db, user_id)
+    """Revoke role(s) from a user with hospital isolation."""
+    user = await _get_user_or_404(db, user_id)
+    _verify_hospital_user_access(current_user, user)
 
     for role_id in body.role_ids:
         ur_stmt = select(UserRole).where(
@@ -434,7 +554,7 @@ async def remove_roles(
         metadata={"role_ids": [str(r) for r in body.role_ids]},
     )
     await db.commit()
-    return await _get_user_or_404(db, user_id)
+    return _to_user_read(await _get_user_or_404(db, user_id))
 
 
 @router.post(
@@ -446,10 +566,12 @@ async def admin_reset_password(
     user_id: uuid.UUID,
     body: AdminResetPasswordRequest,
     db: Annotated[AsyncSession, Depends(get_db)],
+    current_user: Annotated[User, Depends(get_current_active_user)],
     _auth: Annotated[bool, Depends(RequirePermission("user", "manage"))],
 ) -> dict[str, str]:
-    """Reset user password by admin."""
+    """Reset user password by admin with hospital isolation."""
     user = await _get_user_or_404(db, user_id)
+    _verify_hospital_user_access(current_user, user)
     user.password_hash = hash_password(body.new_password)
     user.password_changed_at = datetime.now(timezone.utc)
     user.failed_login_attempts = 0
@@ -481,16 +603,18 @@ async def admin_reset_password(
 async def enable_user(
     user_id: uuid.UUID,
     db: Annotated[AsyncSession, Depends(get_db)],
+    current_user: Annotated[User, Depends(get_current_active_user)],
     _auth: Annotated[bool, Depends(RequirePermission("user", "manage"))],
 ) -> UserRead:
-    """Enable and activate user account."""
+    """Enable and activate user account with hospital isolation."""
     user = await _get_user_or_404(db, user_id)
+    _verify_hospital_user_access(current_user, user)
     user.status = "active"
     user.failed_login_attempts = 0
     user.locked_until = None
     user.updated_at = datetime.now(timezone.utc)
     await db.commit()
-    return await _get_user_or_404(db, user_id)
+    return _to_user_read(await _get_user_or_404(db, user_id))
 
 
 @router.post(
@@ -502,14 +626,16 @@ async def enable_user(
 async def disable_user(
     user_id: uuid.UUID,
     db: Annotated[AsyncSession, Depends(get_db)],
+    current_user: Annotated[User, Depends(get_current_active_user)],
     _auth: Annotated[bool, Depends(RequirePermission("user", "manage"))],
 ) -> UserRead:
-    """Disable and suspend user account."""
+    """Disable and suspend user account with hospital isolation."""
     user = await _get_user_or_404(db, user_id)
+    _verify_hospital_user_access(current_user, user)
     user.status = "suspended"
     user.updated_at = datetime.now(timezone.utc)
     await db.commit()
-    return await _get_user_or_404(db, user_id)
+    return _to_user_read(await _get_user_or_404(db, user_id))
 
 
 @router.post(
@@ -521,9 +647,10 @@ async def disable_user(
 async def restore_user(
     user_id: uuid.UUID,
     db: Annotated[AsyncSession, Depends(get_db)],
+    current_user: Annotated[User, Depends(get_current_active_user)],
     _auth: Annotated[bool, Depends(RequirePermission("user", "manage"))],
 ) -> UserRead:
-    """Restore soft-deleted user record."""
+    """Restore soft-deleted user record with hospital isolation."""
     stmt = (
         select(User)
         .options(selectinload(User.user_roles).selectinload(UserRole.role))
@@ -535,6 +662,7 @@ async def restore_user(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=f"User with ID '{user_id}' not found",
         )
+    _verify_hospital_user_access(current_user, user)
 
     user.is_deleted = False
     user.deleted_at = None
@@ -548,4 +676,4 @@ async def restore_user(
         module="security",
     )
     await db.commit()
-    return user
+    return _to_user_read(user)
