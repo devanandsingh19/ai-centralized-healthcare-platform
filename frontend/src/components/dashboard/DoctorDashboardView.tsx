@@ -6,7 +6,6 @@ import {
   Users,
   TestTube2,
   Pill,
-  Brain,
   Sparkles,
   Clock,
   ArrowRight,
@@ -206,7 +205,7 @@ export const DoctorDashboardView: React.FC = () => {
           <div className="p-6 rounded-3xl bg-gradient-to-br from-indigo-900 via-slate-900 to-slate-950 text-white border border-indigo-800/60 shadow-xl space-y-4">
             <div className="flex items-center gap-3">
               <div className="p-2.5 rounded-2xl bg-indigo-500/20 text-indigo-300 border border-indigo-400/30">
-                <Brain className="w-5 h-5" />
+                <Sparkles className="w-5 h-5" />
               </div>
               <div>
                 <h3 className="text-base font-bold">AI Clinical Decision Support</h3>
@@ -218,18 +217,26 @@ export const DoctorDashboardView: React.FC = () => {
               Synthesize clinical parameters with machine learning models trained on verified biomedical datasets. Assist diagnostic workflows with calibrated confidence scores and Shapley explanations.
             </p>
 
-            <div className="space-y-2.5 text-xs">
-              <div className="p-3 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-between">
-                <span>Cardiovascular 10-Yr Risk Assessment</span>
-                <span className="font-mono text-emerald-400 font-bold">Framingham ML</span>
+            <div className="space-y-2 text-xs">
+              <div className="p-2.5 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-between">
+                <span>Diabetes Mellitus (Pima Indians)</span>
+                <span className="font-mono text-purple-400 font-bold">RandomForest + SHAP</span>
               </div>
-              <div className="p-3 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-between">
-                <span>Type 2 Diabetes Complication Risk</span>
-                <span className="font-mono text-blue-400 font-bold">XGBoost v2</span>
+              <div className="p-2.5 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-between">
+                <span>Cardiovascular / Heart Disease (UCI)</span>
+                <span className="font-mono text-rose-400 font-bold">GradientBoost + SHAP</span>
               </div>
-              <div className="p-3 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-between">
-                <span>Chest Radiograph Pneumonia Screening</span>
-                <span className="font-mono text-purple-400 font-bold">ResNet-50</span>
+              <div className="p-2.5 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-between">
+                <span>Chronic Kidney Disease (CKD)</span>
+                <span className="font-mono text-amber-400 font-bold">ML Pipeline + SHAP</span>
+              </div>
+              <div className="p-2.5 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-between">
+                <span>Hepatic / Liver Disease (ILPD)</span>
+                <span className="font-mono text-teal-400 font-bold">ML Pipeline + SHAP</span>
+              </div>
+              <div className="p-2.5 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-between">
+                <span>Chest Radiograph Pneumonia (RSNA)</span>
+                <span className="font-mono text-blue-400 font-bold">PyTorch CNN + Grad-CAM</span>
               </div>
             </div>
 

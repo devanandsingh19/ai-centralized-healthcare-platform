@@ -15,7 +15,7 @@ import uuid
 from datetime import datetime, timezone
 from typing import Annotated, Optional
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile, status
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -472,3 +472,66 @@ async def list_imaging_reports(
         "page_size": page_size,
         "total_pages": total_pages,
     }
+
+
+# ── 4. RSNA Chest X-Ray Pneumonia Deep Learning Inference ──────────────────────
+@router.post(
+    "/pneumonia/predict",
+    summary="RSNA Chest X-Ray Pneumonia Deep Learning Inference",
+    description="Executes trained PyTorch CNN on uploaded Chest X-ray to screen for pneumonia with Grad-CAM explainability.",
+)
+async def predict_chest_xray_pneumonia(
+    file: Annotated[UploadFile, File(description="Chest X-Ray image file (PNG, JPEG, etc.)")],
+    db: Annotated[AsyncSession, Depends(get_db)],
+    current_user: Annotated[User, Depends(get_current_active_user)],
+    patient_id: Annotated[Optional[uuid.UUID], Query(description="Optional target patient ID")] = None,
+):
+    """Run pneumonia detection on chest radiograph using authentic RSNA model."""
+    raw_user = getattr(current_user, "_user", current_user)
+    if is_researcher(raw_user) or is_patient(raw_user):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Access denied: Clinical imaging AI tools are restricted to licensed physicians and clinical staff.",
+        )
+    if patient_id:
+        await verify_patient_access(current_user, patient_id, db)
+
+    if not file or not file.filename:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Valid radiograph image file must be uploaded.")
+
+    content = await file.read()
+    if not content:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Uploaded file is empty.")
+
+    from app.services.prediction.service import get_disease_prediction_service
+    service = get_disease_prediction_service()
+    try:
+        result = service.predict_image(image_bytes=content, filename=file.filename)
+        await log_audit_event(
+            db,
+            user_id=current_user.id,
+            action="predict.pneumonia_rsna",
+            resource="imaging_ai",
+            resource_id=file.filename,
+            details={"patient_id": str(patient_id) if patient_id else None, "prediction": result.prediction},
+        )
+        return result
+    except HTTPException:
+        raise
+    except RuntimeError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=str(exc),
+        ) from exc
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=str(exc),
+        ) from exc
+    except Exception as exc:
+        logger.exception("Inference error for RSNA pneumonia prediction: %s", exc)
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Inference failed: {exc}",
+        ) from exc
+

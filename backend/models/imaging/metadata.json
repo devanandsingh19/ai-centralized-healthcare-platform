@@ -1,13 +1,21 @@
 {
   "model_name": "MedicalVisionCNN",
-  "task": "Chest X-ray Pneumonia and Cardiomegaly Screening",
+  "task": "Chest X-ray Pneumonia Detection",
+  "dataset": "RSNA Pneumonia Detection Challenge (Radiological Society of North America)",
   "classes": [
     "Normal / Clear Lung Fields",
-    "Pneumonia / Pulmonary Consolidation Detected",
-    "Cardiomegaly / Cardiac Silhouette Enlargement"
+    "Pneumonia Detected / Lung Opacity"
   ],
-  "test_accuracy": 0.3906,
+  "metrics": {
+    "accuracy": 0.5667,
+    "precision": 0.54,
+    "recall": 0.9,
+    "f1": 0.675,
+    "roc_auc": 0.6889,
+    "n_train": 480,
+    "n_test": 120
+  },
   "target_layer_gradcam": "conv4",
-  "trained_at": "2026-10-07T05:25:02.349379+00:00",
+  "trained_at": "2026-10-08T17:51:03.563629+00:00",
   "framework": "PyTorch 2.8.0+cpu"
 }

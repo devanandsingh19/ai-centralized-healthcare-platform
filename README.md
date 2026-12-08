@@ -313,13 +313,39 @@ When the FastAPI server is running, interactive OpenAPI documentation is automat
 - **Sprint 2 (COMPLETED)**: Organization & Identity domain models (`Organization`, `Department`, `OrganizationSettings`, `UserProfile`, `UserPreferences`), hospital onboarding management, profile API, account management, and database seed scripts.
 - **Sprint 3 (COMPLETED)**: Hospital Integration Engine & Framework (Database Connectors, File Connectors, REST API Connector, Data Transformation Engine, Validation Engine, Sync Engine, Integration REST APIs).
 - **Sprint 4 (COMPLETED)**: Master Patient Index (MPI), patient clinical timeline (`Encounter`, `Diagnosis`, `Prescription`, `LabOrder`), and FHIR R4 mapping.
-- **Sprint 5 (COMPLETED)**: AI Risk Stratification, clinical decision support inference, pgvector RAG document search, and explainable AI insights.
+- **Sprint 5 (COMPLETED)**: AI Predictive Intelligence & Clinical Decision Support:
+  - **Implemented Tabular Disease Prediction (4 Models)**:
+    - *Diabetes Mellitus*: Pima Indians Dataset (Random Forest + TreeSHAP)
+    - *Heart Disease*: UCI Heart Disease Dataset (Gradient Boosting + TreeSHAP)
+    - *Chronic Kidney Disease*: UCI CKD Dataset (Random Forest + TreeSHAP)
+    - *Liver Disease*: Indian Liver Patient Dataset (Random Forest + TreeSHAP)
+  - **Implemented Medical Imaging**:
+    - *Chest X-ray Pneumonia Detection*: Authentic PyTorch CNN trained on RSNA Pneumonia Detection Challenge dataset (`dataset/raw/imaging/RSNA/`) with layer-4 Grad-CAM activation mapping.
+  - **Future Work (Not Implemented)**:
+    - Brain MRI analysis & tumor detection, Retinal imaging, Dermatological skin lesion screening, Standalone hypertension & sepsis models.
 - **Sprint 6 (COMPLETED)**: Clinical Diagnostics, Pharmacy, Medical Documents & Extended Timeline Integration:
   - **Laboratory Module**: Facilities, Accreditation metadata, Department taxonomy, Test catalog (LOINC Coded), Orders, Results, Result items, Critical value alert logs (`/api/v1/laboratory/*`).
   - **Pharmacy & Medication Module**: Formulary catalog, Controlled substance schedules (Schedules II-V), Inventory references, Prescriptions / Medication Dispenses (Pending, Dispensed, Cancelled), Status transition history, Medication Administration Records (MAR) (`/api/v1/pharmacy/*`).
   - **Medical Document Management**: Document categories (Discharge Summary, Referral Letter, Prescription Documents, Lab Reports, Scanned Reports), Document metadata & file references (PDF, Images, Word, Scanned Reports), Version history, Access audit logs, Sharing permissions (`/api/v1/documents/*`).
   - **Medical Imaging Metadata**: Imaging studies (X-Ray, CT, MRI, Ultrasound, PET, ECG), Series, SOP Instance file references, Diagnostic Radiology text reports (`/api/v1/imaging/*`).
   - **Extended Patient Timeline Integration**: Unified chronological timeline aggregating all clinical events with multi-criteria filtering by Date Range, Hospital, Doctor, and Category (`/api/v1/patients/{patient_id}/timeline`).
+
+---
+
+## 🔬 AI Clinical Scope: Implemented vs Future Work
+
+| Modality / Target | Status | Algorithm Architecture | Training Dataset | Explainability |
+| :--- | :--- | :--- | :--- | :--- |
+| **Diabetes Prediction** | **IMPLEMENTED** | Random Forest Classifier | Pima Indians Diabetes | TreeSHAP |
+| **Heart Disease Prediction** | **IMPLEMENTED** | Gradient Boosting Classifier | UCI Heart Disease | TreeSHAP |
+| **Kidney Disease (CKD)** | **IMPLEMENTED** | Random Forest Classifier | UCI Chronic Kidney Disease | TreeSHAP |
+| **Liver Disease** | **IMPLEMENTED** | Random Forest Classifier | Indian Liver Patient Dataset | TreeSHAP |
+| **Chest X-Ray Pneumonia** | **IMPLEMENTED** | Deep CNN (`MedicalVisionCNN`) | RSNA Pneumonia Detection Challenge | Grad-CAM Heatmap |
+| **Brain MRI / Tumor** | *Future Work* | Planned 3D U-Net / Segmentation | BraTS (Roadmap Only) | *Not Implemented* |
+| **Retinal Fundus Imaging** | *Future Work* | Planned ResNet / Vision | EyePACS / MESSIDOR (Roadmap Only) | *Not Implemented* |
+| **Skin Lesion Screening** | *Future Work* | Planned EfficientNet | ISIC Archive (Roadmap Only) | *Not Implemented* |
+| **Hypertension (Standalone)** | *Future Work* | Evaluated as risk biomarker in CKD | Non-standalone | *Not Implemented* |
+| **Sepsis Prediction** | *Future Work* | Planned temporal LSTM / Transformer | PhysioNet Challenge (Roadmap Only) | *Not Implemented* |
 
 ---
 

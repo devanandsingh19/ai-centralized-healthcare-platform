@@ -10,7 +10,6 @@ import {
   CheckCircle2,
   Sparkles,
   Upload,
-  Brain,
   Loader2,
   Activity,
   Layers,
@@ -74,7 +73,7 @@ export const MedicalImaging: React.FC = () => {
 
     if (!study.aiEligible) {
       setAnalysisError(
-        `AI pathology classification is unavailable for modality '${study.modality}'. The deep learning model is calibrated strictly for Chest Radiographs (CheXpert/NIH ResNet architecture).`
+        `AI pathology classification is unavailable for modality '${study.modality}'. The deep learning model is calibrated strictly for Chest Radiographs (RSNA Pneumonia Detection Challenge architecture).`
       );
       return;
     }
@@ -86,7 +85,7 @@ export const MedicalImaging: React.FC = () => {
         throw new Error(`Failed to load radiograph file: ${resp.statusText}`);
       }
       const blob = await resp.blob();
-      const result = await aiService.predictImage(blob);
+      const result = await aiService.predictChestXrayPneumonia(blob);
       setAnalysisResult(result);
     } catch (err: any) {
       console.error('Study AI analysis error:', err);
@@ -101,16 +100,16 @@ export const MedicalImaging: React.FC = () => {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-extrabold text-slate-900 dark:text-white tracking-tight">
-            PACS Radiology & Medical Imaging AI
+            Medical Imaging — Chest X-Ray AI Analysis
           </h1>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-            Modality-specific DICOM web viewer, multi-study PACS metadata, and authentic PyTorch CNN inference with Grad-CAM explainability heatmaps.
+            Modality-specific DICOM web viewer and authentic PyTorch CNN pneumonia detection trained on the RSNA Pneumonia Detection Challenge dataset with Grad-CAM explainability heatmaps.
           </p>
         </div>
 
         <div className="flex items-center gap-2">
           <Badge variant="info">PACS Connected</Badge>
-          <Badge variant="purple">PyTorch CNN Active</Badge>
+          <Badge variant="purple">RSNA Model Active</Badge>
         </div>
       </div>
 
@@ -119,11 +118,11 @@ export const MedicalImaging: React.FC = () => {
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-center gap-2">
             <div className="w-8 h-8 rounded-xl bg-purple-600 text-white flex items-center justify-center shadow-sm">
-              <Brain className="w-4 h-4" />
+              <Layers className="w-4 h-4" />
             </div>
             <div>
               <h3 className="text-sm font-bold text-slate-900 dark:text-white">
-                Deep Learning Chest Radiograph Inference (Grad-CAM)
+                RSNA Chest Radiograph Pneumonia Detection (Grad-CAM)
               </h3>
               <p className="text-[11px] text-slate-500">
                 Upload or select a chest radiograph to execute the trained PyTorch neural network and compute Grad-CAM activation gradients.
@@ -133,7 +132,7 @@ export const MedicalImaging: React.FC = () => {
 
           <label className="cursor-pointer px-4 py-2 rounded-xl bg-purple-600 hover:bg-purple-700 text-white font-bold text-xs shadow-md shadow-purple-600/20 transition-all flex items-center gap-2 self-start sm:self-auto">
             <Upload className="w-4 h-4" />
-            <span>Upload New Radiograph for AI Analysis</span>
+            <span>Upload Chest Radiograph for AI Analysis</span>
             <input
               type="file"
               accept=".png,.jpg,.jpeg,.webp"
@@ -147,7 +146,7 @@ export const MedicalImaging: React.FC = () => {
           <div className="p-6 rounded-2xl bg-white/80 dark:bg-slate-900/80 border border-purple-200 dark:border-purple-800 flex items-center justify-center gap-3 text-purple-700 dark:text-purple-300">
             <Loader2 className="w-5 h-5 animate-spin" />
             <span className="text-xs font-bold">
-              Executing PyTorch convolutional neural network inference & computing Grad-CAM gradients...
+              Executing RSNA PyTorch convolutional neural network inference & computing Grad-CAM gradients...
             </span>
           </div>
         )}
@@ -165,7 +164,7 @@ export const MedicalImaging: React.FC = () => {
               <div>
                 <div className="flex items-center gap-2">
                   <span className="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-purple-100 dark:bg-purple-950 text-purple-700 dark:text-purple-300">
-                    Model: PyTorch MedicalVisionCNN (CheXpert Weights)
+                    Model: MedicalVisionCNN (RSNA Pneumonia Weights)
                   </span>
                   <span className="text-xs font-bold text-slate-800 dark:text-slate-200">
                     {analysisResult.prediction}

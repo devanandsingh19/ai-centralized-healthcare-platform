@@ -65,3 +65,11 @@ yarn-error.log*
 *.log
 logs/
 *.log.*
+
+# Machine Learning & Clinical Datasets (Read-Only Raw and Processed)
+dataset/
+datasets/
+backend/datasets/
+data/training/
+backend/data/training/
+

@@ -518,14 +518,14 @@ export const mockImagingStudies: ImagingStudy[] = [
     accessionNumber: 'ACC-2026-9901',
     patientId: 'pat-1',
     patientName: 'Michael R. Vance',
-    modality: 'CT',
-    bodyPart: 'Chest w/ Contrast',
+    modality: 'X-Ray',
+    bodyPart: 'Chest PA View',
     studyDate: '2026-08-02 02:15 PM',
     orderingPhysician: 'Dr. Sarah Jenkins',
-    totalImages: 340,
+    totalImages: 1,
     status: 'Completed',
-    radiologistReport: 'IMPRESSION: No acute pulmonary embolism or thoracic aortic dissection. Mild bi-basilar atelectasis noted.',
-    dicomThumbnail: 'https://images.unsplash.com/photo-1516549655169-df83a0774514?auto=format&fit=crop&q=80&w=400'
+    radiologistReport: 'IMPRESSION: Normal bilateral lung lucency without focal alveolar consolidation, pneumothorax, or pleural effusion. RSNA screening negative.',
+    dicomThumbnail: '/static/imaging/normal_chest_xray.png'
   },
   {
     id: 'img-2',
@@ -533,27 +533,27 @@ export const mockImagingStudies: ImagingStudy[] = [
     patientId: 'pat-3',
     patientName: 'David K. Henderson',
     modality: 'X-Ray',
-    bodyPart: 'Chest PA & Lateral',
+    bodyPart: 'Chest AP View',
     studyDate: '2026-08-05 10:00 AM',
     orderingPhysician: 'Dr. Marcus Vance',
-    totalImages: 2,
+    totalImages: 1,
     status: 'Completed',
-    radiologistReport: 'IMPRESSION: Cardiac silhouette within normal limits. Clear pulmonary parenchyma.',
-    dicomThumbnail: 'https://images.unsplash.com/photo-1530497610245-94d3c16cda28?auto=format&fit=crop&q=80&w=400'
+    radiologistReport: 'IMPRESSION: Confluent airspace opacity demonstrated in right mid-to-lower pulmonary zone, characteristic of acute bacterial pneumonia.',
+    dicomThumbnail: '/static/imaging/rsna_pneumonia_chest_xray.png'
   },
   {
     id: 'img-3',
     accessionNumber: 'ACC-2026-7734',
     patientId: 'pat-2',
     patientName: 'Clarissa Montgomery',
-    modality: 'MRI',
-    bodyPart: 'Brain w/ & w/o Contrast',
+    modality: 'X-Ray',
+    bodyPart: 'Chest PA View',
     studyDate: '2026-08-06 08:30 AM',
     orderingPhysician: 'Dr. Robert Chen',
-    totalImages: 180,
-    status: 'Pending Report',
-    radiologistReport: 'Report in draft status by Radiologist Dr. A. Sterling.',
-    dicomThumbnail: 'https://images.unsplash.com/photo-1559757175-5700dde675bc?auto=format&fit=crop&q=80&w=400'
+    totalImages: 1,
+    status: 'Completed',
+    radiologistReport: 'IMPRESSION: Clear bronchovascular markings. Normal mediastinal contour and diaphragmatic contours bilaterally.',
+    dicomThumbnail: '/static/imaging/rsna_normal_chest_xray.png'
   }
 ];
 

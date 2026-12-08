@@ -165,7 +165,8 @@ def train_heart() -> dict[str, Any]:
         "fasting_bs", "resting_ecg", "max_hr", "exercise_angina", "oldpeak", "st_slope"
     ]
     X = df[feature_cols]
-    y = df["target"]
+    # In this dataset format, target=0 represents disease presence while target=1 represents absence
+    y = 1 - df["target"]
 
     X_train, X_test, y_train, y_test = train_test_split(
         X, y, test_size=0.20, random_state=42, stratify=y
@@ -368,7 +369,7 @@ def train_liver() -> dict[str, Any]:
     pipeline = Pipeline([
         ("imputer", SimpleImputer(strategy="median")),
         ("scaler", StandardScaler()),
-        ("classifier", RandomForestClassifier(n_estimators=100, max_depth=5, random_state=42)),
+        ("classifier", RandomForestClassifier(n_estimators=100, max_depth=5, class_weight="balanced", random_state=42)),
     ])
 
     pipeline.fit(X_train, y_train)

@@ -80,3 +80,17 @@ When a user launches the DICOM Viewer for any study:
 - If a study is labelled **ECG**, an authentic electrocardiogram waveform is displayed.
 - If a study is labelled **Ultrasound**, a curved transducer sonographic image is displayed.
 - Cross-modality mismatches and generic operating-room stock photos have been permanently removed.
+
+---
+
+## 6. Imaging AI Scope & Distinction
+
+### IMPLEMENTED:
+- **Chest X-Ray Pneumonia Detection:** Backed by trained PyTorch `MedicalVisionCNN` using the **RSNA Pneumonia Detection Challenge** dataset (`rsna_pneumonia_cnn.pth`). Exposes real classification output, calibrated probabilities, and authentic layer-4 Grad-CAM activation overlays via `POST /api/imaging/pneumonia/predict`.
+- If the RSNA model weights are ever unavailable, the system safely raises HTTP 503 (`"RSNA pneumonia model has not been trained."`) rather than fabricating predictions.
+
+### FUTURE WORK (NOT IMPLEMENTED):
+- **Brain MRI & Tumor Segmentation:** Future enhancement only.
+- **Retinal / Diabetic Retinopathy Imaging:** Future enhancement only.
+- **Dermatological Skin Lesion Analysis:** Future enhancement only.
+- **Any Other Imaging AI:** CT, PET, Ultrasound AI algorithms are future research directions and are not claimed as active functional features.

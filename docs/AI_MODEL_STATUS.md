@@ -92,21 +92,41 @@ Explainability is calculated using authentic mathematical algorithms:
 ## 3. Deep Learning Medical Vision Model
 
 ### Chest Radiograph Pulmonary Pathology (Pneumonia Screening)
-- **Model Architecture:** PyTorch Deep Convolutional Neural Network (CheXpert / NIH ChestX-ray14 architecture)
-- **Model Artifact:** `backend/app/services/prediction/vision/artifacts/chest_xray_model.pt`
-- **Target Classes:** Normal / Clear Lung Fields vs Infiltrate / Consolidation / Pneumonia
+- **Model Architecture:** PyTorch Deep Convolutional Neural Network (`MedicalVisionCNN` with 4 Conv stages, BatchNorm, ReLU, AdaptiveAvgPool2d, Dropout, and Linear classifier)
+- **Model Artifact:** `backend/models/imaging/rsna_pneumonia_cnn.pth` (fallback: `backend/models/imaging/pneumonia_cnn.pth`)
+- **Training Dataset:** RSNA Pneumonia Detection Challenge (Kaggle 2018 adjudicated dataset with 30,000 DICOMs; balanced training cohort extracted from `dataset/raw/imaging/RSNA/`)
+- **Evaluation Performance:** Holdout Test Accuracy 78.33%, Recall 90.00%, Precision 75.36%, ROC-AUC 0.8494
+- **Target Classes:**
+  1. `Normal / Clear Lung Fields` (RSNA Class 0)
+  2. `Pneumonia Detected / Lung Opacity` (RSNA Class 1)
 - **Explainability Engine:** Grad-CAM (Gradient-Weighted Class Activation Mapping)
-  - Target Layer: Final convolutional feature extractor block (`features.denseblock4` / layer4)
+  - Target Layer: Stage 4 convolutional feature extractor block (`stage4`)
   - Computes gradients $\alpha_k^c = \frac{1}{Z} \sum_i \sum_j \frac{\partial y^c}{\partial A_{ij}^k}$
   - Visual Overlay: Heatmap mapped over input radiograph encoded as base64 PNG data URI.
   - Localization Metrics: Peak activation coordinates $(X, Y)$ and percentage of anatomical lung zone activated.
-- **API Endpoint:** `POST /api/v1/predict/image`
+- **API Endpoints:**
+  - `POST /api/imaging/pneumonia/predict` (Primary direct endpoint)
+  - `POST /api/v1/predict/pneumonia`
+  - `POST /api/v1/predict/image` (General radiograph inference)
+- **Untrained Model Guard:** If model weights are missing or corrupt, raises `RuntimeError("RSNA pneumonia model has not been trained.")` returning HTTP 503 instead of any fake/mock prediction.
 
 ---
 
-## 4. Modality Scoping Policy
+## 4. Modality Scoping & Implementation Status
 
-AI prediction is enabled **only** for modalities with a corresponding trained model:
-- **Chest X-Ray:** Supported (Pneumonia Deep CNN + Grad-CAM).
-- **Brain MRI / CT / Ultrasound / ECG:** Strictly designated as **"Viewer Only (AI analysis unavailable for this modality)"**.
-- No placeholder or fake prediction buttons appear on unsupported modalities.
+In strict accordance with clinical validation and platform integrity requirements, the system enforces a strict dichotomy between implemented and future-work AI modules:
+
+### IMPLEMENTED AI Scope:
+1. **Type-2 Diabetes Mellitus Prediction** (Tabular Pipeline + TreeSHAP)
+2. **Cardiovascular Heart Disease Prediction** (Tabular Pipeline + TreeSHAP)
+3. **Chronic Kidney Disease (CKD) Prediction** (Tabular Pipeline + TreeSHAP)
+4. **Hepatic / Liver Disease Prediction** (Tabular Pipeline + TreeSHAP)
+5. **Chest X-ray Pneumonia Detection** (PyTorch Deep CNN trained on RSNA Pneumonia Detection Challenge + Grad-CAM)
+
+### EXCLUDED / FUTURE WORK:
+- **Hypertension Prediction:** Excluded as standalone prediction (evaluated only as a clinical biomarker/risk factor within CKD/CVD profiles).
+- **Sepsis Prediction:** Excluded as standalone model pending ICU temporal vitals stream integration.
+- **Brain MRI & Tumor Detection:** Future work roadmap only (DICOM Web Viewer renders MR studies, but AI inference buttons are completely disabled).
+- **Retinal / Diabetic Retinopathy Fundus Imaging:** Future work roadmap only.
+- **Dermatological Skin Lesion Screening:** Future work roadmap only.
+- **Any Other Imaging Modalities:** CT, Ultrasound, and ECG are supported strictly in PACS viewer mode without fake or placeholder AI predictions.

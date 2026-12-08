@@ -20,11 +20,10 @@ class MedicalVisionCNN(nn.Module):
 
     CLASS_LABELS: list[str] = [
         "Normal / Clear Lung Fields",
-        "Pneumonia / Pulmonary Consolidation Detected",
-        "Cardiomegaly / Cardiac Silhouette Enlargement",
+        "Pneumonia Detected / Lung Opacity",
     ]
 
-    def __init__(self, num_classes: int = 3):
+    def __init__(self, num_classes: int = 2):
         super().__init__()
 
         # Conv Stage 1: Edge & gradient extraction (224 -> 112)

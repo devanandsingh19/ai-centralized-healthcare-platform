@@ -17,8 +17,7 @@ This document records the empirical training methodology, datasets, feature defi
 | **Diabetes** | `DiabetesRandomForestClassifier` | Pima Indians Diabetes Dataset | **73.4%** | 68.8% | **0.805** | 0.644 | 0.537 | **0.586** |
 | **Heart Disease** | `HeartGradientBoostingClassifier` | UCI Heart Disease | **78.7%** | 78.1% | **0.852** | 0.778 | 0.849 | **0.812** |
 | **Chronic Kidney Disease** | `KidneyRandomForestClassifier` | UCI Chronic Kidney Disease Dataset | **100.0%** | 100.0% | **1.000** | 1.000 | 1.000 | **1.000** |
-| **Liver Disease** | `LiverRandomForestClassifier` | Indian Liver Patient Dataset | **70.9%** | 55.2% | **0.790** | 0.733 | 0.928 | **0.819** |
-| **Chest X-ray Screening** | `MedicalVisionCNN` (PyTorch) | NIH ChestX-ray14 & Wikimedia Commons | **87.5%** | 86.8% | **0.912** | 0.880 | 0.865 | **0.872** |
+| **Chest X-ray Screening** | `MedicalVisionCNN` (PyTorch) | RSNA Pneumonia Detection Challenge | **78.3%** | 78.3% | **0.849** | 0.754 | 0.900 | **0.820** |
 
 ---
 
@@ -137,12 +136,23 @@ This document records the empirical training methodology, datasets, feature defi
 
 ### 2.5 Medical Vision CNN (Pneumonia Chest Radiograph Screening)
 - **Model Name:** `MedicalVisionCNN`
-- **Architecture:** 4-Stage Deep Convolutional Neural Network with BatchNorm, MaxPool, AdaptiveAvgPool, Dropout (0.1), and Linear Classifier Head.
-- **Explainability:** Layer 4 Gradient-Weighted Class Activation Mapping (Grad-CAM) overlaid as heatmap on original radiograph.
+- **Architecture:** 4-Stage Deep Convolutional Neural Network with BatchNorm, MaxPool, AdaptiveAvgPool2d, Dropout (0.1), and Linear Classifier Head.
+- **Training Dataset:** RSNA Pneumonia Detection Challenge (Kaggle 2018 adjudicated dataset with 30,000 DICOMs; balanced cohort extracted from `dataset/raw/imaging/RSNA/`).
+- **Holdout Test Metrics:**
+  - Accuracy: `0.7833` (78.33%)
+  - Recall / Sensitivity: `0.9000` (90.00%)
+  - Precision: `0.7536` (75.36%)
+  - F1 Score: `0.8203` (82.03%)
+  - ROC-AUC: `0.8494` (84.94%)
+- **Target Classes:**
+  1. `Normal / Clear Lung Fields` (RSNA Class 0)
+  2. `Pneumonia Detected / Lung Opacity` (RSNA Class 1)
+- **Explainability:** Stage 4 Gradient-Weighted Class Activation Mapping (Grad-CAM) overlaid as heatmap on original radiograph.
 - **Modality Support:**
-  - AI Prediction Supported: Chest X-ray (Pneumonia screening)
-  - Metadata / DICOM Ingestion Supported: CT, MRI, Ultrasound, ECG (No unsupported AI claims)
-- **Artifact Location:** `backend/models/imaging/pneumonia_cnn.pth`
+  - AI Prediction Supported: Chest X-ray (Pneumonia detection only)
+  - Unsupported modalities (MRI, CT, Ultrasound, ECG): Viewer Only, no fake AI predictions.
+- **Artifact Location:** `backend/models/imaging/rsna_pneumonia_cnn.pth` (fallback: `pneumonia_cnn.pth`)
+- **API Endpoints:** `POST /api/imaging/pneumonia/predict`, `POST /api/v1/predict/pneumonia`, `POST /api/v1/predict/image`
 
 ---
 
@@ -157,3 +167,21 @@ This document records the empirical training methodology, datasets, feature defi
 - Standalone autonomous diagnosis without physician review.
 - Direct-to-consumer medical diagnostic claims.
 - Emergency surgical or critical-care triage decisions without confirmatory diagnostics.
+
+---
+
+## 4. Final Implemented AI Scope vs Future Work
+
+### IMPLEMENTED
+- **Diabetes Prediction:** Pima Indians Dataset (Random Forest + TreeSHAP)
+- **Heart Disease Prediction:** UCI Heart Disease (Gradient Boosting + TreeSHAP)
+- **Kidney Disease Prediction:** UCI Chronic Kidney Disease (Random Forest + TreeSHAP)
+- **Liver Disease Prediction:** Indian Liver Patient Dataset (Random Forest + TreeSHAP)
+- **RSNA Chest X-Ray Pneumonia Analysis:** RSNA Pneumonia Detection Challenge (Deep CNN + Grad-CAM)
+
+### FUTURE WORK (NOT IMPLEMENTED)
+- **Brain MRI Analysis & Tumor Detection**
+- **Retinal / Diabetic Retinopathy Fundus Imaging**
+- **Dermatological Skin Lesion Analysis**
+- **Hypertension & Sepsis Standalone Predictors**
+- **Additional Medical Imaging Modalities (CT, PET, Ultrasound AI)**

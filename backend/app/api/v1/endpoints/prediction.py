@@ -89,11 +89,13 @@ async def list_supported_diseases(
         endpoints={
             "tabular": "/predict/{disease}",
             "image": "/predict/image",
+            "pneumonia": "/api/imaging/pneumonia/predict",
         },
         description=(
             "Standardized clinical AI inference engine supporting Tabular models "
-            "(Diabetes, Heart Disease, Liver Disease, Kidney Disease) with SHAP feature "
-            "attributions, and Medical Imaging models with Grad-CAM activation mapping."
+            "(Diabetes, Heart Disease, Kidney Disease, Liver Disease) with SHAP feature "
+            "attributions, and Medical Imaging (Chest X-ray Pneumonia Detection using "
+            "the RSNA Pneumonia Detection Challenge dataset with Grad-CAM explainability)."
         ),
     )
 
@@ -150,6 +152,11 @@ async def predict_image(
 
     except HTTPException:
         raise
+    except RuntimeError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=str(exc),
+        ) from exc
     except ValueError as exc:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -161,6 +168,23 @@ async def predict_image(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=f"Image prediction failed: {exc}",
         ) from exc
+
+
+@router.post(
+    "/pneumonia",
+    response_model=PredictionResponse,
+    status_code=status.HTTP_200_OK,
+    summary="RSNA Chest X-Ray Pneumonia Prediction with Grad-CAM",
+    description="Performs deep learning inference on uploaded Chest X-Ray using the trained RSNA model.",
+)
+async def predict_pneumonia(
+    file: Annotated[UploadFile, File(description="Chest X-Ray image file (PNG, JPEG, etc.)")],
+    db: Annotated[AsyncSession, Depends(get_db)],
+    current_user: Annotated[User, Depends(get_current_active_user)],
+    patient_id: Annotated[Optional[uuid.UUID], Query(description="Optional target patient ID")] = None,
+) -> PredictionResponse:
+    """Execute RSNA chest X-ray pneumonia prediction."""
+    return await predict_image(file=file, db=db, current_user=current_user, patient_id=patient_id)
 
 
 # ── 3. Dedicated Typed Routes (OpenAPI Schema Helpers) ─────────────────────────

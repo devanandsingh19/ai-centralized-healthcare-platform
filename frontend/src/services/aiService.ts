@@ -114,15 +114,29 @@ export const aiService = {
     return res.data;
   },
 
-  async predictImage(file: File | Blob): Promise<PredictionResponse<GradCamExplanation>> {
+  async predictChestXrayPneumonia(file: File | Blob): Promise<PredictionResponse<GradCamExplanation>> {
     const formData = new FormData();
-    formData.append('file', file, 'radiograph.png');
-    const res = await apiClient.post<PredictionResponse<GradCamExplanation>>('/predict/image', formData, {
-      headers: {
-        'Content-Type': 'multipart/form-data',
-      },
-    });
-    return res.data;
+    formData.append('file', file, 'chest_xray.png');
+    try {
+      const res = await apiClient.post<PredictionResponse<GradCamExplanation>>('/imaging/pneumonia/predict', formData, {
+        headers: {
+          'Content-Type': 'multipart/form-data',
+        },
+      });
+      return res.data;
+    } catch (err) {
+      // Fallback to /predict/image alias if needed
+      const res = await apiClient.post<PredictionResponse<GradCamExplanation>>('/predict/image', formData, {
+        headers: {
+          'Content-Type': 'multipart/form-data',
+        },
+      });
+      return res.data;
+    }
+  },
+
+  async predictImage(file: File | Blob): Promise<PredictionResponse<GradCamExplanation>> {
+    return this.predictChestXrayPneumonia(file);
   },
 
   async getSupportedModels(): Promise<any> {

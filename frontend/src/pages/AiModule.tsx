@@ -2,7 +2,6 @@ import React, { useState, useEffect } from 'react';
 import {
   Activity,
   AlertCircle,
-  Brain,
   CheckCircle2,
   ChevronRight,
   FileText,
@@ -199,7 +198,7 @@ export const AiModule: React.FC = () => {
     setLoading(true);
     setError(null);
     try {
-      const res = await aiService.predictImage(targetFile);
+      const res = await aiService.predictChestXrayPneumonia(targetFile);
       setImagingResult(res);
       setTabularResult(null);
     } catch (err: any) {
@@ -222,30 +221,6 @@ export const AiModule: React.FC = () => {
       setImagingResult(null);
     }
   };
-
-  const aiCards = [
-    {
-      title: 'Real-time Drug Interaction Guardian',
-      desc: 'Predictive pharmacological contraindication scanner alerting on complex multi-drug metabolic pathways.',
-      icon: Brain,
-      status: 'Sprint 8 In Progress',
-      badgeVariant: 'purple' as const,
-    },
-    {
-      title: 'LLM Clinical Patient Summary',
-      desc: 'Automatic extraction & synthesis of longitudinal EHR history into concise 30-second physician briefing summaries.',
-      icon: FileText,
-      status: 'Sprint 8 In Progress',
-      badgeVariant: 'purple' as const,
-    },
-    {
-      title: '30-Day Readmission Risk Predictor',
-      desc: 'Ensemble survival analysis engine forecasting readmission probability using discharge vitals and lab trends.',
-      icon: LineChart,
-      status: 'Sprint 9 Scheduled',
-      badgeVariant: 'info' as const,
-    },
-  ];
 
   return (
     <div className="space-y-8 animate-in fade-in duration-200">
@@ -272,81 +247,95 @@ export const AiModule: React.FC = () => {
         </div>
       </div>
 
-      {/* Model Selection Tabs */}
-      <div className="flex flex-wrap gap-2 p-1.5 rounded-2xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
-        <button
-          onClick={() => {
-            setActiveModel('diabetes');
-            handleRunTabularPrediction('diabetes');
-          }}
-          className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition-all ${
-            activeModel === 'diabetes'
-              ? 'bg-purple-600 text-white shadow-md'
-              : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-          }`}
-        >
-          <Activity className="w-4 h-4" />
-          Diabetes Mellitus (SHAP)
-        </button>
+      {/* Model Selection Tabs Grouped by Scope */}
+      <div className="space-y-2">
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-3">
+          {/* Tabular Disease Prediction Group */}
+          <div className="md:col-span-8 p-1.5 rounded-2xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex flex-wrap gap-1.5 items-center">
+            <span className="px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+              Disease Prediction:
+            </span>
+            <button
+              onClick={() => {
+                setActiveModel('diabetes');
+                handleRunTabularPrediction('diabetes');
+              }}
+              className={`flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold transition-all ${
+                activeModel === 'diabetes'
+                  ? 'bg-purple-600 text-white shadow-md'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+              }`}
+            >
+              <Activity className="w-3.5 h-3.5" />
+              Diabetes (SHAP)
+            </button>
 
-        <button
-          onClick={() => {
-            setActiveModel('heart');
-            handleRunTabularPrediction('heart');
-          }}
-          className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition-all ${
-            activeModel === 'heart'
-              ? 'bg-rose-600 text-white shadow-md'
-              : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-          }`}
-        >
-          <HeartPulse className="w-4 h-4" />
-          Cardiovascular Disease (SHAP)
-        </button>
+            <button
+              onClick={() => {
+                setActiveModel('heart');
+                handleRunTabularPrediction('heart');
+              }}
+              className={`flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold transition-all ${
+                activeModel === 'heart'
+                  ? 'bg-rose-600 text-white shadow-md'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+              }`}
+            >
+              <HeartPulse className="w-3.5 h-3.5" />
+              Heart Disease (SHAP)
+            </button>
 
-        <button
-          onClick={() => {
-            setActiveModel('kidney');
-            handleRunTabularPrediction('kidney');
-          }}
-          className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition-all ${
-            activeModel === 'kidney'
-              ? 'bg-amber-600 text-white shadow-md'
-              : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-          }`}
-        >
-          <Zap className="w-4 h-4" />
-          Chronic Kidney Disease (SHAP)
-        </button>
+            <button
+              onClick={() => {
+                setActiveModel('kidney');
+                handleRunTabularPrediction('kidney');
+              }}
+              className={`flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold transition-all ${
+                activeModel === 'kidney'
+                  ? 'bg-amber-600 text-white shadow-md'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+              }`}
+            >
+              <Zap className="w-3.5 h-3.5" />
+              Kidney Disease (SHAP)
+            </button>
 
-        <button
-          onClick={() => {
-            setActiveModel('liver');
-            handleRunTabularPrediction('liver');
-          }}
-          className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition-all ${
-            activeModel === 'liver'
-              ? 'bg-teal-600 text-white shadow-md'
-              : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-          }`}
-        >
-          <Activity className="w-4 h-4" />
-          Hepatic / Liver Disease (SHAP)
-        </button>
+            <button
+              onClick={() => {
+                setActiveModel('liver');
+                handleRunTabularPrediction('liver');
+              }}
+              className={`flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold transition-all ${
+                activeModel === 'liver'
+                  ? 'bg-teal-600 text-white shadow-md'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+              }`}
+            >
+              <Activity className="w-3.5 h-3.5" />
+              Liver Disease (SHAP)
+            </button>
+          </div>
 
-        <button
-          onClick={() => {
-            setActiveModel('radiograph');
-          }}
-          className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition-all ${
-            activeModel === 'radiograph'
-              ? 'bg-blue-600 text-white shadow-md'
-              : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-          }`}
-        >
-          <ImageIcon className="w-4 h-4" />
-          Chest Radiograph (Grad-CAM)
-        </button>
+          {/* Medical Imaging Group */}
+          <div className="md:col-span-4 p-1.5 rounded-2xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex items-center justify-between gap-1.5">
+            <span className="px-2 py-1 text-[10px] font-extrabold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+              Medical Imaging:
+            </span>
+            <button
+              onClick={() => {
+                setActiveModel('radiograph');
+              }}
+              className={`flex-1 flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold transition-all ${
+                activeModel === 'radiograph'
+                  ? 'bg-blue-600 text-white shadow-md'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+              }`}
+            >
+              <ImageIcon className="w-3.5 h-3.5" />
+              Chest X-ray (RSNA Pneumonia)
+            </button>
+          </div>
+        </div>
       </div>
 
       {/* Main Inference Workspace */}
@@ -988,10 +977,10 @@ export const AiModule: React.FC = () => {
                   </div>
                   <div>
                     <p className="text-xs font-bold text-slate-800 dark:text-slate-200">
-                      Upload Chest X-Ray or Radiograph
+                      Upload Chest X-Ray (RSNA Pneumonia Model)
                     </p>
                     <p className="text-[11px] text-slate-500">
-                      Supports DICOM / PNG / JPEG / TIFF (Up to 15 MB)
+                      Trained on RSNA Pneumonia Detection Challenge • Supports DICOM / PNG / JPEG (Up to 15 MB)
                     </p>
                   </div>
                   <label className="inline-block px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-slate-700 dark:text-slate-300 text-xs font-bold cursor-pointer transition-colors">
@@ -1031,7 +1020,7 @@ export const AiModule: React.FC = () => {
                     ) : (
                       <ImageIcon className="w-4 h-4" />
                     )}
-                    Analyze Radiograph (Grad-CAM)
+                    Analyze Chest Radiograph (RSNA Model + Grad-CAM)
                   </button>
                 </div>
               </div>
@@ -1110,7 +1099,7 @@ export const AiModule: React.FC = () => {
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
                   <h4 className="text-xs font-extrabold text-slate-800 dark:text-slate-200 uppercase tracking-wider flex items-center gap-1.5">
-                    <Brain className="w-4 h-4 text-purple-600 dark:text-purple-400" />
+                    <Sparkles className="w-4 h-4 text-purple-600 dark:text-purple-400" />
                     TreeSHAP Explainable AI (Additive Feature Impact)
                   </h4>
                   <span className="text-[11px] text-slate-400 font-mono">Method: TreeSHAP</span>
@@ -1270,14 +1259,14 @@ export const AiModule: React.FC = () => {
         </div>
       </div>
 
-      {/* Feature Architecture & Sprint Roadmap Cards */}
+      {/* Future Research Roadmap — Explicitly Not Implemented */}
       <div className="space-y-4 pt-6 border-t border-slate-200 dark:border-slate-800">
         <div>
           <h2 className="text-lg font-extrabold text-slate-900 dark:text-white">
-            Upcoming Clinical AI Capabilities
+            Future Research & Imaging Modality Roadmap (Not Currently Implemented)
           </h2>
           <p className="text-xs text-slate-500 dark:text-slate-400">
-            Roadmap features currently undergoing clinical validation and multi-center testing
+            Planned multi-modal architectures and specialized imaging modalities designated strictly for future research. These modalities are not part of the current active platform.
           </p>
         </div>
 

@@ -132,8 +132,9 @@ api_router.include_router(prescriptions_router, prefix="/api/v1")
 # ── v1 Medical Documents endpoints (/api/v1/documents) ───────────
 api_router.include_router(medical_documents_router, prefix="/api/v1")
 
-# ── v1 Medical Imaging Metadata endpoints (/api/v1/imaging) ──────
+# ── v1 Medical Imaging Metadata & RSNA AI (/api/v1/imaging & /api/imaging) ──────
 api_router.include_router(imaging_router, prefix="/api/v1")
+api_router.include_router(imaging_router, prefix="/api")
 
 # ── v1 OCR Infrastructure endpoints (/api/v1/ocr) ────────────────
 api_router.include_router(ocr_router, prefix="/api/v1")

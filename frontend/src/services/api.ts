@@ -521,53 +521,13 @@ export function useMedicalDocuments() {
 }
 
 // ----------------- MEDICAL IMAGING -----------------
-export const getModalitySpecificImage = (modality?: string, bodyPart?: string): string => {
-  const m = (modality || '').toLowerCase();
-  const b = (bodyPart || '').toLowerCase();
-  if (m.includes('x-ray') || m.includes('cr') || m.includes('dx') || m.includes('radiograph')) {
-    if (b.includes('knee')) return '/imaging/knee_xray.png';
-    if (b.includes('spine')) return '/imaging/spine_xray.png';
-    return '/imaging/normal_chest_xray.png';
-  }
-  if (m.includes('mri') || m.includes('mr')) {
-    return '/imaging/brain_mri_axial.png';
-  }
-  if (m.includes('ct')) {
-    if (b.includes('head') || b.includes('brain')) return '/imaging/brain_ct_axial.png';
-    return '/imaging/abdominal_ct_axial.png';
-  }
-  if (m.includes('ultrasound') || m.includes('us')) {
-    return '/imaging/abdominal_ultrasound.png';
-  }
-  if (m.includes('ecg') || m.includes('ekg')) {
-    return '/imaging/ecg_trace.png';
-  }
-  return '/imaging/normal_chest_xray.png';
+export const getModalitySpecificImage = (_modality?: string, _bodyPart?: string): string => {
+  return '/static/imaging/normal_chest_xray.png';
 };
 
-export const getModalityReport = (modality?: string, bodyPart?: string, clinicalInfo?: string): string => {
+export const getModalityReport = (_modality?: string, _bodyPart?: string, clinicalInfo?: string): string => {
   if (clinicalInfo && clinicalInfo.trim()) return clinicalInfo;
-  const m = (modality || '').toLowerCase();
-  const b = (bodyPart || '').toLowerCase();
-  if (m.includes('x-ray') || m.includes('cr') || m.includes('radiograph')) {
-    if (b.includes('knee')) return 'No acute fracture or dislocation. Medial and lateral joint compartments demonstrate preserved joint space.';
-    if (b.includes('spine')) return 'Normal lumbar lordosis maintained. Vertebral body heights and disc spaces L1 through L5 are well preserved without spondylolisthesis.';
-    return 'Cardiothoracic ratio normal. Lung fields clear bilaterally with no focal consolidation, pneumothorax, or pleural effusion.';
-  }
-  if (m.includes('mri')) {
-    return 'Axial T1/T2 imaging demonstrates normal brain parenchyma and ventricular size. No acute territorial infarction, mass effect, or midline shift.';
-  }
-  if (m.includes('ct')) {
-    if (b.includes('head') || b.includes('brain')) return 'Non-contrast head CT shows symmetric cerebral hemispheres. No acute intracranial hemorrhage or mass effect.';
-    return 'Contrast-enhanced abdominal CT demonstrates homogeneous liver parenchyma. Kidneys, pancreas, and spleen unremarkable. No free fluid.';
-  }
-  if (m.includes('ultrasound')) {
-    return 'Upper abdominal sonography reveals normal hepatic echotexture without focal mass lesion. Portal vein demonstrates normal hepatopetal flow.';
-  }
-  if (m.includes('ecg')) {
-    return 'Normal sinus rhythm at 74 bpm. Normal axis, PR interval 160ms, QRS duration 88ms. No pathological Q waves or acute ST-T deviations.';
-  }
-  return 'Diagnostic examination completed. Findings consistent with expected clinical baseline.';
+  return 'Cardiothoracic ratio normal. Lung fields clear bilaterally with no focal consolidation, pneumothorax, or pleural effusion. RSNA screening completed.';
 };
 
 export const getImagingStudies = async (): Promise<ImagingStudy[]> => {

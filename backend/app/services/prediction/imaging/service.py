@@ -20,25 +20,34 @@ from app.services.prediction.imaging.model import MedicalVisionCNN
 
 logger = logging.getLogger(__name__)
 
-MODEL_WEIGHTS_PATH = Path(__file__).resolve().parents[4] / "models" / "imaging" / "pneumonia_cnn.pth"
+RSNA_MODEL_PATH = Path(__file__).resolve().parents[4] / "models" / "imaging" / "rsna_pneumonia_cnn.pth"
+FALLBACK_MODEL_PATH = Path(__file__).resolve().parents[4] / "models" / "imaging" / "pneumonia_cnn.pth"
 
 
 class ImagePredictionService:
-    """Service for radiologic / medical image diagnosis with Grad-CAM explainability."""
+    """Service for RSNA chest radiograph pneumonia diagnosis with Grad-CAM explainability."""
 
     ALLOWED_EXTENSIONS: set[str] = {".jpg", ".jpeg", ".png", ".bmp", ".webp", ".tif", ".tiff"}
     MAX_FILE_SIZE_BYTES: int = 15 * 1024 * 1024  # 15 MB
 
     def __init__(self) -> None:
-        self.model = MedicalVisionCNN()
-        if MODEL_WEIGHTS_PATH.exists():
+        self.model = MedicalVisionCNN(num_classes=2)
+        self.is_trained = False
+        weights_path = RSNA_MODEL_PATH if RSNA_MODEL_PATH.exists() else FALLBACK_MODEL_PATH
+
+        if weights_path.exists():
             try:
-                state_dict = torch.load(MODEL_WEIGHTS_PATH, map_location="cpu", weights_only=True)
+                state_dict = torch.load(weights_path, map_location="cpu", weights_only=True)
                 self.model.load_state_dict(state_dict)
-                logger.info("Loaded trained PyTorch imaging weights from %s", MODEL_WEIGHTS_PATH)
+                self.model.eval()
+                self.is_trained = True
+                logger.info("Loaded trained PyTorch RSNA imaging weights from %s", weights_path)
             except Exception as exc:
-                logger.warning("Could not load imaging weights from %s: %s", MODEL_WEIGHTS_PATH, exc)
-        self.model.eval()
+                logger.warning("Could not load imaging weights from %s: %s", weights_path, exc)
+                self.is_trained = False
+        else:
+            logger.warning("RSNA pneumonia model weights not found at %s. Service will report untrained status.", weights_path)
+
         self.gradcam = GradCAM(self.model)
 
         # Standard radiograph input pipeline
@@ -66,6 +75,9 @@ class ImagePredictionService:
         Returns:
             Standardized PredictionResponse containing label, confidence, and Grad-CAM explanation.
         """
+        if not self.is_trained:
+            raise RuntimeError("RSNA pneumonia model has not been trained.")
+
         if not image_bytes:
             raise ValueError("Uploaded image file is empty.")
 

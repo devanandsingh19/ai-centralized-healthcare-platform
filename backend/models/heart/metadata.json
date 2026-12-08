@@ -17,14 +17,14 @@
     "st_slope"
   ],
   "metrics": {
-    "accuracy": 0.7869,
-    "balanced_accuracy": 0.7814,
-    "precision": 0.7778,
-    "recall": 0.8485,
-    "f1": 0.8116,
-    "roc_auc": 0.8517,
+    "accuracy": 0.7049,
+    "balanced_accuracy": 0.6975,
+    "precision": 0.7083,
+    "recall": 0.6071,
+    "f1": 0.6538,
+    "roc_auc": 0.8323,
     "n_train": 242,
     "n_test": 61
   },
-  "trained_at": "2026-10-07T04:57:42.465322+00:00"
+  "trained_at": "2026-10-08T18:21:38.185565+00:00"
 }
